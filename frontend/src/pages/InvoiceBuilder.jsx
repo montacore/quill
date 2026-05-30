@@ -16,7 +16,6 @@ const InvoiceBuilder = () => {
     tax_percent: 0,
     notes: "",
     due_date: "",
-    accept_crypto: false,
   });
   const [items, setItems] = useState([{ description: "", quantity: 1, unit_price: 0 }]);
   const [saving, setSaving] = useState(false);
@@ -212,16 +211,6 @@ const InvoiceBuilder = () => {
                 onChange={(e) => setForm({ ...form, due_date: e.target.value })}
                 data-testid="due-date-input"
               />
-              <label className="flex items-center gap-3 text-sm cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.accept_crypto}
-                  onChange={(e) => setForm({ ...form, accept_crypto: e.target.checked })}
-                  data-testid="accept-crypto-toggle"
-                  className="accent-white"
-                />
-                Accept crypto / stablecoin
-              </label>
             </div>
           </section>
 

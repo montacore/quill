@@ -9,7 +9,6 @@ import Dashboard from "@/pages/Dashboard";
 import Invoices from "@/pages/Invoices";
 import InvoiceBuilder from "@/pages/InvoiceBuilder";
 import PublicInvoice from "@/pages/PublicInvoice";
-import PaymentSuccess from "@/pages/PaymentSuccess";
 import Splits from "@/pages/Splits";
 import Wallet from "@/pages/Wallet";
 import Platforms from "@/pages/Platforms";
@@ -39,7 +38,6 @@ function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/auth/profile" element={<AuthCallback />} />
             <Route path="/pay/:invoiceId" element={<PublicInvoice />} />
-            <Route path="/pay/:invoiceId/success" element={<PaymentSuccess />} />
 
             <Route element={<Protected><AppLayout /></Protected>}>
               <Route path="/dashboard" element={<Dashboard />} />

@@ -15,10 +15,6 @@ import asyncio
 import httpx
 import resend
 
-from emergentintegrations.payments.stripe.checkout import (
-    StripeCheckout,
-    CheckoutSessionRequest,
-)
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 ROOT_DIR = Path(__file__).parent
@@ -41,7 +37,6 @@ api = APIRouter(prefix="/api")
 resend.api_key = os.environ.get("RESEND_API_KEY")
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "onboarding@resend.dev")
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
-STRIPE_API_KEY = os.environ.get("STRIPE_API_KEY", "sk_test_emergent")
 
 # ============================================================
 # Models
@@ -76,14 +71,14 @@ class Invoice(BaseModel):
     tax_percent: float = 0.0
     notes: Optional[str] = ""
     due_date: Optional[str] = None
-    status: str = "draft"  # draft | sent | paid | overdue | cancelled
-    accept_crypto: bool = False
+    status: str = "draft"  # draft | sent | pending_confirmation | paid | overdue | cancelled
     subtotal: float = 0.0
     tax_amount: float = 0.0
     total: float = 0.0
     sent_at: Optional[datetime] = None
+    payment_sent_at: Optional[datetime] = None
+    payment_tx_hash: Optional[str] = None
     paid_at: Optional[datetime] = None
-    payment_session_id: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
@@ -331,7 +326,6 @@ class InvoiceCreate(BaseModel):
     tax_percent: float = 0.0
     notes: Optional[str] = ""
     due_date: Optional[str] = None
-    accept_crypto: bool = False
 
 
 @api.post("/invoices")
@@ -351,7 +345,6 @@ async def create_invoice(payload: InvoiceCreate, user=Depends(current_user)):
         tax_percent=payload.tax_percent,
         notes=payload.notes,
         due_date=payload.due_date,
-        accept_crypto=payload.accept_crypto,
         subtotal=subtotal,
         tax_amount=tax_amount,
         total=total,
@@ -416,7 +409,7 @@ async def remind_invoice(invoice_id: str, request: Request, user=Depends(current
 
 
 # ============================================================
-# Public invoice + Stripe checkout
+# Public invoice + Direct Wallet payment flow
 # ============================================================
 @api.get("/public/invoices/{invoice_id}")
 async def public_invoice(invoice_id: str):
@@ -427,96 +420,70 @@ async def public_invoice(invoice_id: str):
     inv = serialize_doc(inv)
     return {
         "invoice": inv,
-        "creator": {"name": creator["name"], "picture": creator.get("picture"), "business_name": creator.get("business_name")},
+        "creator": {
+            "name": creator["name"],
+            "picture": creator.get("picture"),
+            "business_name": creator.get("business_name"),
+            "crypto_address": creator.get("crypto_address") or "",
+        },
     }
 
 
-class CheckoutRequest(BaseModel):
-    origin_url: str
+class MarkSentRequest(BaseModel):
+    tx_hash: Optional[str] = None
 
 
-@api.post("/public/invoices/{invoice_id}/checkout")
-async def create_checkout(invoice_id: str, payload: CheckoutRequest, request: Request):
+@api.post("/public/invoices/{invoice_id}/mark-sent")
+async def mark_payment_sent(invoice_id: str, payload: MarkSentRequest):
+    """Client-side action: payer claims they have sent funds. Moves invoice to pending_confirmation."""
     inv = await db.invoices.find_one({"invoice_id": invoice_id}, {"_id": 0})
     if not inv:
         raise HTTPException(404, "Invoice not found")
     if inv["status"] == "paid":
         raise HTTPException(400, "Invoice already paid")
+    if inv["status"] == "pending_confirmation":
+        return {"ok": True, "status": "pending_confirmation"}
 
-    # Build webhook URL from this request
-    host_url = str(request.base_url).rstrip("/")
-    webhook_url = f"{host_url}/api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
-
-    origin = payload.origin_url.rstrip("/")
-    success_url = f"{origin}/pay/{invoice_id}/success?session_id={{CHECKOUT_SESSION_ID}}"
-    cancel_url = f"{origin}/pay/{invoice_id}"
-
-    amount = float(inv["total"])
-    # currency - stripe expects lowercase
-    currency = inv["currency"].lower()
-    payment_methods = ["card", "crypto"] if inv.get("accept_crypto") else ["card"]
-    if "crypto" in payment_methods:
-        currency = "usd"
-
-    session_req = CheckoutSessionRequest(
-        amount=amount,
-        currency=currency,
-        success_url=success_url,
-        cancel_url=cancel_url,
-        metadata={
-            "invoice_id": invoice_id,
-            "user_id": inv["user_id"],
-            "source": "lumen_invoice",
-        },
-        payment_methods=payment_methods,
-    )
-    session = await stripe_checkout.create_checkout_session(session_req)
-
-    # Save pending transaction
-    tx = {
-        "session_id": session.session_id,
-        "invoice_id": invoice_id,
-        "user_id": inv["user_id"],
-        "amount": amount,
-        "currency": currency,
-        "status": "initiated",
-        "payment_status": "unpaid",
-        "metadata": {"invoice_id": invoice_id, "user_id": inv["user_id"]},
-        "created_at": iso(now_utc()),
-        "updated_at": iso(now_utc()),
-    }
-    await db.payment_transactions.insert_one(tx)
+    tx_hash = (payload.tx_hash or "").strip() or None
     await db.invoices.update_one(
         {"invoice_id": invoice_id},
-        {"$set": {"payment_session_id": session.session_id}},
+        {"$set": {
+            "status": "pending_confirmation",
+            "payment_sent_at": iso(now_utc()),
+            "payment_tx_hash": tx_hash,
+        }},
     )
-    return {"url": session.url, "session_id": session.session_id}
+    # Notify creator
+    creator = await db.users.find_one({"user_id": inv["user_id"]}, {"_id": 0})
+    if creator:
+        tx_html = f"<p>Transaction hash: <code style='background:#1a1a1a;padding:2px 6px;border-radius:4px'>{tx_hash}</code></p>" if tx_hash else ""
+        await send_email_async(
+            creator["email"],
+            f"Payment marked sent — Invoice {inv['number']}",
+            f"<div style='font-family:sans-serif;background:#0A0A0A;color:#fff;padding:32px'>"
+            f"<h2 style='color:#F59E0B'>Awaiting your confirmation</h2>"
+            f"<p>{inv['client_name']} marked invoice <strong>{inv['number']}</strong> as paid.</p>"
+            f"<p>Amount: <strong>{float(inv['total']):.2f} {inv['currency']}</strong></p>"
+            f"{tx_html}"
+            f"<p>Verify the transfer landed in your wallet, then confirm it from the Invoices page.</p>"
+            f"<p style='color:#71717a;font-size:12px'>— Lumen</p></div>",
+        )
+    return {"ok": True, "status": "pending_confirmation"}
 
 
-@api.get("/payments/status/{session_id}")
-async def get_payment_status(session_id: str, request: Request):
-    host_url = str(request.base_url).rstrip("/")
-    webhook_url = f"{host_url}/api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
-    status = await stripe_checkout.get_checkout_status(session_id)
-    # Idempotently update
-    tx = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
-    if tx and tx["payment_status"] != "paid" and status.payment_status == "paid":
-        await _apply_paid_invoice(tx["invoice_id"], session_id, status.amount_total, status.currency)
-    await db.payment_transactions.update_one(
-        {"session_id": session_id},
-        {"$set": {"status": status.status, "payment_status": status.payment_status, "updated_at": iso(now_utc())}},
-    )
-    return {
-        "status": status.status,
-        "payment_status": status.payment_status,
-        "amount_total": status.amount_total,
-        "currency": status.currency,
-    }
+@api.post("/invoices/{invoice_id}/confirm-payment")
+async def confirm_payment(invoice_id: str, user=Depends(current_user)):
+    """Creator action: confirm that the crypto payment landed in their wallet. Marks invoice as paid."""
+    inv = await db.invoices.find_one({"invoice_id": invoice_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    if inv["status"] == "paid":
+        return {"ok": True, "status": "paid"}
+    await _apply_paid_invoice(invoice_id, None, 0, "")
+    return {"ok": True, "status": "paid"}
 
 
-async def _apply_paid_invoice(invoice_id: str, session_id: str, amount_cents: int, currency: str):
+async def _apply_paid_invoice(invoice_id: str, session_id: Optional[str], amount_cents: int, currency: str):
     """Mark invoice paid and apply revenue splits."""
     inv = await db.invoices.find_one({"invoice_id": invoice_id}, {"_id": 0})
     if not inv or inv["status"] == "paid":
@@ -567,32 +534,13 @@ async def _apply_paid_invoice(invoice_id: str, session_id: str, amount_cents: in
     if creator:
         await send_email_async(
             creator["email"],
-            f"Payment received — Invoice {inv['number']}",
+            f"Payment confirmed — Invoice {inv['number']}",
             f"<div style='font-family:sans-serif;background:#0A0A0A;color:#fff;padding:32px'>"
-            f"<h2 style='color:#10B981'>Payment Received</h2>"
-            f"<p>Your invoice <strong>{inv['number']}</strong> has been paid by {inv['client_name']}.</p>"
+            f"<h2 style='color:#10B981'>Payment Confirmed</h2>"
+            f"<p>Your invoice <strong>{inv['number']}</strong> from {inv['client_name']} is now marked paid.</p>"
             f"<p>Net to wallet: <strong>{net:.2f} {inv['currency']}</strong> (platform fee {platform_fee:.2f})</p>"
             f"<p style='color:#71717a;font-size:12px'>— Lumen</p></div>",
         )
-
-
-@api.post("/webhook/stripe")
-async def stripe_webhook(request: Request):
-    body = await request.body()
-    sig = request.headers.get("Stripe-Signature", "")
-    host_url = str(request.base_url).rstrip("/")
-    webhook_url = f"{host_url}/api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
-    try:
-        evt = await stripe_checkout.handle_webhook(body, sig)
-    except Exception as e:
-        logger.warning(f"webhook decode failed: {e}")
-        return {"ok": False}
-    if evt.payment_status == "paid":
-        invoice_id = (evt.metadata or {}).get("invoice_id")
-        if invoice_id:
-            await _apply_paid_invoice(invoice_id, evt.session_id, 0, "")
-    return {"ok": True}
 
 
 # ============================================================

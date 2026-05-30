@@ -2,24 +2,29 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X } from "lucide-react";
+import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check } from "lucide-react";
 import { toast } from "sonner";
 
-const StatusPill = ({ s }) => (
-  <span
-    className={`text-[10px] uppercase tracking-[0.18em] px-2 py-1 border ${
-      s === "paid"
-        ? "border-emerald-500/40 text-emerald-400"
-        : s === "overdue"
-        ? "border-rose-500/40 text-rose-400"
-        : s === "sent"
-        ? "border-amber-500/40 text-amber-400"
-        : "border-zinc-700 text-zinc-400"
-    }`}
-  >
-    {s}
-  </span>
-);
+const StatusPill = ({ s }) => {
+  const label = s === "pending_confirmation" ? "awaiting confirm" : s;
+  return (
+    <span
+      className={`text-[10px] uppercase tracking-[0.18em] px-2 py-1 border whitespace-nowrap ${
+        s === "paid"
+          ? "border-emerald-500/40 text-emerald-400"
+          : s === "overdue"
+          ? "border-rose-500/40 text-rose-400"
+          : s === "pending_confirmation"
+          ? "border-amber-500/40 text-amber-400 bg-amber-500/5"
+          : s === "sent"
+          ? "border-amber-500/40 text-amber-400"
+          : "border-zinc-700 text-zinc-400"
+      }`}
+    >
+      {label}
+    </span>
+  );
+};
 
 const Invoices = () => {
   const navigate = useNavigate();
@@ -58,6 +63,17 @@ const Invoices = () => {
     load();
   };
 
+  const confirmPayment = async (id, number) => {
+    if (!window.confirm(`Confirm that payment for ${number} has landed in your wallet? This will mark it as paid.`)) return;
+    try {
+      await api.post(`/invoices/${id}/confirm-payment`);
+      toast.success("Invoice marked paid");
+      load();
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Failed to confirm");
+    }
+  };
+
   const ai = async (id, number) => {
     setFollowup({ loading: true, number });
     try {
@@ -79,7 +95,7 @@ const Invoices = () => {
       <PageHeader
         overline="Billing"
         title="Invoices"
-        description="Send branded invoices, accept card or crypto payments, and let AI draft follow-ups."
+        description="Send branded invoices, get paid directly to your crypto wallet, and let AI draft follow-ups."
         actions={
           <button
             onClick={() => navigate("/invoices/new")}
@@ -145,6 +161,14 @@ const Invoices = () => {
                             title="Remind"
                             className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
                           ><Bell size={14} strokeWidth={1.5} /></button>
+                        )}
+                        {inv.status === "pending_confirmation" && (
+                          <button
+                            onClick={() => confirmPayment(inv.invoice_id, inv.number)}
+                            data-testid={`confirm-payment-${inv.number}`}
+                            title="Confirm payment received"
+                            className="p-2 hover:bg-emerald-500/10 rounded-md text-emerald-400 hover:text-emerald-300"
+                          ><Check size={14} strokeWidth={2} /></button>
                         )}
                         <button
                           onClick={() => ai(inv.invoice_id, inv.number)}
