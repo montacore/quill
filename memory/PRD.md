@@ -1,10 +1,11 @@
-# CreatorPay — PRD
+# Lumen — PRD
 
 ## Original Problem Statement
-**CreatorPay** is a fintech platform built for creators to invoice clients, get paid globally,
+**Lumen** (formerly CreatorPay) is a fintech platform built for creators to invoice clients, get paid globally,
 split revenue with collaborators, sync earnings from creator platforms (YouTube, Twitch, Stripe),
 and accept crypto/stablecoin payouts. The product is a unified financial OS for creators —
-"Linear meets Stripe" aesthetic, dark-mode by default, premium high-contrast monochrome.
+"Linear meets Stripe" aesthetic, dark-mode by default, premium high-contrast monochrome, with
+smooth micro-animations powered by framer-motion.
 
 ## User Personas
 - **Solo creator** — wants a clean invoicing flow + global card / stablecoin checkout.

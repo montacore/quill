@@ -1,5 +1,6 @@
 import React from "react";
-import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
   FileText,
@@ -26,6 +27,7 @@ const NAV = [
 const AppLayout = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-white flex">
@@ -33,7 +35,7 @@ const AppLayout = () => {
       <aside className="w-60 shrink-0 border-r border-[#262626] flex flex-col bg-[#0A0A0A]">
         <div className="h-16 flex items-center px-6 border-b border-[#262626]">
           <NavLink to="/dashboard" className="font-display text-lg tracking-tight" data-testid="brand-link">
-            CreatorPay<span className="text-zinc-500">.</span>
+            Lumen<span className="text-zinc-500">.</span>
           </NavLink>
         </div>
 
@@ -97,7 +99,17 @@ const AppLayout = () => {
 
       {/* Main */}
       <main className="flex-1 min-w-0 overflow-x-hidden">
-        <Outlet />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.28, ease: [0.22, 0.61, 0.36, 1] }}
+          >
+            <Outlet />
+          </motion.div>
+        </AnimatePresence>
       </main>
     </div>
   );

@@ -40,7 +40,7 @@ const PublicInvoice = () => {
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-white" data-testid="public-invoice-page">
       <div className="max-w-2xl mx-auto px-6 py-16">
-        <div className="text-[10px] uppercase tracking-[0.28em] text-zinc-500 mb-2">CreatorPay Invoice</div>
+        <div className="text-[10px] uppercase tracking-[0.28em] text-zinc-500 mb-2">Lumen Invoice</div>
         <div className="flex items-center justify-between mt-2">
           <h1 className="font-display text-4xl tracking-tighter">{inv.number}</h1>
           <span className={`text-[10px] uppercase tracking-[0.18em] px-3 py-1 border ${
@@ -111,7 +111,7 @@ const PublicInvoice = () => {
           <div className="mt-10 text-sm text-zinc-400 border-l-2 border-[#262626] pl-4">{inv.notes}</div>
         )}
 
-        <div className="mt-16 text-center text-xs text-zinc-600">Powered by CreatorPay</div>
+        <div className="mt-16 text-center text-xs text-zinc-600">Powered by Lumen</div>
       </div>
     </div>
   );

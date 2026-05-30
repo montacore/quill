@@ -31,7 +31,7 @@ const AuthCallback = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0A0A0A] text-white" data-testid="auth-callback">
       <div className="text-center">
-        <div className="text-[10px] uppercase tracking-[0.28em] text-zinc-500">CreatorPay</div>
+        <div className="text-[10px] uppercase tracking-[0.28em] text-zinc-500">Lumen</div>
         <div className="font-display text-2xl mt-3 tracking-tight">
           {error ? "Sign-in failed" : "Signing you in…"}
         </div>

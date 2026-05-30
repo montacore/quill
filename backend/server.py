@@ -1,4 +1,4 @@
-"""CreatorPay backend - main FastAPI application."""
+"""Lumen backend - main FastAPI application."""
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Cookie, Depends, Header
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
@@ -31,10 +31,10 @@ db = client[os.environ["DB_NAME"]]
 
 # --- Logging ---
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-logger = logging.getLogger("creatorpay")
+logger = logging.getLogger("lumen")
 
 # --- App & router ---
-app = FastAPI(title="CreatorPay API")
+app = FastAPI(title="Lumen API")
 api = APIRouter(prefix="/api")
 
 # --- Configure Resend ---
@@ -202,7 +202,7 @@ def invoice_html(inv: dict, payment_url: str, creator_name: str) -> str:
     return f"""
     <div style="background:#0A0A0A;padding:32px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#fff">
       <div style="max-width:600px;margin:0 auto;background:#121212;border:1px solid #262626;padding:32px">
-        <div style="font-size:11px;letter-spacing:0.2em;color:#71717a;text-transform:uppercase">CreatorPay Invoice</div>
+        <div style="font-size:11px;letter-spacing:0.2em;color:#71717a;text-transform:uppercase">Lumen Invoice</div>
         <h1 style="font-size:32px;margin:8px 0 24px;color:#fff">Invoice {inv['number']}</h1>
         <p style="color:#a1a1aa">From <strong style="color:#fff">{creator_name}</strong></p>
         <p style="color:#a1a1aa">To <strong style="color:#fff">{inv['client_name']}</strong></p>
@@ -223,7 +223,7 @@ def invoice_html(inv: dict, payment_url: str, creator_name: str) -> str:
         <div style="margin-top:32px;text-align:center">
           <a href="{payment_url}" style="display:inline-block;background:#fff;color:#0A0A0A;padding:14px 28px;text-decoration:none;font-weight:600;border-radius:6px">Pay Invoice</a>
         </div>
-        <p style="margin-top:24px;color:#71717a;font-size:12px">Powered by CreatorPay — the financial hub built for creators.</p>
+        <p style="margin-top:24px;color:#71717a;font-size:12px">Powered by Lumen — the financial hub built for creators.</p>
       </div>
     </div>
     """
@@ -467,7 +467,7 @@ async def create_checkout(invoice_id: str, payload: CheckoutRequest, request: Re
         metadata={
             "invoice_id": invoice_id,
             "user_id": inv["user_id"],
-            "source": "creatorpay_invoice",
+            "source": "lumen_invoice",
         },
         payment_methods=payment_methods,
     )
@@ -528,7 +528,7 @@ async def _apply_paid_invoice(invoice_id: str, session_id: str, amount_cents: in
     # Apply splits — record a split_payout entry per collaborator
     splits = await db.collaborators.find({"user_id": inv["user_id"]}, {"_id": 0}).to_list(100)
     amount = amount_cents / 100.0 if amount_cents else float(inv["total"])
-    fee_pct = 0.015  # CreatorPay platform fee 1.5%
+    fee_pct = 0.015  # Lumen platform fee 1.5%
     platform_fee = round(amount * fee_pct, 2)
     net = round(amount - platform_fee, 2)
     for s in splits:
@@ -572,7 +572,7 @@ async def _apply_paid_invoice(invoice_id: str, session_id: str, amount_cents: in
             f"<h2 style='color:#10B981'>Payment Received</h2>"
             f"<p>Your invoice <strong>{inv['number']}</strong> has been paid by {inv['client_name']}.</p>"
             f"<p>Net to wallet: <strong>{net:.2f} {inv['currency']}</strong> (platform fee {platform_fee:.2f})</p>"
-            f"<p style='color:#71717a;font-size:12px'>— CreatorPay</p></div>",
+            f"<p style='color:#71717a;font-size:12px'>— Lumen</p></div>",
         )
 
 
@@ -935,7 +935,7 @@ async def ai_forecast(user=Depends(current_user)):
         api_key=EMERGENT_LLM_KEY,
         session_id=f"forecast-{user['user_id']}",
         system_message=(
-            "You are CreatorPay's revenue analyst. "
+            "You are Lumen's revenue analyst. "
             "Given a creator's earnings data, write a SHORT (max 180 words) confident forecast: "
             "1) 30-day revenue projection (one number with reasoning), "
             "2) top growth lever, "
@@ -965,7 +965,7 @@ async def ai_forecast(user=Depends(current_user)):
 # ============================================================
 @api.get("/")
 async def root():
-    return {"ok": True, "service": "creatorpay"}
+    return {"ok": True, "service": "lumen"}
 
 
 # Wire up
