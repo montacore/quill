@@ -1,0 +1,104 @@
+"""Creator-facing invoice routes."""
+import uuid
+from fastapi import APIRouter, HTTPException, Request, Depends
+
+from ..db import db
+from ..deps import current_user
+from ..models import Invoice, InvoiceCreate
+from ..services.email import invoice_html, send_email_async
+from ..services.invoice_engine import apply_paid_invoice, calc_invoice_totals
+from ..utils import iso, now_utc, serialize_doc
+
+router = APIRouter(prefix="/invoices", tags=["invoices"])
+
+
+@router.post("")
+async def create_invoice(payload: InvoiceCreate, user=Depends(current_user)):
+    subtotal, tax_amount, total = calc_invoice_totals(payload.items, payload.tax_percent)
+    count = await db.invoices.count_documents({"user_id": user["user_id"]})
+    invoice_id = f"inv_{uuid.uuid4().hex[:10]}"
+    number = f"INV-{(count + 1):04d}"
+    inv = Invoice(
+        invoice_id=invoice_id,
+        user_id=user["user_id"],
+        number=number,
+        client_name=payload.client_name,
+        client_email=payload.client_email,
+        items=payload.items,
+        currency=payload.currency,
+        tax_percent=payload.tax_percent,
+        notes=payload.notes,
+        due_date=payload.due_date,
+        subtotal=subtotal,
+        tax_amount=tax_amount,
+        total=total,
+    ).model_dump()
+    inv["created_at"] = iso(inv["created_at"])
+    await db.invoices.insert_one(inv)
+    return serialize_doc(inv)
+
+
+@router.get("")
+async def list_invoices(user=Depends(current_user)):
+    docs = await db.invoices.find({"user_id": user["user_id"]}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return [serialize_doc(d) for d in docs]
+
+
+@router.get("/{invoice_id}")
+async def get_invoice(invoice_id: str, user=Depends(current_user)):
+    inv = await db.invoices.find_one({"invoice_id": invoice_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    return serialize_doc(inv)
+
+
+@router.delete("/{invoice_id}")
+async def delete_invoice(invoice_id: str, user=Depends(current_user)):
+    res = await db.invoices.delete_one({"invoice_id": invoice_id, "user_id": user["user_id"]})
+    return {"deleted": res.deleted_count}
+
+
+@router.post("/{invoice_id}/send")
+async def send_invoice(invoice_id: str, request: Request, user=Depends(current_user)):
+    inv = await db.invoices.find_one({"invoice_id": invoice_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    body = await request.json() if await request.body() else {}
+    origin = body.get("origin_url") or str(request.headers.get("origin", "")).rstrip("/")
+    payment_url = f"{origin}/pay/{invoice_id}"
+    await send_email_async(
+        inv["client_email"],
+        f"Invoice {inv['number']} from {user['name']}",
+        invoice_html(inv, payment_url, user["name"]),
+    )
+    await db.invoices.update_one(
+        {"invoice_id": invoice_id},
+        {"$set": {"status": "sent", "sent_at": iso(now_utc())}},
+    )
+    inv = await db.invoices.find_one({"invoice_id": invoice_id}, {"_id": 0})
+    return serialize_doc(inv)
+
+
+@router.post("/{invoice_id}/remind")
+async def remind_invoice(invoice_id: str, request: Request, user=Depends(current_user)):
+    inv = await db.invoices.find_one({"invoice_id": invoice_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    body = await request.json() if await request.body() else {}
+    origin = body.get("origin_url") or str(request.headers.get("origin", "")).rstrip("/")
+    payment_url = f"{origin}/pay/{invoice_id}"
+    subject = f"Reminder: Invoice {inv['number']} is awaiting payment"
+    await send_email_async(inv["client_email"], subject, invoice_html(inv, payment_url, user["name"]))
+    return {"ok": True}
+
+
+@router.post("/{invoice_id}/confirm-payment")
+async def confirm_payment(invoice_id: str, user=Depends(current_user)):
+    """Creator action: confirm that the crypto payment landed. Marks invoice paid + triggers splits/wallet/fee."""
+    inv = await db.invoices.find_one({"invoice_id": invoice_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    if inv["status"] == "paid":
+        return {"ok": True, "status": "paid"}
+    await apply_paid_invoice(invoice_id)
+    return {"ok": True, "status": "paid"}

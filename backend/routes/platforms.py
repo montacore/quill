@@ -1,0 +1,100 @@
+"""Sandbox platform-sync (YouTube / Twitch / Patreon)."""
+import random
+import uuid
+from datetime import timedelta
+
+from fastapi import APIRouter, HTTPException, Depends
+
+from ..db import db
+from ..deps import current_user
+from ..models import ConnectPlatform
+from ..utils import iso, now_utc, serialize_doc
+
+router = APIRouter(prefix="/platforms", tags=["platforms"])
+
+SYNC_TEMPLATES = {
+    "youtube": {"label": "YouTube", "base": 2400, "variance": 0.35},
+    "twitch": {"label": "Twitch", "base": 1100, "variance": 0.55},
+    "patreon": {"label": "Patreon", "base": 3200, "variance": 0.25},
+}
+
+
+@router.get("")
+async def list_platforms(user=Depends(current_user)):
+    conns = await db.platform_connections.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(20)
+    revenue = await db.platform_revenue.find({"user_id": user["user_id"]}, {"_id": 0}).sort("period", 1).to_list(1000)
+    return {"connections": [serialize_doc(c) for c in conns], "revenue": [serialize_doc(r) for r in revenue]}
+
+
+@router.post("/connect")
+async def connect_platform(payload: ConnectPlatform, user=Depends(current_user)):
+    if payload.platform not in SYNC_TEMPLATES:
+        raise HTTPException(400, "Unsupported platform")
+    await db.platform_connections.update_one(
+        {"user_id": user["user_id"], "platform": payload.platform},
+        {"$set": {
+            "user_id": user["user_id"],
+            "platform": payload.platform,
+            "handle": payload.handle,
+            "connected_at": iso(now_utc()),
+        }},
+        upsert=True,
+    )
+    return {"ok": True}
+
+
+@router.post("/disconnect")
+async def disconnect_platform(payload: ConnectPlatform, user=Depends(current_user)):
+    await db.platform_connections.delete_one({"user_id": user["user_id"], "platform": payload.platform})
+    await db.platform_revenue.delete_many({"user_id": user["user_id"], "platform": payload.platform})
+    return {"ok": True}
+
+
+@router.post("/sync")
+async def sync_platforms(user=Depends(current_user)):
+    """Generate realistic monthly revenue per connected platform (sandbox)."""
+    conns = await db.platform_connections.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(20)
+    now = now_utc()
+    generated = []
+    for c in conns:
+        tpl = SYNC_TEMPLATES.get(c["platform"])
+        if not tpl:
+            continue
+        for i in range(6):
+            month = (now.replace(day=1) - timedelta(days=30 * i)).strftime("%Y-%m")
+            existing = await db.platform_revenue.find_one(
+                {"user_id": user["user_id"], "platform": c["platform"], "period": month},
+                {"_id": 0},
+            )
+            if existing:
+                continue
+            base = tpl["base"]
+            jitter = base * tpl["variance"] * (random.random() - 0.5)
+            growth = base * (0.05 * (5 - i))
+            amount = round(base + jitter + growth, 2)
+            entry = {
+                "user_id": user["user_id"],
+                "platform": c["platform"],
+                "period": month,
+                "amount": amount,
+                "currency": "USD",
+                "recorded_at": iso(now_utc()),
+            }
+            await db.platform_revenue.insert_one(entry)
+            await db.wallet_entries.insert_one({
+                "entry_id": f"we_{uuid.uuid4().hex[:10]}",
+                "user_id": user["user_id"],
+                "type": "credit",
+                "source": f"{c['platform']}_revenue",
+                "amount": amount,
+                "fee": 0,
+                "currency": "USD",
+                "period": month,
+                "created_at": iso(now_utc()),
+            })
+            generated.append(entry)
+        await db.platform_connections.update_one(
+            {"user_id": user["user_id"], "platform": c["platform"]},
+            {"$set": {"last_synced_at": iso(now_utc())}},
+        )
+    return {"synced": len(generated)}
