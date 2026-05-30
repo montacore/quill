@@ -1,7 +1,7 @@
 import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Zap, Globe, GitBranch, ShieldCheck, Sparkles, Wallet } from "lucide-react";
-import { SiYoutube, SiTwitch, SiStripe, SiTiktok, SiSpotify, SiPatreon } from "react-icons/si";
+import { SiYoutube, SiTwitch, SiPatreon, SiTiktok, SiSpotify } from "react-icons/si";
 import { useAuth } from "@/context/AuthContext";
 
 // Motion variants ------------------------------------------------------------
@@ -130,8 +130,9 @@ const Landing = () => {
                 className="text-zinc-400 mt-8 max-w-lg text-base leading-relaxed"
               >
                 Lumen is the financial hub built for modern creators. Send invoices in any
-                currency, accept cards or stablecoins, auto-split revenue with collaborators, and
-                sync every dollar from YouTube, Twitch, and Stripe — in one ledger.
+                currency, accept stablecoin payments directly to your wallet, auto-split revenue
+                with collaborators, and sync every dollar from YouTube, Twitch, and Patreon — in
+                one ledger.
               </motion.p>
               <motion.div variants={v || rise} className="mt-10 flex items-center gap-3 flex-wrap">
                 <motion.button
@@ -216,7 +217,7 @@ const Landing = () => {
                 >
                   {[
                     { name: "YouTube AdSense", val: "+$9,432.10", state: "Settled" },
-                    { name: "Stripe — Acme Co.", val: "+$2,500.00", state: "Paid" },
+                    { name: "Acme Co. — USDC", val: "+$2,500.00", state: "Paid" },
                     { name: "USDC payout", val: "−$5,000.00", state: "Processing" },
                   ].map((r) => (
                     <motion.div
@@ -257,10 +258,9 @@ const Landing = () => {
             {[...Array(2)].flatMap((_, i) => [
               <SiYoutube key={`yt${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
               <SiTwitch key={`tw${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
-              <SiStripe key={`st${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
+              <SiPatreon key={`pt${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
               <SiTiktok key={`tt${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
               <SiSpotify key={`sp${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
-              <SiPatreon key={`pt${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
             ])}
           </div>
         </div>
@@ -283,9 +283,9 @@ const Landing = () => {
               </h2>
             </motion.div>
             <motion.p variants={v || rise} className="md:col-span-6 md:col-start-7 text-zinc-400 text-base leading-relaxed">
-              Stop juggling Stripe, Wise, a crypto wallet, and a spreadsheet. Lumen unifies
-              invoicing, payouts, splits, and analytics into a single, clean ledger built for the
-              way creators actually earn.
+              Stop juggling card processors, Wise, a crypto wallet, and a spreadsheet. Lumen
+              unifies invoicing, payouts, splits, and analytics into a single, clean ledger built
+              for the way creators actually earn.
             </motion.p>
           </motion.div>
 
@@ -297,7 +297,7 @@ const Landing = () => {
             className="grid md:grid-cols-3 border-l border-t border-[#262626]"
           >
             {[
-              { icon: Zap, t: "Smart invoicing", d: "Branded invoices in any currency, with Stripe-powered card or stablecoin checkout — plus AI follow-ups." },
+              { icon: Zap, t: "Smart invoicing", d: "Branded invoices in any currency. Clients pay directly to your wallet — no KYC, no card fees. Plus AI follow-ups." },
               { icon: Globe, t: "Global payouts", d: "ACH, wire, USDC, or USDT. Transparent FX, no surprise spreads." },
               { icon: GitBranch, t: "Revenue splits", d: "Auto-distribute earnings to collaborators by percentage. Every cent tracked." },
               { icon: Wallet, t: "Unified wallet", d: "Invoice income + platform earnings stream into one balance, one statement." },
@@ -344,8 +344,8 @@ const Landing = () => {
             className="grid md:grid-cols-4 gap-px bg-[#262626] border border-[#262626]"
           >
             {[
-              { n: "01", t: "Connect", d: "Sign in with Google and link YouTube, Twitch, Stripe." },
-              { n: "02", t: "Invoice", d: "Build, send, and let clients pay with card or crypto." },
+              { n: "01", t: "Connect", d: "Sign in with Google and link YouTube, Twitch, Patreon." },
+              { n: "02", t: "Invoice", d: "Build, send, and let clients pay direct to your wallet." },
               { n: "03", t: "Split", d: "Set percentages once. Collaborators get paid automatically." },
               { n: "04", t: "Cash out", d: "Withdraw to bank (ACH/wire) or stablecoins instantly." },
             ].map((s) => (

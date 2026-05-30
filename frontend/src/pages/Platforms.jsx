@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-import { SiYoutube, SiTwitch, SiStripe } from "react-icons/si";
+import { SiYoutube, SiTwitch, SiPatreon } from "react-icons/si";
 import { RefreshCw, Plug, X } from "lucide-react";
 import { toast } from "sonner";
 
 const PLATFORMS = [
   { id: "youtube", label: "YouTube", icon: SiYoutube, color: "#FF3B30" },
   { id: "twitch", label: "Twitch", icon: SiTwitch, color: "#9146FF" },
-  { id: "stripe", label: "Stripe", icon: SiStripe, color: "#635BFF" },
+  { id: "patreon", label: "Patreon", icon: SiPatreon, color: "#F96854" },
 ];
 
 const Platforms = () => {
@@ -60,7 +60,7 @@ const Platforms = () => {
       <PageHeader
         overline="Connections"
         title="Platforms"
-        description="Sync your earnings from YouTube, Twitch, and Stripe into one ledger. Sandbox data is generated for demo accounts."
+        description="Sync your earnings from YouTube, Twitch, and Patreon into one ledger. Sandbox data is generated for demo accounts."
         actions={
           <button onClick={sync} disabled={busy} data-testid="sync-all-btn"
             className="inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200 disabled:opacity-50">

@@ -1,0 +1,42 @@
+{
+  "summary": "Full E2E of Direct Wallet payment flow + Stripe→Patreon rebrand. 15/15 backend pytest cases PASS (invoice send → mark-sent → confirm-payment → wallet credit with 1.5% fee + idempotency + cross-tenant 404 + Patreon accepted + Stripe rejected + dashboard chart keys). Frontend Playwright covers Landing (no Stripe text), Settings crypto_address save, Public Invoice (QR + copy + I've sent it → pending banner), Invoices page (pending_confirmation pill + confirm-payment button → paid), Platforms (Patreon card, no Stripe), Dashboard chart legend (YouTube/Twitch/Patreon/Invoices, no Stripe). All flows working.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_direct_wallet.py",
+    "/app/test_reports/pytest/direct_wallet.xml"
+  ],
+  "action_items": [
+    "Optional cleanup: /app/backend/.env still has STRIPE_API_KEY=sk_test_emergent and /app/backend/requirements.txt still pins stripe==14.4.1. Not functional (no `import stripe` anywhere in server.py), but they are dead artifacts of the old integration and should be removed for a clean rebrand."
+  ],
+  "critical_code_review_comments": [
+    "confirm-payment endpoint hardcodes amount_cents=0 → _apply_paid_invoice falls back to invoice.total. Works, but the signature is now misleading; consider simplifying _apply_paid_invoice's signature now that Stripe path is gone.",
+    "PublicInvoice.jsx — mark-sent is unauthenticated by design. Anyone with the invoice_id can flip status to pending_confirmation. Acceptable for current design (creator still must confirm) but worth a note in PRD.",
+    "Invoices.jsx confirmPayment uses window.confirm() — not testable without dialog handler. Already handled with page.once('dialog', accept). Consider replacing with shadcn AlertDialog for nicer UX.",
+    "Backend mark-sent endpoint: tx_hash stored but never displayed on Invoices page UI. Creator email mentions it but UI doesn't surface it for verification — minor UX gap."
+  ],
+  "updated_files": ["/app/backend/tests/test_direct_wallet.py"],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "100%"},
+  "test_credentials": "Backend tests self-seed users (TEST_ prefix) with cleanup. Frontend test session: user_id=test-user-fe-1780134490557, session_token=test_session_fe_1780134490557 (db: test_database).",
+  "seed_data_creation": "Frontend test seeded 1 user + 1 invoice (INV-0001 / TEST FE Client / $250.00 / status=paid). Backend tests auto-cleanup via fixtures.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "verified_checks": {
+    "POST /api/invoices + /send": "200, status sent",
+    "PUT /api/profile crypto_address": "200, persisted, reflected in /api/public/invoices/{id}",
+    "POST /api/public/invoices/{id}/mark-sent": "200 → pending_confirmation, idempotent on 2nd call, 400 when already paid",
+    "POST /api/invoices/{id}/confirm-payment": "200 → paid; cross-tenant returns 404",
+    "Wallet credit": "amount=1477.50, fee=22.50 on $1500 invoice (1.5% platform fee confirmed)",
+    "/api/platforms/connect platform=patreon": "200",
+    "/api/platforms/connect platform=stripe": "400 Unsupported platform",
+    "/api/platforms/sync": "Generates youtube/twitch/patreon revenue rows",
+    "/api/dashboard chart": "Keys = {YouTube, Twitch, Patreon, Invoices}, no Stripe",
+    "Landing /": "Lumen brand, no 'Stripe' substring anywhere in body, marquee with YT/Twitch/Patreon/TikTok/Spotify icons",
+    "Settings /settings": "crypto-address-input loads + saves",
+    "PublicInvoice /pay/{id}": "wallet-address + QR (qrcode.react SVG) + copy-wallet-btn works + I've sent it → confirm-sent-btn → pending banner",
+    "Invoices /invoices": "AWAITING CONFIRM pill + confirm-payment-INV-0001 button → click → toast 'Invoice marked paid' + green PAID pill",
+    "Platforms /platforms": "platform-card-patreon present, no stripe card, no 'Stripe' substring",
+    "Dashboard /dashboard": "Chart legend renders Invoices/Patreon/Twitch/YouTube, no Stripe"
+  },
+  "context_for_next_testing_agent": "Backend test file /app/backend/tests/test_direct_wallet.py is a clean regression suite — re-run with pytest. Backend has no stripe code references in server.py; only stale STRIPE_API_KEY env var + stripe==14.4.1 in requirements.txt (dead). Frontend session test_session_fe_1780134490557 is still valid (no logout called)."
+}

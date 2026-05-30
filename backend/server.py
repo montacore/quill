@@ -107,7 +107,7 @@ class Payout(BaseModel):
 
 class PlatformConnection(BaseModel):
     user_id: str
-    platform: str  # youtube | twitch | stripe
+    platform: str  # youtube | twitch | patreon
     connected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     handle: Optional[str] = None
     last_synced_at: Optional[datetime] = None
@@ -650,7 +650,7 @@ async def list_payouts(user=Depends(current_user)):
 SYNC_TEMPLATES = {
     "youtube": {"label": "YouTube", "base": 2400, "variance": 0.35},
     "twitch": {"label": "Twitch", "base": 1100, "variance": 0.55},
-    "stripe": {"label": "Stripe", "base": 3200, "variance": 0.25},
+    "patreon": {"label": "Patreon", "base": 3200, "variance": 0.25},
 }
 
 
@@ -765,7 +765,7 @@ async def dashboard(user=Depends(current_user)):
         month = (now.replace(day=1) - timedelta(days=30 * i)).strftime("%Y-%m")
         by_month[month]["YouTube"] = 0
         by_month[month]["Twitch"] = 0
-        by_month[month]["Stripe"] = 0
+        by_month[month]["Patreon"] = 0
         by_month[month]["Invoices"] = 0
     for r in revenue:
         label = r["platform"].capitalize()

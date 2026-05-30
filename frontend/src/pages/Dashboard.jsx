@@ -16,7 +16,7 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 
-const COLORS = { YouTube: "#FF3B30", Twitch: "#9146FF", Stripe: "#635BFF", Invoices: "#FFFFFF" };
+const COLORS = { YouTube: "#FF3B30", Twitch: "#9146FF", Patreon: "#F96854", Invoices: "#FFFFFF" };
 
 const Dashboard = () => {
   const navigate = useNavigate();
