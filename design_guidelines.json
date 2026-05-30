@@ -1,0 +1,85 @@
+{
+  "theme": "dark",
+  "archetype": "4",
+  "archetype_name": "Swiss & High-Contrast (Inverted for Dark Mode)",
+  "vibe_description": "Linear meets Stripe. Premium, ultra-clean, technically dense but spatially balanced. Monochrome focus with pure white for CTAs, and extremely subtle 1px structural borders.",
+  "colors": {
+    "background": "#0A0A0A",
+    "surface": "#121212",
+    "surface_hover": "#1A1A1A",
+    "border": "#262626",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "#A1A1AA",
+    "accent_primary": "#FFFFFF",
+    "accent_primary_foreground": "#0A0A0A",
+    "functional_success": "#10B981",
+    "functional_error": "#FF3B30",
+    "functional_warning": "#F59E0B"
+  },
+  "typography": {
+    "heading_font": "Outfit",
+    "body_font": "Manrope",
+    "mono_font": "JetBrains Mono",
+    "rules": [
+      "Use tracking-tight for all headings above 32px (e.g. tracking-tighter).",
+      "Do not use generic Inter for headings.",
+      "Use JetBrains Mono for numbers, currency, crypto addresses, and code snippets.",
+      "Labels/Overlines must be uppercase, text-[10px] or text-xs, tracking-[0.2em], text-zinc-400."
+    ]
+  },
+  "layout_and_spacing": {
+    "marketing": "MODE A (Tetris Grid) - asymmetrical, ample negative space. Use p-12 or p-24.",
+    "dashboard": "MODE B (Control Room Grid) - dense, functional. Strict grid-cols-1 md:grid-cols-4 or md:grid-cols-12. Gap-4 or gap-6.",
+    "rules": [
+      "No rounded corners on structural grid items (border-collapse look).",
+      "Inner padding of cards must be generous (p-6 or p-8) to avoid text collision.",
+      "Dashboard must have a collapsed/narrow left sidebar and a wide main content area."
+    ]
+  },
+  "components": {
+    "buttons": "Square or rounded-md (4px-6px). Primary: Pure white bg, black text, no shadow. Secondary: Transparent bg, 1px border (#262626), white text.",
+    "cards": "Flat background (#121212). 1px border (#262626). No soft shadows. Use sharp inner contrasts.",
+    "inputs": "Flat, dark bg (#0A0A0A), 1px border. Focus ring should be thin white/gray.",
+    "tables": "Minimalist. No side borders, just thin bottom borders on rows. JetBrains Mono for numeric columns.",
+    "icons": "Use react-icons/si for brand logos (SiYoutube, SiTwitch, SiStripe). Use lucide-react for UI icons (stroke-width 1.5)."
+  },
+  "surface_strategies": {
+    "dashboard_cards": "Use 'Grid Borders' approach: Container border-collapse, items border-r border-b border-border/40. No soft floating cards.",
+    "headers": "Solid #0A0A0A background with hard 1px bottom border (#262626). No blurry glassmorphism for dashboard."
+  },
+  "media": {
+    "image_urls": {
+      "hero_abstract": {
+        "url": "https://static.prod-images.emergentagent.com/jobs/ccf9cde4-e13a-40a5-ba2e-49e5172698f3/images/cf3096ddeafd6be2b76455b50898d7f07a41590d6fad1da40ef8f63e135ad559.png",
+        "description": "Abstract 3D geometric shapes for marketing page hero background.",
+        "category": "hero_background"
+      },
+      "data_sync": {
+        "url": "https://static.prod-images.emergentagent.com/jobs/ccf9cde4-e13a-40a5-ba2e-49e5172698f3/images/5ed80f46b7282e8ff7306a2b194496368a39ea1ee97b86890e23111b25eb86b1.png",
+        "description": "3D glowing wireframes representing platform data sync (YouTube, Twitch, Stripe).",
+        "category": "feature_graphic"
+      },
+      "creator_studio": {
+        "url": "https://images.pexels.com/photos/14540940/pexels-photo-14540940.jpeg",
+        "description": "Content creator in a dark studio. Use in About or Testimonial section.",
+        "category": "lifestyle_image"
+      }
+    },
+    "logos_instruction": "Use react-icons/si (e.g., SiYoutube, SiTwitch, SiStripe, SiTiktok) for all platform integrations. Do not use placeholder images."
+  },
+  "accessibility_and_testing": [
+    "All interactive elements must have data-testid attribute in kebab-case (e.g. data-testid='create-invoice-btn').",
+    "Focus states must have high contrast (focus:ring-2 focus:ring-white).",
+    "Colors must meet APCA contrast guidelines."
+  ],
+  "instructions_to_main_agent": [
+    "Build the marketing landing page in HTML/Tailwind.",
+    "Build the dashboard using customized Shadcn components.",
+    "Include recharts for the unified earnings chart in the dashboard.",
+    "Include a revenue split interface with percentage sliders/inputs.",
+    "Use JetBrains Mono for all numeric financial data.",
+    "No generic purple gradients allowed. Stick to the monochromatic high-contrast theme.",
+    "Set dark mode as the forced default.",
+    "Install necessary icon libraries: yarn add lucide-react react-icons"
+  ]
+}
