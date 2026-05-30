@@ -1,0 +1,41 @@
+{
+  "summary": "Frontend-only verification of the two enhancements on /app/frontend/src/pages/Invoices.jsx: (1) payment_tx_hash chip on pending_confirmation rows with copy + Etherscan explorer link, plus 'no tx hash provided' fallback; (2) shadcn AlertDialog replacing window.confirm() for the Confirm-payment action. Seeded user + 2 invoices via API/Mongo, then ran a Playwright flow covering all 7 sub-scenarios listed in the review request — all PASS. No native dialog ever fired during the confirm-payment flow (Playwright dialog listener registered zero events).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_direct_wallet.py",
+    "/app/test_reports/pytest/direct_wallet.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Invoices.jsx now correctly uses shadcn AlertDialog for confirm-payment — resolves the iter_2 review comment. Delete still uses window.confirm() which is intentional and called out in the request as out-of-scope.",
+    "explorerFor heuristic is sound: 0x+64hex → Etherscan, 64hex (no prefix) → mempool.space, base58 80-90 chars → Solscan. Edge case: Solana signatures are typically 87-88 base58 chars so the 80-90 range is appropriate; EVM check correctly runs first so it wins over the BTC pattern for 0x-prefixed input.",
+    "shortHash truncates with the ellipsis char '…' (single char) — width is consistent. Truncated chip showed '0x123456…abcdef' as expected.",
+    "Minor a11y nit (not blocking): the explorer <a> in the row chip has only a title attribute and an icon — consider adding aria-label='Open on Etherscan' for screen readers. Same for copy-tx buttons. Not a bug, just polish."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped per request)", "frontend": "100% (7/7 sub-scenarios)"},
+  "test_credentials": "Seeded fresh: user_id=test-user-fe2-1780134916556, session_token=test_session_fe2_1780134916556 in test_database. crypto_address pre-set to 0xabcd... so /api/public/invoices works.",
+  "seed_data_creation": "Created 2 invoices via API: INV-0001 ($1,500.00 Acme TX, payment_tx_hash=0x1234...cdef, pending_confirmation → then confirmed → paid) and INV-0002 ($500.00 NoTX Client, no tx hash, pending_confirmation). INV-0001 is now status=paid; INV-0002 left as pending_confirmation for any follow-up runs.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "verified_checks": {
+    "tx-hash-INV-0001 chip": "Visible with truncated form '0x123456…abcdef'",
+    "copy-tx-INV-0001 button": "Visible and clickable",
+    "explorer-INV-0001 link": "href = https://etherscan.io/tx/0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef (full hash, correct chain)",
+    "no-tx-INV-0002 fallback": "Visible with text 'no tx hash provided' (no chip rendered)",
+    "confirm-payment-dialog opens on click": "PASS — shadcn AlertDialog, not native window.confirm",
+    "dialog content (invoice number, amount $1,500.00, full tx hash, warning incl. 1.5% + 'cannot be undone')": "All present",
+    "dialog-tx-hash / dialog-copy-tx / dialog-explorer-link": "All visible; explorer link href correct",
+    "cancel-confirm-payment closes dialog, invoice still pending_confirmation": "PASS — confirm-payment-INV-0001 button still visible",
+    "AlertDialog for invoice WITHOUT tx hash": "Shows amber 'No hash was provided. Verify in your wallet manually before confirming.' — no dialog-tx-hash / dialog-explorer-link elements",
+    "confirm-payment-action: shows 'Confirming…' then closes, toast 'Invoice marked paid', row → PAID, chip + confirm button removed": "All PASS (screenshot confirms PAID pill on INV-0001 + toast visible)",
+    "No native window.confirm() during entire confirm-payment flow": "PASS — Playwright dialog listener counted 0 events",
+    "delete still uses window.confirm (out of scope, untouched)": "Not invoked in this run; code inspection confirms del() still calls window.confirm — intentional per request"
+  },
+  "context_for_next_testing_agent": "Session test_session_fe2_1780134916556 still valid for ~7 days. INV-0002 is still pending_confirmation (no tx hash) if you need a quick fixture for the amber-warning path. Iteration 2's backend pytest suite (/app/backend/tests/test_direct_wallet.py) remains the canonical backend regression — re-run if any server.py changes land."
+}

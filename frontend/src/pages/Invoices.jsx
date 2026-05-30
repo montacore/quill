@@ -2,8 +2,32 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check } from "lucide-react";
+import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+// Heuristic: pick the right explorer for a given tx hash string.
+// EVM (0x + 64 hex) → Etherscan; 64-hex no-prefix → mempool.space (BTC);
+// base58-ish 80-90 chars → Solscan. Falls back to null when unknown.
+const explorerFor = (hash) => {
+  if (!hash) return null;
+  const h = hash.trim();
+  if (/^0x[a-fA-F0-9]{64}$/.test(h)) return { name: "Etherscan", url: `https://etherscan.io/tx/${h}` };
+  if (/^[a-fA-F0-9]{64}$/.test(h)) return { name: "mempool.space", url: `https://mempool.space/tx/${h}` };
+  if (/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(h)) return { name: "Solscan", url: `https://solscan.io/tx/${h}` };
+  return null;
+};
+
+const shortHash = (h) => (h && h.length > 14 ? `${h.slice(0, 8)}…${h.slice(-6)}` : h);
 
 const StatusPill = ({ s }) => {
   const label = s === "pending_confirmation" ? "awaiting confirm" : s;
@@ -30,6 +54,8 @@ const Invoices = () => {
   const navigate = useNavigate();
   const [list, setList] = useState([]);
   const [followup, setFollowup] = useState(null);
+  const [confirmTarget, setConfirmTarget] = useState(null); // invoice obj being confirmed
+  const [confirming, setConfirming] = useState(false);
 
   const load = async () => {
     const r = await api.get("/invoices");
@@ -63,15 +89,24 @@ const Invoices = () => {
     load();
   };
 
-  const confirmPayment = async (id, number) => {
-    if (!window.confirm(`Confirm that payment for ${number} has landed in your wallet? This will mark it as paid.`)) return;
+  const confirmPayment = async () => {
+    if (!confirmTarget) return;
+    setConfirming(true);
     try {
-      await api.post(`/invoices/${id}/confirm-payment`);
+      await api.post(`/invoices/${confirmTarget.invoice_id}/confirm-payment`);
       toast.success("Invoice marked paid");
+      setConfirmTarget(null);
       load();
     } catch (e) {
       toast.error(e?.response?.data?.detail || "Failed to confirm");
+    } finally {
+      setConfirming(false);
     }
+  };
+
+  const copyTx = (hash) => {
+    navigator.clipboard.writeText(hash);
+    toast.success("Transaction hash copied");
   };
 
   const ai = async (id, number) => {
@@ -143,7 +178,44 @@ const Invoices = () => {
                     </td>
                     <td className="p-4 text-sm text-zinc-400">{fmtDate(inv.due_date)}</td>
                     <td className="p-4 text-right font-mono text-sm">{fmtMoney(inv.total, inv.currency)}</td>
-                    <td className="p-4"><StatusPill s={inv.status} /></td>
+                    <td className="p-4">
+                      <StatusPill s={inv.status} />
+                      {inv.status === "pending_confirmation" && inv.payment_tx_hash && (
+                        (() => {
+                          const ex = explorerFor(inv.payment_tx_hash);
+                          return (
+                            <div
+                              className="mt-1.5 flex items-center gap-1.5 text-[10px] text-zinc-500 font-mono"
+                              data-testid={`tx-hash-${inv.number}`}
+                            >
+                              <span className="text-zinc-600">tx</span>
+                              <span className="text-zinc-300">{shortHash(inv.payment_tx_hash)}</span>
+                              <button
+                                onClick={() => copyTx(inv.payment_tx_hash)}
+                                title="Copy tx hash"
+                                data-testid={`copy-tx-${inv.number}`}
+                                className="text-zinc-500 hover:text-white transition-colors"
+                              ><Copy size={10} strokeWidth={2} /></button>
+                              {ex && (
+                                <a
+                                  href={ex.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title={`Open on ${ex.name}`}
+                                  data-testid={`explorer-${inv.number}`}
+                                  className="text-zinc-500 hover:text-emerald-400 transition-colors"
+                                ><ExternalLink size={10} strokeWidth={2} /></a>
+                              )}
+                            </div>
+                          );
+                        })()
+                      )}
+                      {inv.status === "pending_confirmation" && !inv.payment_tx_hash && (
+                        <div className="mt-1.5 text-[10px] text-zinc-500" data-testid={`no-tx-${inv.number}`}>
+                          no tx hash provided
+                        </div>
+                      )}
+                    </td>
                     <td className="p-4">
                       <div className="flex items-center justify-end gap-1">
                         {inv.status === "draft" && (
@@ -164,7 +236,7 @@ const Invoices = () => {
                         )}
                         {inv.status === "pending_confirmation" && (
                           <button
-                            onClick={() => confirmPayment(inv.invoice_id, inv.number)}
+                            onClick={() => setConfirmTarget(inv)}
                             data-testid={`confirm-payment-${inv.number}`}
                             title="Confirm payment received"
                             className="p-2 hover:bg-emerald-500/10 rounded-md text-emerald-400 hover:text-emerald-300"
@@ -205,6 +277,98 @@ const Invoices = () => {
           )}
         </div>
       </div>
+
+      <AlertDialog open={!!confirmTarget} onOpenChange={(o) => !o && setConfirmTarget(null)}>
+        <AlertDialogContent
+          data-testid="confirm-payment-dialog"
+          className="bg-[#0d0d0d] border border-[#262626] text-zinc-100 sm:rounded-none p-0 max-w-md"
+        >
+          <div className="p-6">
+            <AlertDialogHeader>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-emerald-400">
+                <AlertTriangle size={12} strokeWidth={2} /> Manual confirmation
+              </div>
+              <AlertDialogTitle className="font-display text-2xl tracking-tight mt-2 text-white">
+                Confirm payment received?
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-sm text-zinc-400 leading-relaxed">
+                Only confirm once you've actually seen the funds land in your wallet. This action
+                cannot be undone — it triggers collaborator payouts and a wallet credit (minus the
+                1.5% platform fee).
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            {confirmTarget && (
+              <div className="mt-5 space-y-3 border border-[#262626] p-4 bg-black/40">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-zinc-500 text-[10px] uppercase tracking-[0.18em]">Invoice</span>
+                  <span className="font-mono text-zinc-200">{confirmTarget.number}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-zinc-500 text-[10px] uppercase tracking-[0.18em]">Amount</span>
+                  <span className="font-mono text-white">
+                    {fmtMoney(confirmTarget.total, confirmTarget.currency)}
+                  </span>
+                </div>
+                <div className="border-t border-[#262626] pt-3">
+                  <div className="text-zinc-500 text-[10px] uppercase tracking-[0.18em] mb-1.5">
+                    Transaction hash
+                  </div>
+                  {confirmTarget.payment_tx_hash ? (
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="font-mono text-xs text-zinc-200 break-all flex-1"
+                        data-testid="dialog-tx-hash"
+                      >
+                        {confirmTarget.payment_tx_hash}
+                      </span>
+                      <button
+                        onClick={() => copyTx(confirmTarget.payment_tx_hash)}
+                        title="Copy"
+                        data-testid="dialog-copy-tx"
+                        className="p-1.5 text-zinc-500 hover:text-white hover:bg-[#1a1a1a] rounded transition-colors flex-shrink-0"
+                      ><Copy size={12} strokeWidth={2} /></button>
+                      {explorerFor(confirmTarget.payment_tx_hash) && (
+                        <a
+                          href={explorerFor(confirmTarget.payment_tx_hash).url}
+                          target="_blank"
+                          rel="noreferrer"
+                          data-testid="dialog-explorer-link"
+                          className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 px-2 py-1 border border-emerald-500/30 hover:border-emerald-500/60 transition-colors flex-shrink-0"
+                        >
+                          {explorerFor(confirmTarget.payment_tx_hash).name}
+                          <ExternalLink size={10} strokeWidth={2} />
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-amber-400/80">
+                      No hash was provided. Verify in your wallet manually before confirming.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <AlertDialogFooter className="mt-6 gap-2">
+              <AlertDialogCancel
+                data-testid="cancel-confirm-payment"
+                className="bg-transparent border border-[#262626] text-zinc-300 hover:bg-[#161616] hover:text-white sm:rounded-none"
+              >
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={confirmPayment}
+                disabled={confirming}
+                data-testid="confirm-payment-action"
+                className="bg-emerald-500 text-black hover:bg-emerald-400 sm:rounded-none disabled:opacity-50"
+              >
+                {confirming ? "Confirming…" : "Mark as paid"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {followup && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-6 z-50" data-testid="followup-modal">
