@@ -193,6 +193,7 @@ const Invoices = () => {
                               <button
                                 onClick={() => copyTx(inv.payment_tx_hash)}
                                 title="Copy tx hash"
+                                aria-label="Copy transaction hash"
                                 data-testid={`copy-tx-${inv.number}`}
                                 className="text-zinc-500 hover:text-white transition-colors"
                               ><Copy size={10} strokeWidth={2} /></button>
@@ -202,6 +203,7 @@ const Invoices = () => {
                                   target="_blank"
                                   rel="noreferrer"
                                   title={`Open on ${ex.name}`}
+                                  aria-label={`Open transaction on ${ex.name}`}
                                   data-testid={`explorer-${inv.number}`}
                                   className="text-zinc-500 hover:text-emerald-400 transition-colors"
                                 ><ExternalLink size={10} strokeWidth={2} /></a>

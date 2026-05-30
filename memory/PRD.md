@@ -82,14 +82,20 @@ into the DB for automated tests.
    - Email notification to creator on mark-sent
    - Invoices page → "Confirm payment" button on pending_confirmation rows
    - `_apply_paid_invoice` → wallet credit (98.5%) + platform fee (1.5%) + split_payouts
-- ✅ Testing: 15/15 backend pytest pass, full Playwright frontend pass (iteration_2.json)
+- ✅ Invoices row now surfaces `payment_tx_hash` as a truncated chip with copy button
+  and an auto-detected block-explorer link (Etherscan / mempool.space / Solscan) — or
+  an inline "no tx hash provided" fallback (`/app/frontend/src/pages/Invoices.jsx`)
+- ✅ Replaced `window.confirm()` on confirm-payment with a shadcn `AlertDialog` that
+  shows invoice number, amount, full tx hash + copy + explorer link, and a clear
+  warning (cannot be undone, triggers payouts + 1.5% fee). Confirming flips status
+  to `paid`. Amber warning shown when no hash was provided.
+- ✅ Testing: 15/15 backend pytest (iteration_2) + 7/7 frontend Playwright (iteration_3) pass
 - ✅ Regression suite at `/app/backend/tests/test_direct_wallet.py`
 
 ## Backlog / Roadmap
 **P1**
-- Surface `payment_tx_hash` on Invoices row (creator can verify on chain explorer)
-- Replace `window.confirm()` on confirm-payment with shadcn AlertDialog
 - Simplify `_apply_paid_invoice` signature now that Stripe path is gone
+- a11y polish across pages (the tx chip + dialog now have aria-labels — extend pattern to other icon-only buttons)
 
 **P2**
 - Refactor `backend/server.py` (934 lines) → `backend/routes/` + `backend/models/`
