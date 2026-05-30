@@ -2,6 +2,7 @@
 from collections import defaultdict
 from datetime import datetime, timedelta
 
+from dateutil.relativedelta import relativedelta
 from fastapi import APIRouter, Depends
 
 from db import db
@@ -26,7 +27,7 @@ async def dashboard(user=Depends(current_user)):
     by_month = defaultdict(lambda: defaultdict(float))
     now = now_utc()
     for i in range(5, -1, -1):
-        month = (now.replace(day=1) - timedelta(days=30 * i)).strftime("%Y-%m")
+        month = (now.replace(day=1) - relativedelta(months=i)).strftime("%Y-%m")
         by_month[month]["YouTube"] = 0
         by_month[month]["Twitch"] = 0
         by_month[month]["Patreon"] = 0

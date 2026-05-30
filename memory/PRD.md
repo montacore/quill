@@ -91,6 +91,16 @@ into the DB for automated tests.
   to `paid`. Amber warning shown when no hash was provided.
 - ✅ Testing: 15/15 backend pytest (iteration_2) + 7/7 frontend Playwright (iteration_3) pass
 - ✅ Regression suite at `/app/backend/tests/test_direct_wallet.py`
+- ✅ **Backend modular refactor (Feb 2026)** — gutted 934-line `server.py` into:
+   - `routes/` (auth, invoices, public, splits, payouts, platforms, wallet, dashboard, tax, ai, profile, health)
+   - `services/` (email, invoice_engine, wallet)
+   - Shared modules: `config.py`, `db.py`, `deps.py`, `models.py`, `utils.py`
+   - New `server.py` is ~70 lines: FastAPI app + `/api` APIRouter mount + CORS + Mongo shutdown
+   - All relative imports converted to absolute (working dir = `/app/backend`)
+   - Post-refactor regression: **31/31** pytest pass (iteration_4)
+- ✅ Bug fix uncovered by refactor tests: `routes/platforms.py` & `routes/dashboard.py` were
+   stepping months with `timedelta(days=30*i)`, which duplicated months / skipped Feb 2026.
+   Replaced with `dateutil.relativedelta(months=i)` — always yields 6 distinct months.
 
 ## Backlog / Roadmap
 **P1**
@@ -98,7 +108,6 @@ into the DB for automated tests.
 - a11y polish across pages (the tx chip + dialog now have aria-labels — extend pattern to other icon-only buttons)
 
 **P2**
-- Refactor `backend/server.py` (934 lines) → `backend/routes/` + `backend/models/`
 - Recurring invoices
 - PDF invoice download
 

@@ -3,6 +3,7 @@ import random
 import uuid
 from datetime import timedelta
 
+from dateutil.relativedelta import relativedelta
 from fastapi import APIRouter, HTTPException, Depends
 
 from db import db
@@ -61,7 +62,7 @@ async def sync_platforms(user=Depends(current_user)):
         if not tpl:
             continue
         for i in range(6):
-            month = (now.replace(day=1) - timedelta(days=30 * i)).strftime("%Y-%m")
+            month = (now.replace(day=1) - relativedelta(months=i)).strftime("%Y-%m")
             existing = await db.platform_revenue.find_one(
                 {"user_id": user["user_id"], "platform": c["platform"], "period": month},
                 {"_id": 0},
