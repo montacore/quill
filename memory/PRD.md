@@ -101,6 +101,16 @@ into the DB for automated tests.
 - ✅ Bug fix uncovered by refactor tests: `routes/platforms.py` & `routes/dashboard.py` were
    stepping months with `timedelta(days=30*i)`, which duplicated months / skipped Feb 2026.
    Replaced with `dateutil.relativedelta(months=i)` — always yields 6 distinct months.
+- ✅ **Iteration-4 review fixes (Feb 2026)**:
+   - `routes/auth.py` — session dedup via `replace_one({"session_token": …}, upsert=True)`
+     and `expires_at` now stored as native BSON datetime (was ISO string)
+   - `server.py` startup — created TTL index on `user_sessions.expires_at` (expireAfterSeconds=0)
+     plus a unique index on `session_token`
+   - `routes/payouts.py` — writes a `debit` row to `wallet_entries` on payout creation,
+     and `services/wallet.py::get_wallet_data` no longer double-subtracts payouts.
+     `wallet_entries` is now the single source of truth for balance math.
+   - Test coverage extended: payout test now asserts balance drops by exactly the payout
+     amount and that a `source="payout"` debit appears in recent_entries.
 
 ## Backlog / Roadmap
 **P1**

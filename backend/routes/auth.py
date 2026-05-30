@@ -44,8 +44,10 @@ async def exchange_session(request: Request, response: Response):
         await db.users.insert_one(u)
 
     expires_at = now_utc() + timedelta(days=7)
-    await db.user_sessions.insert_one(
-        {"user_id": user_id, "session_token": session_token, "expires_at": iso(expires_at)}
+    await db.user_sessions.replace_one(
+        {"session_token": session_token},
+        {"user_id": user_id, "session_token": session_token, "expires_at": expires_at},
+        upsert=True,
     )
     response.set_cookie(
         key="session_token",

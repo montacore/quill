@@ -6,7 +6,7 @@ from db import db
 from deps import current_user
 from models import Payout, PayoutRequest
 from services.wallet import get_wallet_data
-from utils import iso, serialize_doc
+from utils import iso, now_utc, serialize_doc
 
 router = APIRouter(prefix="/payouts", tags=["payouts"])
 
@@ -19,8 +19,9 @@ async def create_payout(payload: PayoutRequest, user=Depends(current_user)):
         raise HTTPException(400, f"Insufficient balance: {available:.2f} {payload.currency}")
     fee_table = {"ach": 0.50, "wire": 4.00, "usdc": 0.30, "usdt": 0.30}
     fee = fee_table.get(payload.rail, 1.0)
+    payout_id = f"po_{uuid.uuid4().hex[:10]}"
     p = Payout(
-        payout_id=f"po_{uuid.uuid4().hex[:10]}",
+        payout_id=payout_id,
         user_id=user["user_id"],
         amount=payload.amount,
         currency=payload.currency,
@@ -32,6 +33,19 @@ async def create_payout(payload: PayoutRequest, user=Depends(current_user)):
     ).model_dump()
     p["created_at"] = iso(p["created_at"])
     await db.payouts.insert_one(p)
+
+    # Ledger debit so wallet_entries is the single source of truth for balance math.
+    await db.wallet_entries.insert_one({
+        "entry_id": f"we_{uuid.uuid4().hex[:10]}",
+        "user_id": user["user_id"],
+        "type": "debit",
+        "source": "payout",
+        "payout_id": payout_id,
+        "amount": payload.amount,
+        "fee": fee,
+        "currency": payload.currency,
+        "created_at": iso(now_utc()),
+    })
     return serialize_doc(p)
 
 

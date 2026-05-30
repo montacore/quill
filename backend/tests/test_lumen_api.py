@@ -322,8 +322,8 @@ class TestPayouts:
 
     def test_payout_success_then_list(self, auth_headers):
         # Wallet has credit from the paid invoice (≈ minus fee). Take small amount.
-        w = requests.get(f"{API}/wallet", headers=auth_headers).json()
-        available = float(w["balances"].get("USD", 0))
+        w_before = requests.get(f"{API}/wallet", headers=auth_headers).json()
+        available = float(w_before["balances"].get("USD", 0))
         if available < 1.0:
             pytest.skip(f"No USD balance to test payout (have {available})")
         r = requests.post(f"{API}/payouts",
@@ -334,6 +334,15 @@ class TestPayouts:
         assert r.json()["status"] == "processing"
         lst = requests.get(f"{API}/payouts", headers=auth_headers).json()
         assert isinstance(lst, list) and len(lst) >= 1
+
+        # Ledger should be debited so balance drops by exactly the payout amount
+        w_after = requests.get(f"{API}/wallet", headers=auth_headers).json()
+        new_available = float(w_after["balances"].get("USD", 0))
+        assert round(available - new_available, 2) == 1.0
+        assert any(
+            e["type"] == "debit" and e.get("source") == "payout"
+            for e in w_after["recent_entries"]
+        )
 
 
 # ---------- platforms ----------

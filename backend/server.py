@@ -66,6 +66,14 @@ app.add_middleware(
 )
 
 
+@app.on_event("startup")
+async def ensure_indexes():
+    """Auto-expire user_sessions when their expires_at passes (BSON Date TTL)."""
+    from db import db
+    await db.user_sessions.create_index("expires_at", expireAfterSeconds=0)
+    await db.user_sessions.create_index("session_token", unique=True)
+
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
