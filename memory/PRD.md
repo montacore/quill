@@ -1,86 +1,111 @@
 # Lumen — PRD
 
 ## Original Problem Statement
-**Lumen** (formerly CreatorPay) is a fintech platform built for creators to invoice clients, get paid globally,
-split revenue with collaborators, sync earnings from creator platforms (YouTube, Twitch, Stripe),
-and accept crypto/stablecoin payouts. The product is a unified financial OS for creators —
-"Linear meets Stripe" aesthetic, dark-mode by default, premium high-contrast monochrome, with
-smooth micro-animations powered by framer-motion.
+Rebrand CreatorPay → **Lumen**, keep the Linear-meets-Stripe dark aesthetic, add smooth
+animations, and pivot the payment flow from Stripe to a **Direct Wallet (no-KYC) crypto
+payment** model. Creators get paid directly to a wallet address they control — no card
+processor, no KYC, no platform fee from a third party.
 
-## User Personas
-- **Solo creator** — wants a clean invoicing flow + global card / stablecoin checkout.
-- **Creator team / collective** — needs auto revenue splits to collaborators.
-- **Multi-platform creator** — wants YouTube/Twitch/Stripe revenue unified in one ledger.
+## Product Vision
+The financial OS for modern creators: invoice in any currency, accept stablecoins direct
+to wallet, auto-split revenue with collaborators, and sync earnings from YouTube, Twitch,
+and Patreon into one ledger.
 
-## Phase Plan & Status
-- **Phase 1 (Foundation) — DONE**
-  - React + FastAPI + MongoDB scaffolding
-  - Emergent-managed Google Auth (session_id → cookie + Authorization fallback)
-  - User & KYC schema, profile endpoints
-- **Phase 2 (Invoicing) — DONE**
-  - Invoice CRUD, builder UI, line items, tax, multi-currency
-  - Email send/remind via Resend
-  - Stripe Checkout via emergentintegrations (card + crypto)
-  - Public invoice page + payment status polling
-- **Phase 3 (Cross-border / Crypto) — DONE (sandbox)**
-  - Multi-rail payouts: ACH, wire, USDC, USDT
-  - Crypto wallet address per user
-- **Phase 4 (Splits & Sync) — DONE (mocked sync)**
-  - Collaborators + percentage splits (cap at 100%)
-  - Auto split_payout on paid invoices (after 1.5% platform fee)
-  - Mocked monthly revenue sync for YouTube/Twitch/Stripe with realistic jitter
-- **Phase 5 (Tax & Polish) — DONE**
-  - Tax summary endpoint (annual gross, est. income tax, est. SE tax)
-  - CSV export (invoices + platform revenue + payouts)
-  - Responsive, dark, monochrome Swiss/Linear aesthetic
-- **AI** — Claude Sonnet 4.5 powered:
-  - `/api/ai/followup/:invoice_id` — drafts polite follow-up emails
-  - `/api/ai/forecast` — 30-day revenue forecast with one tactical suggestion
+## Personas
+- **Solo creator** — wants a single invoice link clients can pay without signing up.
+- **Creator collective** — needs auto-splits when an invoice gets paid.
+- **Agency manager** — needs a single ledger view across platforms + invoices.
+
+## Core Requirements (current scope)
+1. Google sign-in (Emergent-managed)
+2. Settings: single `crypto_address` field (BTC / ETH / SOL / USDC EVM)
+3. Invoices: draft → sent → pending_confirmation → paid (or overdue / cancelled)
+4. Public invoice link: QR code + copy address + "I've sent it" button (with optional tx_hash)
+5. Creator confirms incoming transfer from Invoices page → splits + wallet credit fire
+6. Revenue splits: % per collaborator, applied on paid via `_apply_paid_invoice`
+7. Platform sync (sandbox): YouTube, Twitch, Patreon
+8. Dashboard: monthly chart, recent activity, KPIs
+9. Wallet ledger: credits/debits with 1.5% platform fee
+10. AI follow-up email drafts (Emergent LLM key — Gemini)
+
+## Direct Wallet Payment State Machine
+```
+draft ──(send)──▶ sent ──(/public/.../mark-sent)──▶ pending_confirmation ──(/.../confirm-payment)──▶ paid
+                                                                                          │
+                                                                                          ├─ wallet credit (amount * 0.985)
+                                                                                          ├─ platform fee row (amount * 0.015)
+                                                                                          └─ split_payouts per collaborator
+```
+
+## API Surface
+- `POST /api/invoices` — create
+- `POST /api/invoices/{id}/send` — email + status=sent
+- `GET  /api/public/invoices/{id}` — unauthed payer view (returns creator.crypto_address)
+- `POST /api/public/invoices/{id}/mark-sent` — unauthed, payer claims sent (+ optional tx_hash)
+- `POST /api/invoices/{id}/confirm-payment` — auth, creator confirms → status=paid
+- `PUT  /api/profile` — save crypto_address, business info
+- `GET/POST /api/platforms/(connect|sync|disconnect)` — yt / twitch / patreon (sandbox)
+- `GET  /api/dashboard` — KPIs + monthly chart (keys: YouTube / Twitch / Patreon / Invoices)
+- `GET  /api/wallet` — credit/debit ledger
+
+## DB Schema
+- `users` { user_id, email, google_id, name, picture, business_name, crypto_address, created_at }
+- `invoices` { invoice_id, user_id, number, client_name, client_email, currency, line_items, subtotal, total, status, payment_sent_at, payment_tx_hash, paid_at, created_at }
+- `collaborators` (splits) { split_id, user_id, name, email, percent }
+- `split_payouts` { split_payout_id, user_id, invoice_id, collaborator_id, amount, percent, currency, status }
+- `wallet_entries` { entry_id, user_id, type, source, invoice_id, amount, fee, currency, created_at }
+- `platform_connections` { platform: youtube | twitch | patreon, status, last_synced_at }
+- `revenue_rows` { user_id, platform, label, amount, currency, dated_at }
+- `sessions` { user_id, session_token, expires_at }
 
 ## Tech Stack
-- Frontend: React 19 + react-router 7 + Tailwind + recharts + lucide-react + react-icons + sonner
-- Backend: FastAPI + motor + emergentintegrations (Stripe + LLM) + resend + httpx
-- DB: MongoDB
-- LLM: Anthropic Claude Sonnet 4.5 via Emergent LLM Key
-- Payments: Stripe (sandbox key `sk_test_emergent`)
-- Email: Resend (`onboarding@resend.dev` sender)
-- Auth: Emergent-managed Google Auth (`https://auth.emergentagent.com/`)
-
-## API Endpoints
-- Auth: `POST /api/auth/session`, `GET /api/auth/me`, `POST /api/auth/logout`
-- Profile: `PUT /api/profile`, `POST /api/profile/kyc`
-- Invoices: `GET/POST /api/invoices`, `GET/DELETE /api/invoices/:id`, `POST /api/invoices/:id/send`, `POST /api/invoices/:id/remind`
-- Public: `GET /api/public/invoices/:id`, `POST /api/public/invoices/:id/checkout`
-- Payments: `GET /api/payments/status/:session_id`, `POST /api/webhook/stripe`
-- Splits: `GET/POST /api/splits`, `DELETE /api/splits/:id`
-- Wallet: `GET /api/wallet`
-- Payouts: `GET/POST /api/payouts`
-- Platforms: `GET /api/platforms`, `POST /api/platforms/connect`, `POST /api/platforms/disconnect`, `POST /api/platforms/sync`
-- Dashboard: `GET /api/dashboard`
-- Tax: `GET /api/tax/summary?year=`
-- AI: `POST /api/ai/followup/:invoice_id`, `POST /api/ai/forecast`
-
-## Data Model (collections)
-- `users` — user_id, email, name, picture, business_name, country, kyc_status, default_currency, crypto_address
-- `user_sessions` — session_token, user_id, expires_at
-- `invoices` — invoice_id, user_id, number, client_name, client_email, items, currency, tax_percent, totals, status, paid_at
-- `collaborators` — split_id, user_id, name, email, role, percent
-- `split_payouts` — per-collaborator share entries from paid invoices
-- `wallet_entries` — credit/debit ledger
-- `payouts` — payout_id, amount, rail, method, status, fee
-- `platform_connections` — user_id, platform, handle, last_synced_at
-- `platform_revenue` — user_id, platform, period (YYYY-MM), amount
-- `payment_transactions` — Stripe session record (idempotent)
-
-## Roadmap / Backlog
-- P1: Real Stripe Connect Express onboarding (currently single platform account)
-- P1: Real platform OAuth (YouTube Data API, Twitch Helix, Stripe Connect) replacing sandbox sync
-- P2: Recurring invoices / subscriptions
-- P2: PDF invoice download (server-rendered)
-- P2: Webhooks for collaborators (notify on share paid)
-- P2: Multi-user team accounts with roles
-- P2: Mobile-optimised public pay page
+- Frontend: React 18 + Tailwind + Shadcn UI + framer-motion + qrcode.react + react-icons
+- Backend: FastAPI + Motor (MongoDB) + Pydantic
+- Integrations: Emergent LLM Key (Gemini for AI follow-ups), Resend (email),
+  Emergent-managed Google Auth
+- **Removed:** Stripe Checkout, stripe SDK, STRIPE_API_KEY env var, all webhook routes
 
 ## Test Credentials
-Auth is via Google OAuth (Emergent-managed). Backend test sessions can be seeded directly in
-MongoDB (see `/app/memory/test_credentials.md` for the testing-agent recipe).
+See `/app/memory/test_credentials.md`. Auth uses session_token cookies seeded directly
+into the DB for automated tests.
+
+## Completed (Feb 2026)
+- ✅ Full rebrand CreatorPay → Lumen (logo, copy, route, meta)
+- ✅ Linear-meets-Stripe dark theme preserved (zinc-950 base, emerald accents, glassmorph)
+- ✅ framer-motion entrance + hover animations across Landing, Dashboard, Invoices
+- ✅ Stripe FULLY removed from code (server.py, Platforms.jsx, Landing.jsx, Dashboard.jsx),
+  env (STRIPE_API_KEY), and deps (`pip uninstall stripe`, removed from requirements.txt)
+- ✅ Replaced 3rd platform: Stripe → **Patreon** (sync, chart keys, icons, marketing copy)
+- ✅ Direct Wallet flow end-to-end:
+   - Settings → save `crypto_address`
+   - Public invoice → QR (qrcode.react) + copy address + "I've sent it" (+ optional tx_hash)
+   - Email notification to creator on mark-sent
+   - Invoices page → "Confirm payment" button on pending_confirmation rows
+   - `_apply_paid_invoice` → wallet credit (98.5%) + platform fee (1.5%) + split_payouts
+- ✅ Testing: 15/15 backend pytest pass, full Playwright frontend pass (iteration_2.json)
+- ✅ Regression suite at `/app/backend/tests/test_direct_wallet.py`
+
+## Backlog / Roadmap
+**P1**
+- Surface `payment_tx_hash` on Invoices row (creator can verify on chain explorer)
+- Replace `window.confirm()` on confirm-payment with shadcn AlertDialog
+- Simplify `_apply_paid_invoice` signature now that Stripe path is gone
+
+**P2**
+- Refactor `backend/server.py` (934 lines) → `backend/routes/` + `backend/models/`
+- Recurring invoices
+- PDF invoice download
+
+**P3 / Future**
+- Auto-verify crypto payments by polling block explorers (Etherscan, Solscan, mempool.space)
+  → removes the manual creator-confirmation step entirely
+- Real OAuth for YouTube / Twitch / Patreon (currently sandbox-synced)
+- Multi-wallet per chain (separate BTC / ETH / SOL addresses)
+- Public profile pages for creators
+
+## Notes for Next Agent
+- `/api/public/invoices/{id}/mark-sent` is **intentionally unauthenticated** — anyone with
+  the invoice link can flip it to pending_confirmation. Final source of truth is the
+  creator's manual confirm. Documented and accepted.
+- All Stripe code/env/deps are gone. If you see "Stripe" anywhere in code, it's a regression.
+- PRD.md may still mention Stripe in this "Removed" history section — that's fine.
