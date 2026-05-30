@@ -4,9 +4,9 @@ from typing import Dict, Optional
 
 from fastapi import APIRouter, Depends
 
-from ..db import db
-from ..deps import current_user
-from ..utils import now_utc
+from db import db
+from deps import current_user
+from utils import now_utc
 
 router = APIRouter(prefix="/tax", tags=["tax"])
 

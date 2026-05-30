@@ -5,9 +5,9 @@ from typing import Dict
 from fastapi import APIRouter, HTTPException, Depends
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
-from ..config import EMERGENT_LLM_KEY
-from ..db import db
-from ..deps import current_user
+from config import EMERGENT_LLM_KEY
+from db import db
+from deps import current_user
 
 logger = logging.getLogger("lumen")
 router = APIRouter(prefix="/ai", tags=["ai"])

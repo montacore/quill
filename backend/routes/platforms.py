@@ -5,10 +5,10 @@ from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, Depends
 
-from ..db import db
-from ..deps import current_user
-from ..models import ConnectPlatform
-from ..utils import iso, now_utc, serialize_doc
+from db import db
+from deps import current_user
+from models import ConnectPlatform
+from utils import iso, now_utc, serialize_doc
 
 router = APIRouter(prefix="/platforms", tags=["platforms"])
 

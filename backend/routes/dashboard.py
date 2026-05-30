@@ -4,10 +4,10 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends
 
-from ..db import db
-from ..deps import current_user
-from ..services.wallet import get_wallet_data
-from ..utils import now_utc, serialize_doc
+from db import db
+from deps import current_user
+from services.wallet import get_wallet_data
+from utils import now_utc, serialize_doc
 
 router = APIRouter(tags=["dashboard"])
 

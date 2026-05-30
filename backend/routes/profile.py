@@ -1,10 +1,10 @@
 """Profile + simulated KYC."""
 from fastapi import APIRouter, Depends
 
-from ..db import db
-from ..deps import current_user
-from ..models import ProfileUpdate
-from ..utils import serialize_doc
+from db import db
+from deps import current_user
+from models import ProfileUpdate
+from utils import serialize_doc
 
 router = APIRouter(tags=["profile"])
 

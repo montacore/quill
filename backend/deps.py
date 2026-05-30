@@ -3,8 +3,8 @@ from fastapi import HTTPException, Request, Cookie, Header
 from typing import Optional
 from datetime import datetime, timezone
 
-from .db import db
-from .utils import now_utc, serialize_doc
+from db import db
+from utils import now_utc, serialize_doc
 
 
 async def current_user(

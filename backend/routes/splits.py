@@ -2,10 +2,10 @@
 import uuid
 from fastapi import APIRouter, HTTPException, Depends
 
-from ..db import db
-from ..deps import current_user
-from ..models import Collaborator, SplitCreate
-from ..utils import iso, serialize_doc
+from db import db
+from deps import current_user
+from models import Collaborator, SplitCreate
+from utils import iso, serialize_doc
 
 router = APIRouter(prefix="/splits", tags=["splits"])
 

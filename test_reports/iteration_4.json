@@ -1,0 +1,40 @@
+{
+  "summary": "Post-refactor backend test suite executed against the modular FastAPI app (server.py mounts routes/*, services/*). 31 pytest tests written covering every sub-router (health, auth, profile, invoices, public, splits, payouts, platforms, wallet, dashboard, tax, ai). 30/31 passed. All endpoint contracts, status codes, and persistence behaviours match the pre-refactor spec — the modular refactor (relative -> absolute imports) is functionally identical. One pre-existing bug surfaced in platform sync (and same flawed date math in dashboard chart).",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/platforms/sync (and GET /api/dashboard chart)",
+        "issue": "Both routes use `now.replace(day=1) - timedelta(days=30 * i)` for i in range(6) to walk back 6 months. Because calendar months are 28-31 days, this can produce DUPLICATE month strings and SKIP a month entirely. With current server clock 2026-05-30 it generates ['2026-05','2026-04','2026-03','2026-01','2026-01','2025-12'] — only 5 distinct months; 2026-02 is missing and 2026-01 is duplicated. The upsert check then short-circuits the duplicate so sync only writes 5 rows even though spec promises 6. Dashboard chart silently drops the same month from buckets too.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_lumen_api.py",
+    "/app/test_reports/pytest/iter4_results.xml"
+  ],
+  "action_items": [
+    "Fix month-stepping math in routes/platforms.py::sync_platforms (and routes/dashboard.py chart loop). Use real month arithmetic, e.g.: `from dateutil.relativedelta import relativedelta; month_start = now.replace(day=1); for i in range(6): m = (month_start - relativedelta(months=i)).strftime('%Y-%m')`. This guarantees exactly 6 distinct months and aligns the dashboard chart buckets too."
+  ],
+  "critical_code_review_comments": [
+    "platforms.sync_platforms/dashboard.dashboard: replace `timedelta(days=30*i)` month-walking with `relativedelta(months=i)` to avoid duplicate/skipped months.",
+    "routes/invoices.py::send_invoice and remind_invoice call `await request.json() if await request.body() else {}` — the double-await is fine on Starlette (body is cached) but is fragile; prefer accepting an Optional[Pydantic model] in the signature.",
+    "routes/auth.py::exchange_session inserts a new user_sessions row on every login without dedup — repeated logins for the same user accumulate session docs; consider replace_one(upsert=True) keyed by session_token.",
+    "deps.py: Session expiry check is correct, but expired sessions are never garbage-collected. Add a TTL index on user_sessions.expires_at.",
+    "routes/payouts.py::create_payout deducts no balance from wallet_entries — it only records the payout doc. Verify wallet ledger is debited elsewhere; current code keeps `available` constant after a payout (potential double-spend).",
+    "All routes correctly project `{'_id':0}` — no ObjectId leakage seen. utils.serialize_doc is applied consistently.",
+    "CORS allow_origins comes from config.CORS_ORIGINS — good, no hardcoding."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_lumen_api.py (new, replaces prior direct_wallet-only suite)"
+  ],
+  "success_rate": {"backend": "96.7% (30/31)", "frontend": "n/a"},
+  "test_credentials": "Seeded fresh per test run via Mongo direct-insert fixture (user_id=TEST_user_*, session_token=test_session_*). Cleanup fixture wipes all TEST_ prefixed data after the suite finishes.",
+  "seed_data_creation": "Each pytest session inserts 1 user + 1 user_sessions doc; downstream tests create 1 invoice, 1 collaborator, 1 platform connection (youtube) + 5 platform_revenue rows + wallet_entries, 1 payout. All wiped via autouse teardown fixture.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Re-run `pytest /app/backend/tests/test_lumen_api.py -v` after the platform-sync date-math fix lands. The remaining 30 tests are independent and reusable; expect 31/31 once the relativedelta fix ships. AI tests hit live Claude Sonnet 4.5 via Emergent LLM key — they took ~5-8s each but returned valid drafts/forecast. Resend email API returned 200 in this env (or at least did not throw) so endpoints succeed even if emails don't actually deliver.",
+  "rca of the issue": "Root cause: `(now.replace(day=1) - timedelta(days=30*i)).strftime('%Y-%m')` is not a safe way to step calendar months. Subtracting fixed 30-day chunks accumulates a 0-3 day drift each step; for any month sequence containing a 31-day month, two iterations can land in the same month while another month is jumped over. Reproduction: set system clock to any month where the next-prev month is 30 days (e.g. May 2026 -> drift skips Feb). Mitigation: use `dateutil.relativedelta(months=i)` or a manual month-decrement loop. The dashboard chart pre-seeds an identical 6-month list with the same buggy math, so its chart will also silently miss the same month."
+}

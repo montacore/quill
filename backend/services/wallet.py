@@ -1,8 +1,8 @@
 """Wallet aggregation."""
 from typing import Dict
 
-from ..db import db
-from ..utils import serialize_doc
+from db import db
+from utils import serialize_doc
 
 
 async def get_wallet_data(user_id: str) -> dict:

@@ -3,7 +3,7 @@ import asyncio
 import logging
 import resend
 
-from ..config import SENDER_EMAIL
+from config import SENDER_EMAIL
 
 logger = logging.getLogger("lumen")
 

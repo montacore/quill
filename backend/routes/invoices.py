@@ -2,12 +2,12 @@
 import uuid
 from fastapi import APIRouter, HTTPException, Request, Depends
 
-from ..db import db
-from ..deps import current_user
-from ..models import Invoice, InvoiceCreate
-from ..services.email import invoice_html, send_email_async
-from ..services.invoice_engine import apply_paid_invoice, calc_invoice_totals
-from ..utils import iso, now_utc, serialize_doc
+from db import db
+from deps import current_user
+from models import Invoice, InvoiceCreate
+from services.email import invoice_html, send_email_async
+from services.invoice_engine import apply_paid_invoice, calc_invoice_totals
+from utils import iso, now_utc, serialize_doc
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 

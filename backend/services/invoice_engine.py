@@ -2,10 +2,10 @@
 import uuid
 from typing import List
 
-from ..db import db
-from ..models import InvoiceItem
-from ..utils import iso, now_utc
-from .email import send_email_async
+from db import db
+from models import InvoiceItem
+from utils import iso, now_utc
+from services.email import send_email_async
 
 
 def calc_invoice_totals(items: List[InvoiceItem], tax_percent: float):
