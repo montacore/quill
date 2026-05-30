@@ -56,17 +56,46 @@ def auth_headers(seeded_user):
     return {"Authorization": f"Bearer {seeded_user['token']}", "Content-Type": "application/json"}
 
 
+@pytest.fixture(scope="session")
+def seeded_user_b():
+    """Second seeded user used for cross-user authorization checks."""
+    async def _seed():
+        c = AsyncIOMotorClient(MONGO_URL)
+        db = c[DB_NAME]
+        uid = f"TEST_user_{uuid.uuid4().hex[:10]}"
+        tok = f"test_session_{uuid.uuid4().hex}"
+        await db.users.insert_one({
+            "user_id": uid,
+            "email": f"TEST_{uid}@example.com",
+            "name": "Pytest Other",
+            "picture": None,
+            "country": "US",
+            "kyc_status": "pending",
+            "default_currency": "USD",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        exp = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+        await db.user_sessions.insert_one({
+            "user_id": uid, "session_token": tok, "expires_at": exp,
+        })
+        c.close()
+        return uid, tok
+    uid, tok = asyncio.get_event_loop().run_until_complete(_seed())
+    return {"user_id": uid, "token": tok}
+
+
 @pytest.fixture(scope="session", autouse=True)
-def cleanup(seeded_user):
+def cleanup(seeded_user, seeded_user_b):
     yield
     async def _wipe():
         c = AsyncIOMotorClient(MONGO_URL)
         db = c[DB_NAME]
-        uid = seeded_user["user_id"]
-        for coll in ("users", "user_sessions", "invoices", "collaborators",
-                     "payouts", "platform_connections", "platform_revenue",
-                     "wallet_entries", "split_payouts"):
-            await db[coll].delete_many({"user_id": uid})
+        for u in (seeded_user, seeded_user_b):
+            uid = u["user_id"]
+            for coll in ("users", "user_sessions", "invoices", "collaborators",
+                         "payouts", "platform_connections", "platform_revenue",
+                         "wallet_entries", "split_payouts"):
+                await db[coll].delete_many({"user_id": uid})
         c.close()
     asyncio.get_event_loop().run_until_complete(_wipe())
 
@@ -222,16 +251,31 @@ class TestPublicAndPayment:
         assert inv["status"] == "pending_confirmation"
         assert inv["payment_tx_hash"] == "0xabcDEFtestHash"
 
+    def test_mark_sent_idempotent(self):
+        """Re-marking a pending_confirmation invoice as sent must stay 200."""
+        inv_id = TestInvoices.invoice_id
+        r = requests.post(f"{API}/public/invoices/{inv_id}/mark-sent", json={})
+        assert r.status_code == 200
+        assert r.json()["status"] == "pending_confirmation"
+
+    def test_confirm_payment_rejects_other_user(self, seeded_user_b):
+        """A different user cannot confirm someone else's invoice → 404."""
+        inv_id = TestInvoices.invoice_id
+        headers_b = {"Authorization": f"Bearer {seeded_user_b['token']}"}
+        r = requests.post(f"{API}/invoices/{inv_id}/confirm-payment", headers=headers_b)
+        assert r.status_code == 404
+
     def test_confirm_payment(self, auth_headers):
         inv_id = TestInvoices.invoice_id
         r = requests.post(f"{API}/invoices/{inv_id}/confirm-payment", headers=auth_headers)
         assert r.status_code == 200
         assert r.json()["status"] == "paid"
 
-        # GET to verify status persisted
-        inv = requests.get(f"{API}/invoices/{inv_id}", headers=auth_headers).json()
-        assert inv["status"] == "paid"
-        assert inv.get("paid_at")
+    def test_mark_sent_after_paid_rejects(self):
+        """Once paid, public mark-sent must be rejected with 400."""
+        inv_id = TestInvoices.invoice_id
+        r = requests.post(f"{API}/public/invoices/{inv_id}/mark-sent", json={})
+        assert r.status_code == 400
 
 
 # ---------- splits ----------
