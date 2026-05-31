@@ -52,7 +52,7 @@ const Settings = () => {
     }
   }, [user?.notification_prefs]);
 
-  // Pull live subscription status (tier, expiry, pending invoice) from backend.
+  // Pull live subscription status (tier, expiry, pending crypto invoice) from backend.
   useEffect(() => {
     let cancelled = false;
     api.get("/billing/status")
@@ -89,7 +89,6 @@ const Settings = () => {
       await refresh();
       toast.success("Notification preferences updated");
     } catch {
-      // revert on failure
       setPrefs(prefs);
       toast.error("Couldn't update preferences");
     } finally {
@@ -117,6 +116,11 @@ const Settings = () => {
       testid: "pref-split-scheduled",
     },
   ];
+
+  const tier = user?.subscription_tier || "free";
+  const isPaid = tier !== "free";
+  const expiry = formatExpiry(billingStatus?.current_period_end);
+  const pending = billingStatus?.pending_invoice;
 
   return (
     <div data-testid="settings-page">
@@ -198,66 +202,44 @@ const Settings = () => {
             <div className="text-sm text-zinc-300">{user?.email}</div>
             <div className="text-xs text-zinc-500 mt-1">User ID <span className="font-mono">{user?.user_id}</span></div>
           </div>
+
           <div className="border border-[#262626] p-6" data-testid="subscription-card">
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">Subscription</div>
             <div className="flex items-center gap-2 text-sm">
-              <Sparkles size={16} className={user?.subscription_tier && user.subscription_tier !== "free" ? "text-emerald-400" : "text-zinc-500"} />
+              <Sparkles size={16} className={isPaid ? "text-emerald-400" : "text-zinc-500"} />
               <span data-testid="subscription-tier-label">
-                Quill {TIER_LABEL[user?.subscription_tier || "free"]}
+                Quill {TIER_LABEL[tier]}
               </span>
-              {user?.subscription_status && (
-                <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">· {user.subscription_status}</span>
+              {billingStatus?.status && isPaid && (
+                <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">· {billingStatus.status}</span>
               )}
             </div>
-            <div className="mt-4 flex gap-2 flex-wrap">
-              {(user?.subscription_tier || "free") === "free" ? (
-                <a href="/pricing" data-testid="upgrade-link"
-                  className="bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200 inline-flex items-center gap-2">
-                  Upgrade plan
-                </a>
-              ) : (
-                <button onClick={openPortal} disabled={portalBusy} data-testid="settings-manage-subscription-btn"
-                  className="border border-[#262626] hover:border-white text-zinc-300 hover:text-white text-sm px-4 py-2 rounded-md inline-flex items-center gap-2 disabled:opacity-50">
-                  {portalBusy ? <Loader2 size={14} className="animate-spin" /> : null}
-                  Manage subscription
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="border border-[#262626] p-6">
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">KYC verification</div>
-            <div className="flex items-center gap-2 text-sm">
-              <ShieldCheck size={16} className={user?.kyc_status === "verified" ? "text-emerald-400" : "text-zinc-500"} />
-              <span className="capitalize">{user?.kyc_status || "pending"}</span>
-            </div>
-            {user?.kyc_status !== "verified" && (
-              <button onClick={verify} data-testid="verify-kyc-btn"
-                className="mt-4 bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200">
-                Verify identity (demo)
-              </button>
-            )}
-          </div>
-        </section>
-      </div>
-    </div>
-  );
-};
 
-export default Settings;
- text-amber-200"
+            {isPaid && expiry && (
+              <div className="mt-3 text-xs text-zinc-500" data-testid="subscription-expiry">
+                Renews/expires <span className="text-zinc-300">{expiry}</span>
+                {billingStatus?.subscription_chain && (
+                  <> · paid in <span className="text-zinc-300 uppercase">{billingStatus.subscription_chain}</span></>
+                )}
+              </div>
+            )}
+
+            {pending && (
+              <div
+                className="mt-4 border border-amber-500/40 bg-amber-500/5 p-3 text-[11px] text-amber-200"
                 data-testid="pending-sub-invoice-banner"
               >
                 <div className="font-medium">
-                  {billingStatus.pending_invoice.status === "detected"
+                  {pending.status === "detected"
                     ? "Payment detected · counting confirmations"
                     : "Open subscription invoice"}
                 </div>
                 <div className="text-amber-300/80 mt-1">
-                  {billingStatus.pending_invoice.amount_crypto} {billingStatus.pending_invoice.chain.toUpperCase()}
-                  {" "}for Quill {TIER_LABEL[billingStatus.pending_invoice.tier]} · {billingStatus.pending_invoice.interval}
+                  {pending.amount_crypto} {pending.chain.toUpperCase()}
+                  {" "}for Quill {TIER_LABEL[pending.tier]} · {pending.interval}
                 </div>
                 <button
-                  onClick={() => navigate(`/checkout/${billingStatus.pending_invoice.sub_invoice_id}`)}
+                  onClick={() => navigate(`/checkout/${pending.sub_invoice_id}`)}
                   data-testid="resume-checkout-btn"
                   className="mt-3 inline-flex items-center gap-1.5 text-amber-100 hover:text-white text-[11px] uppercase tracking-[0.22em]"
                 >
@@ -267,7 +249,7 @@ export default Settings;
             )}
 
             <div className="mt-4 flex gap-2 flex-wrap">
-              {(user?.subscription_tier || "free") === "free" ? (
+              {!isPaid ? (
                 <a href="/pricing" data-testid="upgrade-link"
                   className="bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200 inline-flex items-center gap-2">
                   Upgrade plan
@@ -280,6 +262,7 @@ export default Settings;
               )}
             </div>
           </div>
+
           <div className="border border-[#262626] p-6">
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">KYC verification</div>
             <div className="flex items-center gap-2 text-sm">
