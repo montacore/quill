@@ -50,6 +50,20 @@ async def dashboard(user=Depends(current_user)):
 
     next_payout = sum(wallet_data["balances"].values())
 
+    # Onboarding checklist state — used by the dashboard widget for new signups.
+    has_wallet = bool(user.get("crypto_address"))
+    has_sent_invoice = any(i.get("status") in ("sent", "paid", "overdue") for i in invoices)
+    has_received_payment = any(i.get("status") == "paid" for i in invoices)
+    onboarding = {
+        "dismissed": bool(user.get("onboarding_dismissed", False)),
+        "steps": {
+            "add_wallet": has_wallet,
+            "send_invoice": has_sent_invoice,
+            "get_paid": has_received_payment,
+        },
+        "complete": has_wallet and has_sent_invoice and has_received_payment,
+    }
+
     return {
         "kpis": {
             "total_earnings": round(total_paid + platform_total, 2),
@@ -61,4 +75,14 @@ async def dashboard(user=Depends(current_user)):
         "wallet": wallet_data,
         "chart": chart,
         "recent_invoices": [serialize_doc(i) for i in invoices[:5]],
+        "onboarding": onboarding,
     }
+
+
+@router.post("/dashboard/onboarding/dismiss")
+async def dismiss_onboarding(user=Depends(current_user)):
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"onboarding_dismissed": True}},
+    )
+    return {"ok": True}

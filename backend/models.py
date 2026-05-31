@@ -35,6 +35,7 @@ class User(BaseModel):
     subscription_current_period_end: Optional[str] = None
     subscription_started_at: Optional[str] = None
     notification_prefs: NotificationPrefs = Field(default_factory=NotificationPrefs)
+    onboarding_dismissed: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

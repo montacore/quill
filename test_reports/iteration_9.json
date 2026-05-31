@@ -1,0 +1,42 @@
+{
+  "summary": "Iteration 9 — Full E2E for P1 onboarding-checklist feature. Backend: created /app/backend/tests/test_onboarding.py with 14 tests (shape, step truth-table, complete flag, dismiss endpoint + auth + idempotency + persistence) — 14/14 PASS against the live preview backend. Frontend: 5 Playwright scenarios against the deployed preview URL — widget renders above KPI grid, 0/3 + active=add_wallet for empty user; 2/3 + active=get_paid + line-through + CTA hidden on done steps for partial user; all 3 CTAs navigate to /settings, /invoices/new, /invoices respectively; complete user shows 'You're all set up.' heading with 3/3 and zero CTAs; dismiss button hides widget instantly AND stays hidden after hard reload (persists via backend flag). No bugs found in the onboarding feature. Stripe→crypto refactor noted as healthy — no auth/dashboard/billing crashes observed during testing.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard chart (Recharts)", "issues": ["Repeated console warning: 'The width(-1) and height(-1) of chart should be greater than 0' on every Dashboard render. Not related to the onboarding feature — chart container momentarily has 0 dimensions before layout settles. Cosmetic console noise only; chart renders fine after layout. Unrelated to P1 scope but worth a min-height on the ResponsiveContainer parent in Dashboard.jsx."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_onboarding.py",
+    "/app/test_reports/pytest/iter9_onboarding.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "backend/routes/dashboard.py — onboarding logic is correct and concise; uses bool(user.get('crypto_address')) so '' / None / missing all coerce to False. send_invoice covers sent|paid|overdue (not pending_confirmation, which is intentional — pending_confirmation is a transient state between sent and paid). get_paid only on 'paid' — correct.",
+    "dismiss endpoint is idempotent ($set always succeeds even if already true) and matches contract {ok: true}. No body required — clean.",
+    "frontend/components/OnboardingChecklist.jsx — uses STEPS.findIndex(!steps[s.key]) for activeIdx so the first incomplete step gets the white-on-black 'active' CTA; when complete, activeIdx === -1 and no step is highlighted (matches the 'You're all set up.' state). Good.",
+    "Dismiss button calls api.post then onRefresh — local UI state is driven by the refetched onboarding.dismissed flag, not a local boolean. Single source of truth. Good.",
+    "Done steps hide the CTA (`!isDone &&`) and apply line-through+text-zinc-500 — matches spec.",
+    "Dashboard.jsx mounts <OnboardingChecklist> between <PageHeader /> and the KPI grid — exactly above the KPIs as required by spec.",
+    "No data-testid leakage and all four required testids are present (onboarding-checklist, onboarding-progress-text, onboarding-step-<key>, onboarding-cta-<key>, onboarding-dismiss-btn). Plus a bonus onboarding-progress-bar for the bar element.",
+    "Minor UX note (non-blocking): when onboarding.complete === true but not yet dismissed, all CTAs disappear and the only action is the small × in the header. The copy 'Dismiss this card when you're ready' makes that explicit, so acceptable. A more discoverable 'Dismiss' CTA at the end of the row could be considered for v2."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_onboarding.py (NEW — 14 onboarding tests)"
+  ],
+  "success_rate": {
+    "backend": "100% (14/14 onboarding tests pass against live preview)",
+    "frontend": "100% (5/5 Playwright scenarios pass — render, states, CTA nav, complete copy, dismiss persistence)"
+  },
+  "test_credentials": "Used the Mongo-seed pattern from /app/memory/test_credentials.md — ephemeral TEST_ob_<uuid8> users + session_tokens injected into test_database (users + user_sessions + invoices collections). All cleaned up at end of run; verified 4 users / 4 sessions / 3 invoices removed.",
+  "seed_data_creation": "Per-test ephemeral users with combinations of crypto_address + invoice statuses (draft, sent, overdue, paid) + onboarding_dismissed flag. Three additional fixed users were seeded for the Playwright run (empty / partial / complete) and cleaned up afterward.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "P1 onboarding feature is GREEN end-to-end. Backend test file at /app/backend/tests/test_onboarding.py covers shape, all 3 step truth tables, complete flag, dismiss persistence, dismiss-idempotency, dismiss-requires-auth — re-runs in ~2s. If you re-test the dashboard, expect a noisy 'width(-1) height(-1)' Recharts warning that is pre-existing and unrelated to onboarding. The seed-then-cleanup pattern in this file is a good template for future feature E2E tests.",
+  "rca of the issue": "N/A — no bugs found in the P1 onboarding feature. The Stripe→crypto refactor mentioned by main agent did not produce any visible crashes during dashboard or auth flows in this test run."
+}

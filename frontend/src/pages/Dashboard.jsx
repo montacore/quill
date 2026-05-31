@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api, fmtMoney } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
+import OnboardingChecklist from "@/components/OnboardingChecklist";
 import { Sparkles, ArrowUpRight, RefreshCw } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -66,6 +67,8 @@ const Dashboard = () => {
         }
         testId="dashboard-header"
       />
+
+      <OnboardingChecklist onboarding={data.onboarding} onRefresh={load} />
 
       {/* KPIs grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 border-t border-l border-[#262626]">
