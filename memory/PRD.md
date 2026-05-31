@@ -58,9 +58,21 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
 - **P1 — Money-movement notifications** via Resend (in/out flows to creator,
   receipt to client) **+ creator-controlled toggles in Settings**. **DONE (2026-02).**
 - **P2 — WhatsApp / Telegram** share buttons on public invoice page. **DONE (2026-02).**
-- **P3 — PDF invoice download.**
+- **P3 — PDF invoice download.** **DONE (2026-02).**
 - **P4 (refactor)** — if poller volume grows, move from FastAPI BackgroundTasks
   to an external worker queue (Celery / Redis).
+
+## Implemented (continued)
+- **2026-02 (PDF download session):**
+  - Wired frontend PDF download buttons. PublicInvoice page Share row now
+    has a 4th button **PDF** (`data-testid=download-pdf-btn`) that opens the
+    public endpoint `/api/public/invoices/{id}/pdf` in a new tab. Creator
+    `Invoices` dashboard table got a `FileDown` action button
+    (`data-testid=download-pdf-{number}`) that downloads via authed axios
+    blob and saves as `Quill-{number}.pdf`. Backend endpoints
+    (`services/pdf.py` + 10 pytest tests) were already in place from a
+    prior session; both endpoints verified via curl (200 + `%PDF-1.7`
+    header, 16KB).
 
 ## Implemented (continued)
 - **2026-02 (share buttons session):**

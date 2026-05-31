@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check, AlertTriangle, Radar } from "lucide-react";
+import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check, AlertTriangle, Radar, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -146,6 +146,23 @@ const Invoices = () => {
     toast.success("Payment link copied");
   };
 
+  const downloadPdf = async (id, number) => {
+    try {
+      const r = await api.get(`/invoices/${id}/pdf`, { responseType: "blob" });
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Quill-${number}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success("PDF downloaded");
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Failed to download PDF");
+    }
+  };
+
   return (
     <div data-testid="invoices-page">
       <PageHeader
@@ -285,6 +302,12 @@ const Invoices = () => {
                           title="Copy link"
                           className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
                         ><Copy size={14} strokeWidth={1.5} /></button>
+                        <button
+                          onClick={() => downloadPdf(inv.invoice_id, inv.number)}
+                          data-testid={`download-pdf-${inv.number}`}
+                          title="Download PDF"
+                          className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
+                        ><FileDown size={14} strokeWidth={1.5} /></button>
                         <a
                           href={`/pay/${inv.invoice_id}`}
                           target="_blank"

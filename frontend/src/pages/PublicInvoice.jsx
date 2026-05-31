@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Check, Wallet, Send, Loader2, Link2 } from "lucide-react";
-import { api, fmtMoney, fmtDate } from "@/lib/api";
+import { Copy, Check, Wallet, Send, Loader2, Link2, FileDown } from "lucide-react";
+import { api, API, fmtMoney, fmtDate } from "@/lib/api";
 import { toast } from "sonner";
 
 const truncate = (s) => (s && s.length > 16 ? `${s.slice(0, 8)}…${s.slice(-6)}` : s);
@@ -73,13 +73,13 @@ const ShareInvoice = ({ invoice, creator }) => {
       <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4">
         Share this invoice
       </div>
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <a
           href={waHref}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="share-whatsapp-btn"
-          className="flex-1 inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-emerald-500/60 hover:text-emerald-400 text-zinc-300 py-3 rounded-md text-sm transition-colors"
+          className="inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-emerald-500/60 hover:text-emerald-400 text-zinc-300 py-3 rounded-md text-sm transition-colors"
         >
           <WhatsAppIcon size={16} /> WhatsApp
         </a>
@@ -88,14 +88,23 @@ const ShareInvoice = ({ invoice, creator }) => {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="share-telegram-btn"
-          className="flex-1 inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-sky-500/60 hover:text-sky-400 text-zinc-300 py-3 rounded-md text-sm transition-colors"
+          className="inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-sky-500/60 hover:text-sky-400 text-zinc-300 py-3 rounded-md text-sm transition-colors"
         >
           <TelegramIcon size={16} /> Telegram
+        </a>
+        <a
+          href={`${API}/public/invoices/${invoice.invoice_id}/pdf`}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="download-pdf-btn"
+          className="inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-white hover:text-white text-zinc-300 py-3 rounded-md text-sm transition-colors"
+        >
+          <FileDown size={14} /> PDF
         </a>
         <button
           onClick={copyLink}
           data-testid="share-copy-link-btn"
-          className="flex-1 inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-white hover:text-white text-zinc-300 py-3 rounded-md text-sm transition-colors"
+          className="inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-white hover:text-white text-zinc-300 py-3 rounded-md text-sm transition-colors"
         >
           {copiedLink ? <Check size={14} className="text-emerald-400" /> : <Link2 size={14} />}
           {copiedLink ? "Copied" : "Copy link"}
