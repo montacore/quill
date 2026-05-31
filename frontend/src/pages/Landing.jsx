@@ -400,7 +400,11 @@ const Landing = () => {
       <footer className="py-10">
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between text-xs text-zinc-500">
           <div>© 2026 Quill</div>
-          <div className="font-mono">v0.1.0</div>
+          <div className="flex items-center gap-5">
+            <a href="/terms" data-testid="footer-terms-link" className="hover:text-white transition-colors">Terms</a>
+            <a href="/privacy" data-testid="footer-privacy-link" className="hover:text-white transition-colors">Privacy</a>
+            <div className="font-mono">v0.1.0</div>
+          </div>
         </div>
       </footer>
     </div>
