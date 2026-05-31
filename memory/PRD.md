@@ -25,7 +25,20 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
-- **2026-02 (this session):** Stripe subscription end-to-end
+- **2026-02 (rebrand + annual billing session):**
+  - Global rebrand Lumen → **Quill** (all backend, frontend, tests, env, copy)
+  - Annual billing toggle on `/pricing` (data-testid=billing-interval-toggle).
+    Pro $120/yr, Team $390/yr — 10× monthly = 2 months free.
+  - Backend `/api/billing/plans` exposes `price_usd_annual` per tier; TIERS map
+    holds both `monthly` + `annual` Stripe prices keyed by `quill_*_{monthly,annual}`.
+  - `/api/billing/create-checkout-session` validates `interval` ∈ {monthly, annual}.
+  - `_apply_subscription` derives interval from `price.lookup_key` suffix and
+    persists `subscription_interval` on the user doc.
+  - **Honest Wallet UI** — `Wallet.jsx` shows `non-custodial-banner` and
+    "informational ledger" language; explicit "Quill does not hold, custody or
+    move your funds".
+  - Validated: 51/51 pytest pass; testing_agent_v3_fork iteration 7 ALL GREEN.
+- **2026-02 (Stripe MVP session):** Stripe subscription end-to-end
   - `/api/billing/plans|create-checkout-session|portal|sync-checkout|webhook`
   - Free-tier 3 invoices/month cap (returns 4xx with upgrade hint)
   - Public invoice payload exposes `creator.subscription_tier`
@@ -39,13 +52,11 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   - 14/14 backend pytest (test_subscription.py) — 100% frontend UI tests pass
 
 ## Backlog (prioritised)
-- **P0 — Launch.** App is feature-complete for the subscription + invoice MVP.
+- **P0 — Launch.** Quill rebrand + annual billing + honest wallet shipped & tested.
 - **P1 — Auto-verify crypto payments** via block-explorer polling (mempool.space,
   Etherscan, Solscan). Flip `pending_confirmation` → `paid` automatically.
-- **P1 — Wallet UI honesty.** Clarify that the ledger is informational only and
-  funds are held in the creator's own wallet — not custodied by Quill.
 - **P1 — Money-movement notifications** via Resend (in/out flows to creator,
-  receipt to client).
+  receipt to client). Requires verified Resend domain (currently sandbox-only).
 - **P2 — WhatsApp / Telegram** share buttons on public invoice page.
 - **P3 — PDF invoice download.**
 
