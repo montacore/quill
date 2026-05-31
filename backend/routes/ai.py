@@ -9,7 +9,7 @@ from config import EMERGENT_LLM_KEY
 from db import db
 from deps import current_user
 
-logger = logging.getLogger("lumen")
+logger = logging.getLogger("quill")
 router = APIRouter(prefix="/ai", tags=["ai"])
 
 
@@ -57,7 +57,7 @@ async def ai_forecast(user=Depends(current_user)):
         api_key=EMERGENT_LLM_KEY,
         session_id=f"forecast-{user['user_id']}",
         system_message=(
-            "You are Lumen's revenue analyst. "
+            "You are Quill's revenue analyst. "
             "Given a creator's earnings data, write a SHORT (max 180 words) confident forecast: "
             "1) 30-day revenue projection (one number with reasoning), "
             "2) top growth lever, "

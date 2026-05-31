@@ -32,7 +32,7 @@ const Tax = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lumen-${year}.csv`;
+    a.download = `quill-${year}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success("CSV exported");

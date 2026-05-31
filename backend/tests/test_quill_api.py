@@ -1,4 +1,4 @@
-"""End-to-end backend tests for Lumen API (post modular refactor).
+"""End-to-end backend tests for Quill API (post modular refactor).
 
 Covers all sub-routers mounted in /app/backend/server.py:
   health, auth, profile, invoices, public, splits, payouts, platforms,
@@ -107,7 +107,7 @@ class TestHealth:
         assert r.status_code == 200
         d = r.json()
         assert d.get("ok") is True
-        assert d.get("service") == "lumen"
+        assert d.get("service") == "quill"
 
 
 # ---------- auth ----------

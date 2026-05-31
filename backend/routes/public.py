@@ -63,6 +63,6 @@ async def mark_payment_sent(invoice_id: str, payload: MarkSentRequest):
             f"<p>Amount: <strong>{float(inv['total']):.2f} {inv['currency']}</strong></p>"
             f"{tx_html}"
             f"<p>Verify the transfer landed in your wallet, then confirm it from the Invoices page.</p>"
-            f"<p style='color:#71717a;font-size:12px'>— Lumen</p></div>",
+            f"<p style='color:#71717a;font-size:12px'>— Quill</p></div>",
         )
     return {"ok": True, "status": "pending_confirmation"}

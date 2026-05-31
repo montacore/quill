@@ -1,7 +1,7 @@
-"""Stripe SaaS subscription routes for the Lumen platform.
+"""Stripe SaaS subscription routes for the Quill platform.
 
 ⚠️ IMPORTANT — STRIPE IS ONLY FOR PLATFORM SUBSCRIPTIONS.
-Creators paying Lumen $12/mo (Pro) or $39/mo (Team) for advanced features.
+Creators paying Quill $12/mo (Pro) or $39/mo (Team) for advanced features.
 The creator → client invoice flow stays strictly Direct-Wallet crypto.
 """
 import os
@@ -19,50 +19,69 @@ router = APIRouter(prefix="/billing", tags=["billing"])
 stripe.api_key = os.environ.get("STRIPE_API_KEY")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET")
 
-# In-memory cache of price IDs per tier (populated lazily via ensure_prices).
+# In-memory cache of price IDs keyed by f"{tier}:{interval}" -> stripe price id.
 PRICE_IDS: dict[str, str] = {}
 
+# Annual = 10 x monthly (2 months free).
 TIERS = {
     "pro": {
-        "name": "Lumen Pro",
-        "lookup_key": "lumen_pro_monthly",
-        "unit_amount": 1200,  # $12.00
+        "name": "Quill Pro",
+        "monthly": {"lookup_key": "quill_pro_monthly", "unit_amount": 1200, "interval": "month"},
+        "annual": {"lookup_key": "quill_pro_annual", "unit_amount": 12000, "interval": "year"},
         "max_invoices_per_month": None,  # unlimited
         "watermark": False,
     },
     "team": {
-        "name": "Lumen Team",
-        "lookup_key": "lumen_team_monthly",
-        "unit_amount": 3900,  # $39.00
+        "name": "Quill Team",
+        "monthly": {"lookup_key": "quill_team_monthly", "unit_amount": 3900, "interval": "month"},
+        "annual": {"lookup_key": "quill_team_annual", "unit_amount": 39000, "interval": "year"},
         "max_invoices_per_month": None,
         "watermark": False,
     },
 }
 
+INTERVALS = ("monthly", "annual")
 FREE_MAX_INVOICES_PER_MONTH = 3
 
 
+def _lookup_to_tier(lookup_key: str) -> Optional[str]:
+    for t, cfg in TIERS.items():
+        if cfg["monthly"]["lookup_key"] == lookup_key or cfg["annual"]["lookup_key"] == lookup_key:
+            return t
+    return None
+
+
 async def ensure_prices() -> dict[str, str]:
-    """Idempotently create Stripe Product + Price for each tier; return {tier: price_id}."""
-    if PRICE_IDS and all(t in PRICE_IDS for t in TIERS):
+    """Idempotently create Stripe Product + Price per (tier, interval).
+
+    Returns a mapping like {"pro:monthly": "price_...", "pro:annual": "price_..."}.
+    """
+    needed = [(t, i) for t in TIERS for i in INTERVALS]
+    if all(f"{t}:{i}" in PRICE_IDS for t, i in needed):
         return PRICE_IDS
     for tier, cfg in TIERS.items():
-        # Look up existing price by lookup_key
-        existing = stripe.Price.list(lookup_keys=[cfg["lookup_key"]], active=True, limit=1)
-        if existing.data:
-            PRICE_IDS[tier] = existing.data[0].id
-            continue
-        # Otherwise create product + price
-        product = stripe.Product.create(name=cfg["name"], metadata={"tier": tier})
-        price = stripe.Price.create(
-            product=product.id,
-            unit_amount=cfg["unit_amount"],
-            currency="usd",
-            recurring={"interval": "month"},
-            lookup_key=cfg["lookup_key"],
-            metadata={"tier": tier},
-        )
-        PRICE_IDS[tier] = price.id
+        # One product per tier; two prices (monthly + annual) underneath.
+        product = None
+        for interval in INTERVALS:
+            key = f"{tier}:{interval}"
+            if key in PRICE_IDS:
+                continue
+            pcfg = cfg[interval]
+            existing = stripe.Price.list(lookup_keys=[pcfg["lookup_key"]], active=True, limit=1)
+            if existing.data:
+                PRICE_IDS[key] = existing.data[0].id
+                continue
+            if product is None:
+                product = stripe.Product.create(name=cfg["name"], metadata={"tier": tier})
+            price = stripe.Price.create(
+                product=product.id,
+                unit_amount=pcfg["unit_amount"],
+                currency="usd",
+                recurring={"interval": pcfg["interval"]},
+                lookup_key=pcfg["lookup_key"],
+                metadata={"tier": tier, "interval": interval},
+            )
+            PRICE_IDS[key] = price.id
     return PRICE_IDS
 
 
@@ -88,6 +107,7 @@ async def billing_status(user=Depends(current_user)):
     tier = user.get("subscription_tier") or "free"
     return {
         "tier": tier,
+        "interval": user.get("subscription_interval") or "monthly",
         "status": user.get("subscription_status"),
         "current_period_end": user.get("subscription_current_period_end"),
         "limits": {
@@ -105,20 +125,22 @@ async def list_plans():
         "free": {
             "name": "Free",
             "price_usd": 0,
+            "price_usd_annual": 0,
             "features": [
                 "3 invoices / month",
                 "Direct Wallet crypto payments",
                 "Splits & wallet ledger",
-                '"Powered by Lumen" footer on invoices',
+                '"Powered by Quill" footer on invoices',
             ],
             "max_invoices_per_month": FREE_MAX_INVOICES_PER_MONTH,
         },
         "pro": {
             "name": "Pro",
             "price_usd": 12,
+            "price_usd_annual": 120,  # 2 months free
             "features": [
                 "Unlimited invoices",
-                "No Lumen branding",
+                "No Quill branding",
                 "Priority email support",
                 "AI follow-up drafts",
             ],
@@ -127,6 +149,7 @@ async def list_plans():
         "team": {
             "name": "Team",
             "price_usd": 39,
+            "price_usd_annual": 390,  # 2 months free
             "features": [
                 "Everything in Pro",
                 "Unlimited collaborators & splits",
@@ -142,8 +165,11 @@ async def list_plans():
 async def create_checkout_session(request: Request, user=Depends(current_user)):
     body = await request.json() if await request.body() else {}
     tier = body.get("tier")
+    interval = (body.get("interval") or "monthly").lower()
     if tier not in TIERS:
         raise HTTPException(400, "Invalid tier")
+    if interval not in INTERVALS:
+        raise HTTPException(400, "Invalid interval (monthly|annual)")
     origin = body.get("origin_url") or str(request.headers.get("origin", "")).rstrip("/")
     if not origin:
         raise HTTPException(400, "origin_url required")
@@ -153,11 +179,12 @@ async def create_checkout_session(request: Request, user=Depends(current_user)):
     try:
         prices = await ensure_prices()
         customer_id = await _ensure_stripe_customer(user)
+        price_id = prices[f"{tier}:{interval}"]
 
         session = stripe.checkout.Session.create(
             mode="subscription",
             customer=customer_id,
-            line_items=[{"price": prices[tier], "quantity": 1}],
+            line_items=[{"price": price_id, "quantity": 1}],
             success_url=success_url,
             cancel_url=cancel_url,
             allow_promotion_codes=True,
@@ -168,8 +195,8 @@ async def create_checkout_session(request: Request, user=Depends(current_user)):
             billing_address_collection="required",
             tax_id_collection={"enabled": True},
             customer_update={"address": "auto", "name": "auto"},
-            metadata={"user_id": user["user_id"], "tier": tier},
-            subscription_data={"metadata": {"user_id": user["user_id"], "tier": tier}},
+            metadata={"user_id": user["user_id"], "tier": tier, "interval": interval},
+            subscription_data={"metadata": {"user_id": user["user_id"], "tier": tier, "interval": interval}},
         )
     except stripe.error.StripeError as e:
         raise HTTPException(502, getattr(e, "user_message", None) or str(e))
@@ -232,16 +259,17 @@ async def _apply_subscription(sub):
         if not u:
             return
         user_id = u["user_id"]
-    # Tier from price lookup_key
+    # Tier + interval from price lookup_key
     tier = "free"
+    interval = "monthly"
     items = (sub.get("items") or {}).get("data") or []
     if items:
         price = items[0].get("price") or {}
         lookup = price.get("lookup_key") or ""
-        for t, cfg in TIERS.items():
-            if cfg["lookup_key"] == lookup:
-                tier = t
-                break
+        matched = _lookup_to_tier(lookup)
+        if matched:
+            tier = matched
+            interval = "annual" if lookup.endswith("_annual") else "monthly"
     status = sub.get("status")
     if status in ("canceled", "incomplete_expired", "unpaid"):
         tier = "free"
@@ -254,6 +282,7 @@ async def _apply_subscription(sub):
         {"user_id": user_id},
         {"$set": {
             "subscription_tier": tier,
+            "subscription_interval": interval,
             "subscription_status": status,
             "stripe_subscription_id": sub.get("id"),
             "subscription_current_period_end": cpe_iso,

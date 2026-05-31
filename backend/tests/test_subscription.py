@@ -1,4 +1,4 @@
-"""Backend tests for Lumen SaaS subscription (Stripe) + free-tier invoice gating.
+"""Backend tests for Quill SaaS subscription (Stripe) + free-tier invoice gating.
 
 Covers:
 - GET /api/billing/plans (public, no auth)
@@ -118,6 +118,56 @@ class TestPlans:
         assert d["free"]["max_invoices_per_month"] == 3
         assert d["pro"]["max_invoices_per_month"] is None
         assert d["team"]["max_invoices_per_month"] is None
+        # Annual pricing fields (NEW)
+        for k in ("free", "pro", "team"):
+            assert "price_usd_annual" in d[k], f"price_usd_annual missing in {k}"
+        assert d["free"]["price_usd_annual"] == 0
+        assert d["pro"]["price_usd_annual"] == 120
+        assert d["team"]["price_usd_annual"] == 390
+
+
+# ---------- annual interval support ----------
+class TestAnnualInterval:
+    def test_interval_annual_pro_no_500(self, free_user):
+        r = requests.post(
+            f"{API}/billing/create-checkout-session",
+            json={
+                "tier": "pro",
+                "interval": "annual",
+                "origin_url": "https://creator-hub-1294.preview.emergentagent.com",
+            },
+            headers=_hdrs(free_user["token"]),
+        )
+        # 200 with url OR 4xx Stripe error acceptable; must NOT be 500.
+        assert r.status_code != 500, f"500 from annual checkout: {r.text}"
+        if r.status_code == 200:
+            d = r.json()
+            assert "url" in d and d["url"].startswith("http")
+
+    def test_invalid_interval_rejected(self, free_user):
+        r = requests.post(
+            f"{API}/billing/create-checkout-session",
+            json={
+                "tier": "pro",
+                "interval": "weekly",
+                "origin_url": "https://x.test",
+            },
+            headers=_hdrs(free_user["token"]),
+        )
+        assert r.status_code == 400, r.text
+        assert "interval" in r.text.lower()
+
+
+# ---------- /billing/status interval field ----------
+class TestBillingStatusInterval:
+    def test_status_includes_interval(self, free_user):
+        r = requests.get(f"{API}/billing/status", headers=_hdrs(free_user["token"]))
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert "interval" in d, d
+        # Defaults to 'monthly' if unset
+        assert d["interval"] == "monthly"
+        assert d.get("tier") == "free"
 
 
 # ---------- /billing/create-checkout-session ----------

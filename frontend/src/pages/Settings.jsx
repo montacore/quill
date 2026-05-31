@@ -32,7 +32,7 @@ const Settings = () => {
         try {
           const r = await api.post("/billing/sync-checkout", { session_id: sessionId });
           if (r.data?.ok) {
-            toast.success(`Subscription active — welcome to Lumen ${TIER_LABEL[r.data.tier] || ""}`);
+            toast.success(`Subscription active — welcome to Quill ${TIER_LABEL[r.data.tier] || ""}`);
           }
           await refresh();
         } catch {
@@ -141,7 +141,7 @@ const Settings = () => {
             <div className="flex items-center gap-2 text-sm">
               <Sparkles size={16} className={user?.subscription_tier && user.subscription_tier !== "free" ? "text-emerald-400" : "text-zinc-500"} />
               <span data-testid="subscription-tier-label">
-                Lumen {TIER_LABEL[user?.subscription_tier || "free"]}
+                Quill {TIER_LABEL[user?.subscription_tier || "free"]}
               </span>
               {user?.subscription_status && (
                 <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">· {user.subscription_status}</span>

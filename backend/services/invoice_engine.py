@@ -26,7 +26,7 @@ async def apply_paid_invoice(invoice_id: str):
     )
     splits = await db.collaborators.find({"user_id": inv["user_id"]}, {"_id": 0}).to_list(100)
     amount = float(inv["total"])
-    fee_pct = 0.015  # Lumen platform fee 1.5%
+    fee_pct = 0.015  # Quill platform fee 1.5%
     platform_fee = round(amount * fee_pct, 2)
     net = round(amount - platform_fee, 2)
 
@@ -71,5 +71,5 @@ async def apply_paid_invoice(invoice_id: str):
             f"<h2 style='color:#10B981'>Payment Confirmed</h2>"
             f"<p>Your invoice <strong>{inv['number']}</strong> from {inv['client_name']} is now marked paid.</p>"
             f"<p>Net to wallet: <strong>{net:.2f} {inv['currency']}</strong> (platform fee {platform_fee:.2f})</p>"
-            f"<p style='color:#71717a;font-size:12px'>— Lumen</p></div>",
+            f"<p style='color:#71717a;font-size:12px'>— Quill</p></div>",
         )

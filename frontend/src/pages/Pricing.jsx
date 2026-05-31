@@ -15,6 +15,7 @@ const Pricing = () => {
   const [plans, setPlans] = useState(null);
   const [busyTier, setBusyTier] = useState(null);
   const [portalBusy, setPortalBusy] = useState(false);
+  const [interval, setInterval] = useState("annual"); // default to annual to highlight savings
 
   const currentTier = user ? (user?.subscription_tier || "free") : null;
 
@@ -31,6 +32,7 @@ const Pricing = () => {
     try {
       const r = await api.post("/billing/create-checkout-session", {
         tier,
+        interval,
         origin_url: window.location.origin,
       });
       window.location.href = r.data.url;
@@ -79,7 +81,7 @@ const Pricing = () => {
       <PageHeader
         overline="Plans"
         title="Pricing"
-        description="Lumen is free forever for getting started. Upgrade when you outgrow it."
+        description="Quill is free forever for getting started. Upgrade when you outgrow it."
         actions={
           user && currentTier !== "free" ? (
             <button
@@ -95,6 +97,39 @@ const Pricing = () => {
         }
       />
 
+      {/* Monthly / Annual toggle */}
+      <div className="px-8 pt-2 pb-2 flex items-center gap-3">
+        <div
+          role="tablist"
+          aria-label="Billing interval"
+          className="inline-flex border border-[#262626] rounded-md p-0.5 bg-[#0E0E0E]"
+          data-testid="billing-interval-toggle"
+        >
+          {["monthly", "annual"].map((iv) => (
+            <button
+              key={iv}
+              role="tab"
+              aria-selected={interval === iv}
+              onClick={() => setInterval(iv)}
+              data-testid={`interval-${iv}-btn`}
+              className={`px-4 py-1.5 text-xs uppercase tracking-[0.22em] rounded transition-colors ${
+                interval === iv
+                  ? "bg-white text-black"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              {iv === "monthly" ? "Monthly" : "Annual"}
+            </button>
+          ))}
+        </div>
+        <span
+          className="text-[10px] uppercase tracking-[0.22em] text-emerald-400"
+          data-testid="annual-savings-badge"
+        >
+          Save ~17% · 2 months free
+        </span>
+      </div>
+
       <div className="p-8 grid md:grid-cols-3 gap-6 max-w-6xl">
         {ORDER.map((key, idx) => {
           const p = plans[key];
@@ -102,6 +137,14 @@ const Pricing = () => {
           const isCurrent = currentTier === key;
           const isFree = key === "free";
           const accent = key === "pro";
+          const annual = interval === "annual";
+          const monthlyPrice = p.price_usd;
+          const annualPrice = p.price_usd_annual ?? p.price_usd * 12;
+          const displayPerMonth = isFree
+            ? 0
+            : annual
+            ? +(annualPrice / 12).toFixed(2)
+            : monthlyPrice;
 
           return (
             <motion.section
@@ -129,11 +172,27 @@ const Pricing = () => {
                 {p.name}
               </div>
               <div className="mt-4 flex items-baseline gap-1">
-                <div className="font-display text-5xl tracking-tighter">
-                  ${p.price_usd}
+                <div className="font-display text-5xl tracking-tighter" data-testid={`plan-price-${key}`}>
+                  ${displayPerMonth}
                 </div>
                 <div className="text-sm text-zinc-500">/mo</div>
               </div>
+              {!isFree && annual && (
+                <div
+                  className="mt-1 text-[10px] uppercase tracking-[0.22em] text-zinc-500"
+                  data-testid={`plan-annual-total-${key}`}
+                >
+                  ${annualPrice} billed yearly · 2 months free
+                </div>
+              )}
+              {!isFree && !annual && (
+                <div
+                  className="mt-1 text-[10px] uppercase tracking-[0.22em] text-zinc-500"
+                  data-testid={`plan-monthly-note-${key}`}
+                >
+                  Billed monthly
+                </div>
+              )}
 
               <ul className="mt-6 space-y-2 flex-1">
                 {p.features.map((f, i) => (
@@ -190,9 +249,10 @@ const Pricing = () => {
       </div>
 
       <div className="px-8 pb-16 max-w-3xl text-xs text-zinc-500 leading-relaxed">
-        Billed monthly in USD via Stripe. Cancel any time from the customer portal.
-        Lumen's invoice flow remains direct-wallet crypto — your subscription only
-        unlocks platform features.
+        Billed {interval === "annual" ? "annually" : "monthly"} in USD via Stripe.
+        Cancel any time from the customer portal. Annual plans include two months
+        free vs. the monthly price. Quill's invoice flow remains direct-wallet
+        crypto — your subscription only unlocks platform features.
       </div>
     </div>
   );

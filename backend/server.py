@@ -1,4 +1,4 @@
-"""Lumen backend — slim FastAPI entrypoint.
+"""Quill backend — slim FastAPI entrypoint.
 
 All business logic lives in `routes/` and `services/`. This file only:
   • boots the FastAPI app + CORS
@@ -33,10 +33,10 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
-logger = logging.getLogger("lumen")
+logger = logging.getLogger("quill")
 
 # --- App + /api router ---
-app = FastAPI(title="Lumen API")
+app = FastAPI(title="Quill API")
 api = APIRouter(prefix="/api")
 
 # Health-check is mounted directly on /api/

@@ -6,4 +6,4 @@ router = APIRouter(tags=["health"])
 
 @router.get("/")
 async def root():
-    return {"ok": True, "service": "lumen"}
+    return {"ok": True, "service": "quill"}

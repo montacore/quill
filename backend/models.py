@@ -1,4 +1,4 @@
-"""All Pydantic models for the Lumen API."""
+"""All Pydantic models for the Quill API."""
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 from datetime import datetime, timezone

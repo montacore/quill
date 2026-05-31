@@ -1,19 +1,19 @@
-# Lumen — PRD
+# Quill — PRD
 
 ## Original problem statement
-Rebrand CreatorPay to **Lumen** with a linear-meets-stripe dark aesthetic and smooth
+Rebrand CreatorPay to **Quill** with a linear-meets-stripe dark aesthetic and smooth
 animations. The app is a fintech platform for creators to bill clients via
 **Direct Wallet crypto payments** (no KYC, no platform custody). Monetize the
-Lumen platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $39).
+Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $39).
 
 ## User personas
 - **Creator** — receives invoice payments directly to their own crypto wallet.
 - **Client** — pays the creator's invoice via on-chain transfer.
-- **Lumen** — earns recurring SaaS revenue from creators on Pro/Team tiers.
+- **Quill** — earns recurring SaaS revenue from creators on Pro/Team tiers.
 
 ## Core requirements
-- Direct Wallet crypto invoice flow (BTC / ETH / SOL); funds never touch Lumen.
-- "Powered by Lumen" footer on public invoices for Free tier (removed on Pro/Team).
+- Direct Wallet crypto invoice flow (BTC / ETH / SOL); funds never touch Quill.
+- "Powered by Quill" footer on public invoices for Free tier (removed on Pro/Team).
 - Free tier limited to **3 invoices / month**.
 - Stripe Checkout for monthly subscriptions with **Stripe Tax (`automatic_tax`)**,
   billing address collection, and **tax ID collection** enabled. Tax is auto-
@@ -43,7 +43,7 @@ Lumen platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
 - **P1 — Auto-verify crypto payments** via block-explorer polling (mempool.space,
   Etherscan, Solscan). Flip `pending_confirmation` → `paid` automatically.
 - **P1 — Wallet UI honesty.** Clarify that the ledger is informational only and
-  funds are held in the creator's own wallet — not custodied by Lumen.
+  funds are held in the creator's own wallet — not custodied by Quill.
 - **P1 — Money-movement notifications** via Resend (in/out flows to creator,
   receipt to client).
 - **P2 — WhatsApp / Telegram** share buttons on public invoice page.
@@ -69,7 +69,7 @@ Lumen platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
 
 ## Tax notes
 Stripe Tax requires per-jurisdiction registration on the Stripe Dashboard
-(Settings → Tax → Registrations). Until the creator-of-record (Lumen) registers,
+(Settings → Tax → Registrations). Until the creator-of-record (Quill) registers,
 Stripe will compute zero tax — the code path is already wired so once the
 dashboard registrations are added, tax is collected automatically with no
 further code change.

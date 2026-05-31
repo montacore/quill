@@ -37,7 +37,7 @@ const AppLayout = () => {
       <aside className="w-60 shrink-0 border-r border-[#262626] flex flex-col bg-[#0A0A0A]">
         <div className="h-16 flex items-center px-6 border-b border-[#262626]">
           <NavLink to="/dashboard" className="font-display text-lg tracking-tight" data-testid="brand-link">
-            Lumen<span className="text-zinc-500">.</span>
+            Quill<span className="text-zinc-500">.</span>
           </NavLink>
         </div>
 

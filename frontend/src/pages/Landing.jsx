@@ -58,7 +58,7 @@ const Landing = () => {
             className="font-display text-lg tracking-tight"
             data-testid="landing-brand"
           >
-            Lumen<span className="text-zinc-500">.</span>
+            Quill<span className="text-zinc-500">.</span>
           </motion.div>
           <nav className="hidden md:flex items-center gap-8 text-sm text-zinc-400">
             {[
@@ -130,7 +130,7 @@ const Landing = () => {
                 variants={v || rise}
                 className="text-zinc-400 mt-8 max-w-lg text-base leading-relaxed"
               >
-                Lumen is the financial hub built for modern creators. Send invoices in any
+                Quill is the financial hub built for modern creators. Send invoices in any
                 currency, accept stablecoin payments directly to your wallet, auto-split revenue
                 with collaborators, and sync every dollar from YouTube, Twitch, and Patreon — in
                 one ledger.
@@ -284,7 +284,7 @@ const Landing = () => {
               </h2>
             </motion.div>
             <motion.p variants={v || rise} className="md:col-span-6 md:col-start-7 text-zinc-400 text-base leading-relaxed">
-              Stop juggling card processors, Wise, a crypto wallet, and a spreadsheet. Lumen
+              Stop juggling card processors, Wise, a crypto wallet, and a spreadsheet. Quill
               unifies invoicing, payouts, splits, and analytics into a single, clean ledger built
               for the way creators actually earn.
             </motion.p>
@@ -399,7 +399,7 @@ const Landing = () => {
 
       <footer className="py-10">
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between text-xs text-zinc-500">
-          <div>© 2026 Lumen</div>
+          <div>© 2026 Quill</div>
           <div className="font-mono">v0.1.0</div>
         </div>
       </footer>
