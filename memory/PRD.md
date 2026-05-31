@@ -52,13 +52,35 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   - 14/14 backend pytest (test_subscription.py) — 100% frontend UI tests pass
 
 ## Backlog (prioritised)
-- **P0 — Launch.** Quill rebrand + annual billing + honest wallet shipped & tested.
+- **P0 — Launch.** Quill rebrand + annual billing + honest wallet + 0% platform fee (custodial fee removed). DONE.
 - **P1 — Auto-verify crypto payments** via block-explorer polling (mempool.space,
-  Etherscan, Solscan). Flip `pending_confirmation` → `paid` automatically.
+  Etherscan, Solscan). Flip `pending_confirmation` → `paid` automatically. **DONE (2026-02, 80/80 backend tests green).**
 - **P1 — Money-movement notifications** via Resend (in/out flows to creator,
-  receipt to client). Requires verified Resend domain (currently sandbox-only).
+  receipt to client) **+ creator-controlled toggles in Settings**. **DONE (2026-02).**
 - **P2 — WhatsApp / Telegram** share buttons on public invoice page.
 - **P3 — PDF invoice download.**
+- **P4 (refactor)** — if poller volume grows, move from FastAPI BackgroundTasks
+  to an external worker queue (Celery / Redis).
+
+## Implemented (continued)
+- **2026-02 (zero-fee + notifications session):**
+  - Legacy 1.5% platform fee removed from `invoice_engine.py`, `payouts.py`,
+    `Landing.jsx`, `Invoices.jsx`, and tests — Quill is fully non-custodial 0%.
+  - Crypto auto-verifier (`services/verifier.py` + `services/poller.py`) — BTC
+    via mempool.space, ETH via Etherscan public API, SOL via Solscan public.
+    Verified 80/80 backend pytest green.
+  - **Money-movement emails via Resend** wired in `apply_paid_invoice`:
+    creator gets "money in", client gets receipt, each collaborator gets
+    "split scheduled".
+  - **Notification preferences** — `NotificationPrefs` on User model
+    (`payment_received`, `client_receipts`, `split_scheduled`, all default
+    True). Surfaced as toggles in `Settings.jsx` Notifications card with
+    data-testids `pref-payment-received`, `pref-client-receipts`,
+    `pref-split-scheduled`. `apply_paid_invoice` respects them; invoice
+    state (splits, wallet ledger) is unaffected by toggling notifications off.
+  - Sender: `onboarding@resend.dev` (Resend default sandbox — domain
+    verification deferred).
+  - 83/83 backend pytest green (incl. 4 new prefs-gating tests).
 
 ## Architecture (high level)
 - **Backend:** FastAPI + Motor (Mongo). Routes split under `/app/backend/routes/`.

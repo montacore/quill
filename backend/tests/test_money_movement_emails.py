@@ -31,12 +31,13 @@ def _run(coro):
 # ────────────────────────────────────────────────────────────────────
 # Seeding helpers (write directly via motor; bypass HTTP)
 # ────────────────────────────────────────────────────────────────────
-async def _seed(with_splits: bool = False, client_email: str | None = "client@example.com"):
+async def _seed(with_splits: bool = False, client_email: str | None = "client@example.com",
+                notification_prefs: dict | None = None):
     c = AsyncIOMotorClient(MONGO_URL)
     db = c[DB_NAME]
     uid = f"TEST_mme_{uuid.uuid4().hex[:8]}"
     iid = f"inv_{uuid.uuid4().hex[:10]}"
-    await db.users.insert_one({
+    user_doc = {
         "user_id": uid,
         "email": f"{uid}@creator.test",
         "name": "Test Creator",
@@ -46,7 +47,10 @@ async def _seed(with_splits: bool = False, client_email: str | None = "client@ex
         "subscription_tier": "pro",
         "crypto_address": "0x" + "a" * 40,
         "created_at": datetime.now(timezone.utc).isoformat(),
-    })
+    }
+    if notification_prefs is not None:
+        user_doc["notification_prefs"] = notification_prefs
+    await db.users.insert_one(user_doc)
     inv_doc = {
         "invoice_id": iid,
         "user_id": uid,
@@ -217,3 +221,91 @@ def test_split_scheduled_template_contains_share():
     assert "200.00" in html
     assert "20.0" in html
     assert "QU-0007" in html
+
+
+# ────────────────────────────────────────────────────────────────────
+# Notification preferences gating
+# ────────────────────────────────────────────────────────────────────
+def test_prefs_disable_creator_money_in(monkeypatch):
+    from services import invoice_engine
+
+    mock_send = AsyncMock(return_value=None)
+    monkeypatch.setattr(invoice_engine, "send_email_async", mock_send)
+
+    uid, iid = _run(_seed(
+        with_splits=False,
+        notification_prefs={"payment_received": False, "client_receipts": True, "split_scheduled": True},
+    ))
+    try:
+        _run(invoice_engine.apply_paid_invoice(iid))
+        recipients = [c.args[0] for c in mock_send.await_args_list]
+        # creator email must be skipped, client receipt still fires
+        assert f"{uid}@creator.test" not in recipients
+        assert "client@example.com" in recipients
+        assert mock_send.await_count == 1
+    finally:
+        _run(_cleanup(uid, iid))
+
+
+def test_prefs_disable_client_receipt(monkeypatch):
+    from services import invoice_engine
+
+    mock_send = AsyncMock(return_value=None)
+    monkeypatch.setattr(invoice_engine, "send_email_async", mock_send)
+
+    uid, iid = _run(_seed(
+        with_splits=False,
+        notification_prefs={"payment_received": True, "client_receipts": False, "split_scheduled": True},
+    ))
+    try:
+        _run(invoice_engine.apply_paid_invoice(iid))
+        recipients = [c.args[0] for c in mock_send.await_args_list]
+        assert f"{uid}@creator.test" in recipients
+        assert "client@example.com" not in recipients
+        assert mock_send.await_count == 1
+    finally:
+        _run(_cleanup(uid, iid))
+
+
+def test_prefs_disable_all_notifications(monkeypatch):
+    from services import invoice_engine
+
+    mock_send = AsyncMock(return_value=None)
+    monkeypatch.setattr(invoice_engine, "send_email_async", mock_send)
+
+    uid, iid = _run(_seed(
+        with_splits=True,
+        notification_prefs={"payment_received": False, "client_receipts": False, "split_scheduled": False},
+    ))
+    try:
+        _run(invoice_engine.apply_paid_invoice(iid))
+        # No emails at all, but invoice still applied (split payouts written).
+        assert mock_send.await_count == 0
+        # Verify splits + wallet still written despite emails being off.
+        c = AsyncIOMotorClient(MONGO_URL); ddb = c[DB_NAME]
+        payouts = _run(ddb.split_payouts.find({"user_id": uid}).to_list(10))
+        wallet = _run(ddb.wallet_entries.find({"user_id": uid}).to_list(10))
+        c.close()
+        assert len(payouts) == 2
+        assert len(wallet) == 1
+    finally:
+        _run(_cleanup(uid, iid))
+
+
+def test_prefs_disable_split_only(monkeypatch):
+    from services import invoice_engine
+
+    mock_send = AsyncMock(return_value=None)
+    monkeypatch.setattr(invoice_engine, "send_email_async", mock_send)
+
+    uid, iid = _run(_seed(
+        with_splits=True,
+        notification_prefs={"payment_received": True, "client_receipts": True, "split_scheduled": False},
+    ))
+    try:
+        _run(invoice_engine.apply_paid_invoice(iid))
+        recipients = [c.args[0] for c in mock_send.await_args_list]
+        assert "eve@editor.test" not in recipients
+        assert mock_send.await_count == 2  # creator + client only
+    finally:
+        _run(_cleanup(uid, iid))

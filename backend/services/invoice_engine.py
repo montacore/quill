@@ -45,6 +45,10 @@ async def apply_paid_invoice(invoice_id: str):
 
     creator = await db.users.find_one({"user_id": inv["user_id"]}, {"_id": 0})
     creator_name = (creator or {}).get("business_name") or (creator or {}).get("name") or "Your creator"
+    prefs = (creator or {}).get("notification_prefs") or {}
+    notify_payment_received = prefs.get("payment_received", True)
+    notify_client_receipts = prefs.get("client_receipts", True)
+    notify_split_scheduled = prefs.get("split_scheduled", True)
 
     scheduled_splits = []
     for s in splits:
@@ -80,26 +84,27 @@ async def apply_paid_invoice(invoice_id: str):
         }
     )
 
-    # ── Money-movement notifications ──
+    # ── Money-movement notifications (respect creator prefs) ──
     # 1) Creator: money-in confirmation
-    if creator and creator.get("email"):
+    if notify_payment_received and creator and creator.get("email"):
         await send_email_async(
             creator["email"],
             f"Payment received — Invoice {inv['number']} (+{inv['total']:.2f} {inv['currency']})",
             payment_received_html(inv, creator_name),
         )
     # 2) Client: receipt
-    if inv.get("client_email"):
+    if notify_client_receipts and inv.get("client_email"):
         await send_email_async(
             inv["client_email"],
             f"Receipt — Payment for Invoice {inv['number']} confirmed",
             payment_receipt_html(inv, creator_name),
         )
     # 3) Each collaborator: split scheduled (money-out preview)
-    for sp in scheduled_splits:
-        if sp.get("email"):
-            await send_email_async(
-                sp["email"],
-                f"Split scheduled — {sp['amount']:.2f} {inv['currency']} from {creator_name}",
-                split_scheduled_html(sp, inv, creator_name),
-            )
+    if notify_split_scheduled:
+        for sp in scheduled_splits:
+            if sp.get("email"):
+                await send_email_async(
+                    sp["email"],
+                    f"Split scheduled — {sp['amount']:.2f} {inv['currency']} from {creator_name}",
+                    split_scheduled_html(sp, inv, creator_name),
+                )

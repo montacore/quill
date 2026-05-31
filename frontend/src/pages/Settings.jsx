@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import PageHeader from "@/components/PageHeader";
-import { ShieldCheck, Sparkles, Loader2 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { ShieldCheck, Sparkles, Loader2, Bell } from "lucide-react";
 import { toast } from "sonner";
 
 const COUNTRIES = ["US", "CA", "GB", "DE", "FR", "IN", "AU", "BR", "JP", "SG", "NL"];
@@ -20,8 +21,25 @@ const Settings = () => {
     default_currency: user?.default_currency || "USD",
     crypto_address: user?.crypto_address || "",
   });
+  const [prefs, setPrefs] = useState({
+    payment_received: user?.notification_prefs?.payment_received ?? true,
+    client_receipts: user?.notification_prefs?.client_receipts ?? true,
+    split_scheduled: user?.notification_prefs?.split_scheduled ?? true,
+  });
   const [busy, setBusy] = useState(false);
+  const [prefsBusy, setPrefsBusy] = useState(false);
   const [portalBusy, setPortalBusy] = useState(false);
+
+  // Keep prefs UI in sync when the user record refreshes.
+  useEffect(() => {
+    if (user?.notification_prefs) {
+      setPrefs({
+        payment_received: user.notification_prefs.payment_received ?? true,
+        client_receipts: user.notification_prefs.client_receipts ?? true,
+        split_scheduled: user.notification_prefs.split_scheduled ?? true,
+      });
+    }
+  }, [user?.notification_prefs]);
 
   // Handle Stripe Checkout redirect: ?billing=success&session_id=...
   useEffect(() => {
@@ -84,6 +102,44 @@ const Settings = () => {
     toast.success("KYC verified (demo)");
   };
 
+  const togglePref = async (key, value) => {
+    const next = { ...prefs, [key]: value };
+    setPrefs(next);
+    setPrefsBusy(true);
+    try {
+      await api.put("/profile", { notification_prefs: next });
+      await refresh();
+      toast.success("Notification preferences updated");
+    } catch {
+      // revert on failure
+      setPrefs(prefs);
+      toast.error("Couldn't update preferences");
+    } finally {
+      setPrefsBusy(false);
+    }
+  };
+
+  const PREF_ROWS = [
+    {
+      key: "payment_received",
+      title: "Money-in alerts",
+      desc: "Email me when a client's crypto payment confirms on-chain.",
+      testid: "pref-payment-received",
+    },
+    {
+      key: "client_receipts",
+      title: "Client receipts",
+      desc: "Send your clients an automatic payment-confirmed receipt.",
+      testid: "pref-client-receipts",
+    },
+    {
+      key: "split_scheduled",
+      title: "Collaborator split alerts",
+      desc: "Notify collaborators when their revenue split is scheduled.",
+      testid: "pref-split-scheduled",
+    },
+  ];
+
   return (
     <div data-testid="settings-page">
       <PageHeader overline="Account" title="Settings" description="Manage your profile, currency defaults, and KYC." />
@@ -127,6 +183,34 @@ const Settings = () => {
               className="bg-white text-black text-sm font-medium px-4 py-2.5 rounded-md hover:bg-zinc-200 disabled:opacity-50">
               {busy ? "Saving…" : "Save profile"}
             </button>
+          </div>
+        </section>
+
+        <section className="md:col-span-7 border border-[#262626] p-6" data-testid="notifications-section">
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-zinc-500">
+              <Bell size={12} /> Notifications
+            </div>
+            {prefsBusy && <Loader2 size={14} className="animate-spin text-zinc-500" />}
+          </div>
+          <p className="text-xs text-zinc-500 mb-5 leading-relaxed">
+            Quill watches your wallet and fires transactional emails the moment a payment confirms on-chain. Toggle anything you don't want.
+          </p>
+          <div className="divide-y divide-[#262626]">
+            {PREF_ROWS.map((row) => (
+              <div key={row.key} className="flex items-start justify-between gap-6 py-4">
+                <div>
+                  <div className="text-sm text-white">{row.title}</div>
+                  <div className="text-xs text-zinc-500 mt-1 max-w-md">{row.desc}</div>
+                </div>
+                <Switch
+                  data-testid={row.testid}
+                  checked={prefs[row.key]}
+                  disabled={prefsBusy}
+                  onCheckedChange={(v) => togglePref(row.key, v)}
+                />
+              </div>
+            ))}
           </div>
         </section>
 

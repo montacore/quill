@@ -7,6 +7,17 @@ from datetime import datetime, timezone
 # ============================================================
 # Domain models
 # ============================================================
+class NotificationPrefs(BaseModel):
+    """Creator-controlled toggles for outbound email notifications.
+
+    All default to True — Quill is a fintech app and money-movement
+    receipts are expected by both creators and their clients.
+    """
+    payment_received: bool = True   # creator gets "money in" email on paid invoice
+    client_receipts: bool = True    # client gets payment receipt email
+    split_scheduled: bool = True    # collaborators get split-scheduled email
+
+
 class User(BaseModel):
     user_id: str
     email: str
@@ -22,6 +33,7 @@ class User(BaseModel):
     stripe_subscription_id: Optional[str] = None
     subscription_status: Optional[str] = None  # active | past_due | canceled | trialing | None
     subscription_current_period_end: Optional[str] = None
+    notification_prefs: NotificationPrefs = Field(default_factory=NotificationPrefs)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
@@ -93,6 +105,7 @@ class ProfileUpdate(BaseModel):
     default_currency: Optional[str] = None
     crypto_address: Optional[str] = None
     kyc_status: Optional[str] = None
+    notification_prefs: Optional[NotificationPrefs] = None
 
 
 class InvoiceCreate(BaseModel):
