@@ -26,8 +26,8 @@ async def apply_paid_invoice(invoice_id: str):
 
     Quill is **non-custodial** — funds never touch the platform. The wallet
     ledger is purely informational; we credit the full invoice total with
-    zero platform fee. Quill monetises via the Stripe SaaS subscription, not
-    a take-rate on payments.
+    zero platform fee. Quill monetises via native crypto SaaS subscriptions
+    (Pro / Team) paid directly to platform wallets — not a take-rate.
     """
     inv = await db.invoices.find_one({"invoice_id": invoice_id}, {"_id": 0})
     if not inv or inv["status"] == "paid":

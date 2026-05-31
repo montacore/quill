@@ -60,23 +60,35 @@ def detect_chain(address: str) -> Optional[Chain]:
 async def _verify_btc(client: httpx.AsyncClient, tx_hash: str, address: str) -> Tuple[bool, dict]:
     r = await client.get(f"https://mempool.space/api/tx/{tx_hash}")
     if r.status_code == 404:
-        return False, {"chain": "btc", "status": "not_found"}
+        return False, {"chain": "btc", "status": "not_found", "confirmations": 0}
     r.raise_for_status()
     try:
         data = r.json()
     except ValueError:
-        return False, {"chain": "btc", "status": "not_found"}
+        return False, {"chain": "btc", "status": "not_found", "confirmations": 0}
     if not isinstance(data, dict):
-        return False, {"chain": "btc", "status": "not_found"}
-    confirmed = bool(data.get("status", {}).get("confirmed"))
+        return False, {"chain": "btc", "status": "not_found", "confirmations": 0}
+    status = data.get("status", {}) or {}
+    confirmed = bool(status.get("confirmed"))
     recipients = {v.get("scriptpubkey_address") for v in data.get("vout", []) if v.get("scriptpubkey_address")}
     address_match = address in recipients
+    # Confirmation count = tip_height - block_height + 1 (only once mined)
+    confirmations = 0
+    if confirmed and status.get("block_height") is not None:
+        try:
+            tip_r = await client.get("https://mempool.space/api/blocks/tip/height")
+            tip_r.raise_for_status()
+            tip = int(tip_r.text.strip())
+            confirmations = max(0, tip - int(status["block_height"]) + 1)
+        except Exception:
+            confirmations = 1  # mined but tip unknown — conservative fallback
     return (
         confirmed and address_match,
         {
             "chain": "btc",
             "status": "confirmed" if confirmed else "mempool",
             "address_match": address_match,
+            "confirmations": confirmations,
         },
     )
 

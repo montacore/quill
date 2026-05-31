@@ -29,10 +29,11 @@ class User(BaseModel):
     default_currency: str = "USD"
     crypto_address: Optional[str] = None
     subscription_tier: str = "free"  # free | pro | team
-    stripe_customer_id: Optional[str] = None
-    stripe_subscription_id: Optional[str] = None
-    subscription_status: Optional[str] = None  # active | past_due | canceled | trialing | None
+    subscription_interval: Optional[str] = None  # monthly | annual
+    subscription_status: Optional[str] = None  # active | canceled | None
+    subscription_chain: Optional[str] = None  # btc | eth (the chain last paid on)
     subscription_current_period_end: Optional[str] = None
+    subscription_started_at: Optional[str] = None
     notification_prefs: NotificationPrefs = Field(default_factory=NotificationPrefs)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
