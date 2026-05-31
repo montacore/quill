@@ -62,7 +62,12 @@ async def _verify_btc(client: httpx.AsyncClient, tx_hash: str, address: str) -> 
     if r.status_code == 404:
         return False, {"chain": "btc", "status": "not_found"}
     r.raise_for_status()
-    data = r.json()
+    try:
+        data = r.json()
+    except ValueError:
+        return False, {"chain": "btc", "status": "not_found"}
+    if not isinstance(data, dict):
+        return False, {"chain": "btc", "status": "not_found"}
     confirmed = bool(data.get("status", {}).get("confirmed"))
     recipients = {v.get("scriptpubkey_address") for v in data.get("vout", []) if v.get("scriptpubkey_address")}
     address_match = address in recipients
@@ -82,14 +87,18 @@ async def _verify_eth(client: httpx.AsyncClient, tx_hash: str, address: str) -> 
     tx_r = await client.get(base, params={"module": "proxy", "action": "eth_getTransactionByHash", "txhash": tx_hash})
     tx_r.raise_for_status()
     tx_payload = tx_r.json().get("result")
-    if not tx_payload:
+    # Etherscan may return a plain string (rate-limit, "invalid hash") under `result` —
+    # treat anything non-dict as "tx not found" so we don't blow up.
+    if not isinstance(tx_payload, dict):
         return False, {"chain": "eth", "status": "not_found"}
     to_addr = (tx_payload.get("to") or "").lower()
     address_match = to_addr == address.lower()
     # 2) Has it been mined? (receipt has a blockNumber once mined)
     rc_r = await client.get(base, params={"module": "proxy", "action": "eth_getTransactionReceipt", "txhash": tx_hash})
     rc_r.raise_for_status()
-    receipt = rc_r.json().get("result") or {}
+    receipt = rc_r.json().get("result")
+    if not isinstance(receipt, dict):
+        receipt = {}
     confirmed = bool(receipt.get("blockNumber")) and receipt.get("status") == "0x1"
     return (
         confirmed and address_match,
