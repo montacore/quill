@@ -57,10 +57,19 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   Etherscan, Solscan). Flip `pending_confirmation` → `paid` automatically. **DONE (2026-02, 80/80 backend tests green).**
 - **P1 — Money-movement notifications** via Resend (in/out flows to creator,
   receipt to client) **+ creator-controlled toggles in Settings**. **DONE (2026-02).**
-- **P2 — WhatsApp / Telegram** share buttons on public invoice page.
+- **P2 — WhatsApp / Telegram** share buttons on public invoice page. **DONE (2026-02).**
 - **P3 — PDF invoice download.**
 - **P4 (refactor)** — if poller volume grows, move from FastAPI BackgroundTasks
   to an external worker queue (Celery / Redis).
+
+## Implemented (continued)
+- **2026-02 (share buttons session):**
+  - WhatsApp / Telegram / Copy-link share buttons added to PublicInvoice page
+    (`data-testid=share-invoice-section`, `share-whatsapp-btn`,
+    `share-telegram-btn`, `share-copy-link-btn`). Uses `wa.me/?text=` and
+    `t.me/share/url` deep links; messages prefilled with invoice number,
+    creator/business name, amount, and shareable URL. Inline brand SVG icons,
+    matches dark/modern aesthetic with hover-tinted brand colours.
 
 ## Implemented (continued)
 - **2026-02 (zero-fee + notifications session):**

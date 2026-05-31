@@ -2,11 +2,23 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Check, Wallet, Send, Loader2 } from "lucide-react";
+import { Copy, Check, Wallet, Send, Loader2, Link2 } from "lucide-react";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import { toast } from "sonner";
 
 const truncate = (s) => (s && s.length > 16 ? `${s.slice(0, 8)}…${s.slice(-6)}` : s);
+
+const WhatsAppIcon = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.946C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 018.413 3.488 11.82 11.82 0 013.48 8.414c-.003 6.554-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
+  </svg>
+);
+
+const TelegramIcon = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+  </svg>
+);
 
 const StatusPill = ({ status }) => {
   const map = {
@@ -24,6 +36,72 @@ const StatusPill = ({ status }) => {
     >
       {label}
     </span>
+  );
+};
+
+const ShareInvoice = ({ invoice, creator }) => {
+  const [copiedLink, setCopiedLink] = useState(false);
+  const url = typeof window !== "undefined" ? window.location.href : "";
+  const fromName = creator?.business_name || creator?.name || "a creator";
+  const amount = `${invoice.currency} ${Number(invoice.total).toFixed(2)}`;
+  const message = `Invoice ${invoice.number} from ${fromName} — ${amount}. Pay here: ${url}`;
+
+  const waHref = `https://wa.me/?text=${encodeURIComponent(message)}`;
+  const tgHref = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(
+    `Invoice ${invoice.number} from ${fromName} — ${amount}`
+  )}`;
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      toast.success("Invoice link copied");
+      setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      toast.error("Couldn't copy link");
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.1 }}
+      className="mt-12 border-t border-[#262626] pt-8"
+      data-testid="share-invoice-section"
+    >
+      <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4">
+        Share this invoice
+      </div>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <a
+          href={waHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="share-whatsapp-btn"
+          className="flex-1 inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-emerald-500/60 hover:text-emerald-400 text-zinc-300 py-3 rounded-md text-sm transition-colors"
+        >
+          <WhatsAppIcon size={16} /> WhatsApp
+        </a>
+        <a
+          href={tgHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="share-telegram-btn"
+          className="flex-1 inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-sky-500/60 hover:text-sky-400 text-zinc-300 py-3 rounded-md text-sm transition-colors"
+        >
+          <TelegramIcon size={16} /> Telegram
+        </a>
+        <button
+          onClick={copyLink}
+          data-testid="share-copy-link-btn"
+          className="flex-1 inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-white hover:text-white text-zinc-300 py-3 rounded-md text-sm transition-colors"
+        >
+          {copiedLink ? <Check size={14} className="text-emerald-400" /> : <Link2 size={14} />}
+          {copiedLink ? "Copied" : "Copy link"}
+        </button>
+      </div>
+    </motion.div>
   );
 };
 
@@ -303,6 +381,12 @@ const PublicInvoice = () => {
         {inv.notes && (
           <div className="mt-10 text-sm text-zinc-400 border-l-2 border-[#262626] pl-4">{inv.notes}</div>
         )}
+
+        {/* Share invoice */}
+        <ShareInvoice
+          invoice={inv}
+          creator={data.creator}
+        />
 
         {(data.creator?.subscription_tier || "free") === "free" && (
           <div
