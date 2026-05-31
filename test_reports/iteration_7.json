@@ -1,0 +1,41 @@
+{
+  "summary": "Iteration 7 — Full end-to-end re-validation of the Quill rebrand, Annual Billing, and Honest Wallet UI changes. All 51 pytest tests pass. /api/ returns {ok:true, service:'quill'}. /billing/plans exposes price_usd_annual for free/pro/team (0/120/390 = 2 months free). /billing/status returns the interval field defaulting to 'monthly'. /billing/create-checkout-session properly 400s on invalid tier/interval/missing origin and 502s on Stripe call with the placeholder key (expected). Pricing page Monthly/Annual toggle updates plan-price-pro/-team, shows '$120/$390 billed yearly · 2 months free', and the 'Save ~17% · 2 months free' badge. Landing page brand & meta are 'Quill'. Wallet page (auth-gated) renders the non-custodial-banner with informational-ledger copy. Zero residual 'lumen' strings in /app/backend or /app/frontend/src.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/billing/status", "issue": "Response key is 'interval' (not 'subscription_interval' as worded in the PRD task description). DB stores it as user.subscription_interval but the API surfaces it under 'interval'. Frontend reads 'interval' and tests pass against it — this is a documentation/wording mismatch only, not a functional defect. Optional rename or PRD update for consistency."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Pricing", "issues": ["Page still defaults to ANNUAL interval at load (interval state initialized to 'annual'). Carried over from iter 6 — intentional nudge to annual savings; both states render correctly. Flag only if PM wants a monthly-first default."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_quill_api.py",
+    "/app/backend/tests/test_subscription.py",
+    "/app/test_reports/pytest/iter7_full.xml"
+  ],
+  "action_items": [
+    "OPTIONAL: Rename /billing/status response key from 'interval' to 'subscription_interval' to match PRD wording (or update PRD). Frontend uses 'interval'; no functional break either way.",
+    "OPTIONAL: Confirm intent of Pricing default = annual (iter 6 carryover)."
+  ],
+  "critical_code_review_comments": [
+    "Annual = 10x monthly is correct for both tiers (Pro 1200/12000, Team 3900/39000 cents) and reflected in /plans price_usd_annual (120, 390).",
+    "INTERVALS tuple guard + 400 on invalid interval implemented cleanly in create_checkout_session.",
+    "_apply_subscription correctly derives interval from price.lookup_key suffix (_annual vs _monthly) and persists subscription_interval on user.",
+    "ensure_prices() idempotently looks up by lookup_key before creating Stripe Product/Price — safe to call repeatedly.",
+    "Wallet.jsx non-custodial copy is now legally accurate: explicit 'Quill does not hold, custody or move your funds', payouts framed as bookkeeping entries.",
+    "Pricing.jsx fallback `p.price_usd_annual ?? p.price_usd * 12` is defensive but practically unused since backend always returns price_usd_annual."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (51/51)", "frontend": "100% (pricing toggle + wallet banner + landing brand all verified)"},
+  "test_credentials": "Created ephemeral seed user TEST_iter7_<ts> + session token TEST_tok_iter7_<ts> for authenticated /auth/me, /billing/status, /billing/create-checkout-session, and /wallet frontend checks. Cleaned up after the run (1 user + 1 session deleted).",
+  "seed_data_creation": "1 ephemeral user + 1 session (deleted at end of run).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Quill rebrand + annual billing + honest wallet UI all green at iteration 7. Stripe placeholder key sk_test_emergent still returns 401 from Stripe → /billing/create-checkout-session returns 502 with 'Invalid API Key provided' for valid bodies — this is expected per the task brief, NOT a regression. /billing/status response key is 'interval' (PRD wording 'subscription_interval' is for the DB column). All 51 pytest tests live in /app/backend/tests/{test_quill_api.py,test_subscription.py}. Pricing page defaults to annual; toggle confirmed working both directions with correct prices and notes.",
+  "rca of the issue": "N/A — no bugs found this iteration."
+}
