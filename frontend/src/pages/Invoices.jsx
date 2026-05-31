@@ -324,8 +324,8 @@ const Invoices = () => {
               </AlertDialogTitle>
               <AlertDialogDescription className="text-sm text-zinc-400 leading-relaxed">
                 Only confirm once you've actually seen the funds land in your wallet. This action
-                cannot be undone — it triggers collaborator payouts and a wallet credit (minus the
-                1.5% platform fee).
+                cannot be undone — it triggers collaborator splits and writes a credit to your
+                informational wallet ledger. Quill never holds your funds.
               </AlertDialogDescription>
             </AlertDialogHeader>
 

@@ -5,7 +5,12 @@ from typing import List
 from db import db
 from models import InvoiceItem
 from utils import iso, now_utc
-from services.email import send_email_async
+from services.email import (
+    send_email_async,
+    payment_received_html,
+    payment_receipt_html,
+    split_scheduled_html,
+)
 
 
 def calc_invoice_totals(items: List[InvoiceItem], tax_percent: float):
@@ -16,7 +21,14 @@ def calc_invoice_totals(items: List[InvoiceItem], tax_percent: float):
 
 
 async def apply_paid_invoice(invoice_id: str):
-    """Mark invoice paid and apply revenue splits, wallet credit, platform fee."""
+    """Mark invoice paid, write the (informational) wallet ledger entry + splits,
+    and dispatch money-movement notifications.
+
+    Quill is **non-custodial** — funds never touch the platform. The wallet
+    ledger is purely informational; we credit the full invoice total with
+    zero platform fee. Quill monetises via the Stripe SaaS subscription, not
+    a take-rate on payments.
+    """
     inv = await db.invoices.find_one({"invoice_id": invoice_id}, {"_id": 0})
     if not inv or inv["status"] == "paid":
         return
@@ -24,12 +36,17 @@ async def apply_paid_invoice(invoice_id: str):
         {"invoice_id": invoice_id},
         {"$set": {"status": "paid", "paid_at": iso(now_utc())}},
     )
+    # Re-read so emails reflect the just-persisted state (paid_at, tx hash, …).
+    inv = await db.invoices.find_one({"invoice_id": invoice_id}, {"_id": 0}) or inv
+
     splits = await db.collaborators.find({"user_id": inv["user_id"]}, {"_id": 0}).to_list(100)
     amount = float(inv["total"])
-    fee_pct = 0.015  # Quill platform fee 1.5%
-    platform_fee = round(amount * fee_pct, 2)
-    net = round(amount - platform_fee, 2)
+    net = amount  # non-custodial: no platform fee deducted
 
+    creator = await db.users.find_one({"user_id": inv["user_id"]}, {"_id": 0})
+    creator_name = (creator or {}).get("business_name") or (creator or {}).get("name") or "Your creator"
+
+    scheduled_splits = []
     for s in splits:
         share = round(net * (float(s["percent"]) / 100.0), 2)
         await db.split_payouts.insert_one(
@@ -47,6 +64,7 @@ async def apply_paid_invoice(invoice_id: str):
                 "created_at": iso(now_utc()),
             }
         )
+        scheduled_splits.append({**s, "amount": share})
 
     await db.wallet_entries.insert_one(
         {
@@ -56,20 +74,32 @@ async def apply_paid_invoice(invoice_id: str):
             "source": "invoice_payment",
             "invoice_id": invoice_id,
             "amount": net,
-            "fee": platform_fee,
+            "fee": 0.0,
             "currency": inv["currency"],
             "created_at": iso(now_utc()),
         }
     )
 
-    creator = await db.users.find_one({"user_id": inv["user_id"]}, {"_id": 0})
-    if creator:
+    # ── Money-movement notifications ──
+    # 1) Creator: money-in confirmation
+    if creator and creator.get("email"):
         await send_email_async(
             creator["email"],
-            f"Payment confirmed — Invoice {inv['number']}",
-            f"<div style='font-family:sans-serif;background:#0A0A0A;color:#fff;padding:32px'>"
-            f"<h2 style='color:#10B981'>Payment Confirmed</h2>"
-            f"<p>Your invoice <strong>{inv['number']}</strong> from {inv['client_name']} is now marked paid.</p>"
-            f"<p>Net to wallet: <strong>{net:.2f} {inv['currency']}</strong> (platform fee {platform_fee:.2f})</p>"
-            f"<p style='color:#71717a;font-size:12px'>— Quill</p></div>",
+            f"Payment received — Invoice {inv['number']} (+{inv['total']:.2f} {inv['currency']})",
+            payment_received_html(inv, creator_name),
         )
+    # 2) Client: receipt
+    if inv.get("client_email"):
+        await send_email_async(
+            inv["client_email"],
+            f"Receipt — Payment for Invoice {inv['number']} confirmed",
+            payment_receipt_html(inv, creator_name),
+        )
+    # 3) Each collaborator: split scheduled (money-out preview)
+    for sp in scheduled_splits:
+        if sp.get("email"):
+            await send_email_async(
+                sp["email"],
+                f"Split scheduled — {sp['amount']:.2f} {inv['currency']} from {creator_name}",
+                split_scheduled_html(sp, inv, creator_name),
+            )

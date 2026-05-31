@@ -321,7 +321,7 @@ class TestPayouts:
         assert r.status_code == 400
 
     def test_payout_success_then_list(self, auth_headers):
-        # Wallet has credit from the paid invoice (≈ minus fee). Take small amount.
+        # Wallet has full credit from the paid invoice (non-custodial: no fee). Take small amount.
         w_before = requests.get(f"{API}/wallet", headers=auth_headers).json()
         available = float(w_before["balances"].get("USD", 0))
         if available < 1.0:

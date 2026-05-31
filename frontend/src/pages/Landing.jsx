@@ -167,8 +167,8 @@ const Landing = () => {
                   <span className="w-2 h-2 rounded-full bg-emerald-400 pulse-dot" />
                   Live now
                 </span>
-                <span>1.5% platform fee</span>
-                <span>USDC · USDT · ACH · Wire</span>
+                <span>No platform fee · non-custodial</span>
+                <span>BTC · ETH · SOL</span>
               </motion.div>
             </motion.div>
 
