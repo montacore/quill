@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-import { Send, ShieldCheck, Info } from "lucide-react";
+import { NotebookPen, ShieldCheck, Info, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 
 const RAILS = [
-  { id: "ach", label: "Bank · ACH", method: "bank", fee: "$0.50", time: "1-3 days" },
-  { id: "wire", label: "Bank · Wire", method: "bank", fee: "$4.00", time: "Same day" },
-  { id: "usdc", label: "Crypto · USDC", method: "crypto", fee: "$0.30", time: "Minutes" },
-  { id: "usdt", label: "Crypto · USDT", method: "crypto", fee: "$0.30", time: "Minutes" },
+  { id: "ach", label: "ACH transfer", method: "bank", note: "Bank · USD" },
+  { id: "wire", label: "Wire transfer", method: "bank", note: "Bank · USD" },
+  { id: "usdc", label: "USDC", method: "crypto", note: "Stablecoin · on-chain" },
+  { id: "usdt", label: "USDT", method: "crypto", note: "Stablecoin · on-chain" },
 ];
 
 const Wallet = () => {
@@ -54,7 +55,7 @@ const Wallet = () => {
       <PageHeader
         overline="Treasury · Non-custodial"
         title="Wallet ledger"
-        description="An informational ledger of on-chain receipts. Quill never holds your funds — payments settle directly to the wallet address you control."
+        description="A read-only mirror of invoices paid on-chain. Quill never holds your funds — every payment lands directly in the wallet address you control."
       />
 
       {/* Non-custodial honesty banner */}
@@ -63,18 +64,32 @@ const Wallet = () => {
         data-testid="non-custodial-banner"
       >
         <ShieldCheck size={16} className="mt-0.5 text-emerald-400 shrink-0" />
-        <div className="text-xs text-zinc-400 leading-relaxed">
-          <span className="text-zinc-200 font-medium">Non-custodial.</span>{" "}
-          The balances below are an{" "}
+        <div className="text-xs text-zinc-400 leading-relaxed flex-1">
+          <span className="text-zinc-200 font-medium">Non-custodial by design.</span>{" "}
+          The numbers below are an{" "}
           <span className="text-zinc-200">informational ledger</span> of invoices
           marked paid on-chain. Quill does <span className="text-zinc-200">not</span> hold,
-          custody or move your funds — every client payment lands directly in the
-          external wallet address you set in{" "}
-          <a href="/settings" className="underline hover:text-white">Settings</a>.
-          "Payout" rows below are bookkeeping entries you can use to reconcile
-          off-platform transfers you initiate yourself.
+          custody, or move your funds. Client payments land in the external wallet
+          address you set in{" "}
+          <a href="/settings" className="underline hover:text-white inline-flex items-center gap-1">
+            Settings <ExternalLink size={10} />
+          </a>
+          . "Log a transfer" entries below are bookkeeping for off-platform moves you initiate yourself.
         </div>
       </div>
+
+      {/* Connected payout wallet pill */}
+      {user?.crypto_address && (
+        <div className="mx-8 mb-4" data-testid="connected-wallet-pill">
+          <div className="inline-flex items-center gap-2 border border-[#262626] bg-[#0A0A0A] px-3 py-1.5 text-[11px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span className="text-zinc-500 uppercase tracking-[0.18em]">Receiving wallet</span>
+            <span className="font-mono text-zinc-300">
+              {user.crypto_address.slice(0, 6)}…{user.crypto_address.slice(-4)}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Balances */}
       <div className="grid grid-cols-1 md:grid-cols-4 border-t border-l border-[#262626]">
@@ -99,16 +114,16 @@ const Wallet = () => {
       </div>
 
       <div className="p-8 grid md:grid-cols-12 gap-8">
-        {/* Payout form */}
+        {/* Bookkeeping form */}
         <section className="md:col-span-5 border border-[#262626] p-6">
-          <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-1">Record a payout</div>
+          <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-1">Log a transfer</div>
           <div className="text-[10px] text-zinc-600 mb-5 leading-relaxed">
-            Bookkeeping only — logs a transfer you've already made off-platform so
-            your ledger stays balanced. Quill does not move money on your behalf.
+            Bookkeeping only — record a transfer you've already made off-platform
+            so your ledger stays balanced. Quill never moves money on your behalf.
           </div>
           <div className="space-y-4">
             <label className="block">
-              <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">Rail</div>
+              <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">Category</div>
               <div className="grid grid-cols-2 gap-2">
                 {RAILS.map((r) => (
                   <button
@@ -120,7 +135,7 @@ const Wallet = () => {
                     }`}
                   >
                     <div className="text-white">{r.label}</div>
-                    <div className="text-[10px] text-zinc-500 mt-1 font-mono">{r.fee} · {r.time}</div>
+                    <div className="text-[10px] text-zinc-500 mt-1 uppercase tracking-[0.18em]">{r.note}</div>
                   </button>
                 ))}
               </div>
@@ -145,33 +160,45 @@ const Wallet = () => {
 
             <label className="block">
               <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">
-                {rail.method === "crypto" ? "Wallet address" : "Bank account"}
+                {rail.method === "crypto" ? "Destination wallet address" : "Destination bank account"}
               </div>
               <input value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })}
                 placeholder={rail.method === "crypto" ? "0x..." : "•••• 4242"}
                 data-testid="payout-destination-input"
                 className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white" />
+              <div className="text-[10px] text-zinc-600 mt-1.5 leading-relaxed">
+                For your records — Quill stores this string but never sends to it.
+              </div>
             </label>
 
             <button onClick={submit} disabled={busy} data-testid="request-payout-btn"
               className="w-full bg-white text-black text-sm font-medium px-4 py-2.5 rounded-md hover:bg-zinc-200 disabled:opacity-50 inline-flex items-center justify-center gap-2">
-              <Send size={14} strokeWidth={2.5} /> Log payout
+              <NotebookPen size={14} strokeWidth={2.5} /> Log transfer
             </button>
           </div>
         </section>
 
         {/* History */}
         <section className="md:col-span-7">
-          <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4">Payout history</div>
+          <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4 flex items-center gap-1.5">
+            Transfer log
+            <span
+              title="A journal of off-platform transfers you've logged. Status reflects your own attestation — Quill does not initiate or verify these moves."
+              className="text-zinc-600 hover:text-zinc-300 cursor-help"
+              data-testid="transfer-log-tooltip"
+            >
+              <Info size={11} />
+            </span>
+          </div>
           <div className="border border-[#262626]">
             {payouts.length === 0 ? (
-              <div className="p-10 text-center text-zinc-500 text-sm" data-testid="payouts-empty">No payouts yet.</div>
+              <div className="p-10 text-center text-zinc-500 text-sm" data-testid="payouts-empty">No transfers logged yet.</div>
             ) : (
               <table className="w-full">
                 <thead>
                   <tr className="text-left text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-b border-[#262626]">
                     <th className="p-4 font-normal">Date</th>
-                    <th className="p-4 font-normal">Rail</th>
+                    <th className="p-4 font-normal">Category</th>
                     <th className="p-4 font-normal text-right">Amount</th>
                     <th className="p-4 font-normal">Status</th>
                   </tr>
