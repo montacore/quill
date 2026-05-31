@@ -18,11 +18,23 @@ const Wallet = () => {
   const [payouts, setPayouts] = useState([]);
   const [form, setForm] = useState({ amount: "", currency: "USD", rail: "ach", destination: "" });
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState(null);
 
   const load = async () => {
-    const [w, p] = await Promise.all([api.get("/wallet"), api.get("/payouts")]);
-    setWallet(w.data);
-    setPayouts(p.data);
+    try {
+      setLoadError(null);
+      const [w, p] = await Promise.all([api.get("/wallet"), api.get("/payouts")]);
+      // Defensive: backend should always return these, but guard against shape drift.
+      setWallet({
+        balances: w.data?.balances ?? {},
+        recent_entries: w.data?.recent_entries ?? [],
+      });
+      setPayouts(Array.isArray(p.data) ? p.data : []);
+    } catch (e) {
+      const msg = e?.response?.data?.detail || e?.message || "Failed to load wallet";
+      setLoadError(msg);
+      toast.error(msg);
+    }
   };
   useEffect(() => { load(); }, []);
 
@@ -49,7 +61,18 @@ const Wallet = () => {
     }
   };
 
-  if (!wallet) return <div className="p-10 text-zinc-500 text-sm">Loading…</div>;
+  if (loadError) return (
+    <div className="p-10 text-sm" data-testid="wallet-load-error">
+      <div className="text-red-400 mb-2">Could not load wallet.</div>
+      <div className="text-zinc-500 text-xs mb-4">{loadError}</div>
+      <button
+        onClick={load}
+        data-testid="wallet-retry-btn"
+        className="bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200"
+      >Retry</button>
+    </div>
+  );
+  if (!wallet) return <div className="p-10 text-zinc-500 text-sm" data-testid="wallet-loading">Loading…</div>;
 
   return (
     <div data-testid="wallet-page">
