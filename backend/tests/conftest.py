@@ -7,9 +7,15 @@ caller having to `export` shell vars first.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+# Make `backend/` importable so tests can `from services import sub_poller`.
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
 # Load backend env first (MONGO_URL, DB_NAME, RESEND_API_KEY, …)
 BACKEND_ENV = Path(__file__).resolve().parents[1] / ".env"

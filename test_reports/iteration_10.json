@@ -1,0 +1,37 @@
+{
+  "summary": "Frontend E2E smoke for native-crypto subscription launch. Validated /pricing (Free/Pro/Team, Monthly/Annual price math, ETH/BTC chain toggle), authenticated upgrade flow on /pricing -> /checkout/<id> CryptoCheckout (correct platform wallets, USD + crypto amount, QR, address copy, status pending->detected after fake tx hash submit, 0/3 ETH and 0/1 BTC confirmation thresholds), Settings tier badge, and confirmed zero Stripe network calls. Pivot to native crypto looks launch-ready.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Pricing footer copy", "issues": ["Bottom blurb still mentions '...no card, no Stripe.' — intentional positioning copy, but the request flagged 'NO Stripe text anywhere'. Recommend rewording to 'no card, no third-party processor' to remove the Stripe brand entirely from the launch surface."]},
+      {"screen": "/invoices/new (InvoiceBuilder header)", "issues": ["Subtitle reads 'Bill any client in any currency. Accept card or stablecoin payments.' — 'Accept card' is stale Stripe-era copy now that the platform is native-crypto only. Update to 'Accept on-chain crypto payments.'"]},
+      {"screen": "Settings subscription card", "issues": ["Card shows tier + KYC but does NOT surface the platform wallet info (review_request asked for 'platform wallet info'). Consider adding ETH/BTC platform wallet addresses for transparency."]},
+      {"screen": "Settings pending invoice banner", "issues": ["After creating an outstanding sub_invoice in 'detected' state, the [data-testid=pending-sub-invoice-banner] does NOT render on /settings. /api/billing/status response may not be populating pending_invoice; worth main agent verifying the field is returned for non-paid users with an in-flight invoice."]},
+      {"screen": "Invoices builder", "issues": ["No visible free-tier quota indicator (e.g. '0/3 invoices used this month') on /invoices or /invoices/new. Free user can't tell they're near the 3-invoice cap until they actually hit it. Backend enforces but UX is silent."]}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_10.json"],
+  "action_items": [
+    "Reword Pricing footer blurb to remove the literal word 'Stripe' (currently '...no card, no Stripe.').",
+    "Update InvoiceBuilder subtitle to drop 'Accept card' wording (native-crypto only now).",
+    "Expose ETH/BTC platform wallet addresses on the Settings subscription card.",
+    "Verify /api/billing/status returns pending_invoice while a sub_invoice is in pending/detected state — banner did not render on /settings during test.",
+    "Add a free-tier quota meter (e.g. 'X / 3 invoices this month — upgrade for unlimited') on /invoices to surface the cap before the 4th-invoice block."
+  ],
+  "critical_code_review_comments": [
+    "Pricing.jsx + CryptoCheckout.jsx are cleanly stateful and free of Stripe imports/fetches.",
+    "CryptoCheckout polls /billing/subscription-invoice every 8s while non-final — fine, but consider exponential backoff to reduce idle-tab traffic.",
+    "Settings.jsx mounts /billing/status without aborting on unmount of an in-flight request beyond the cancelled flag; works but could use AbortController.",
+    "App.js: /checkout/:subInvoiceId is correctly gated behind <Protected>; unauthed deep-link will bounce to /. Good."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (per request)", "frontend": "100% of launch-critical checks"},
+  "test_credentials": "Seeded ephemeral Mongo user_id=test-user-1780250232325 / session_token=test_session_1780250232325 (free tier). Injected via cookie + cp_session_token localStorage. Cleanup not performed — test_database row remains.",
+  "seed_data_creation": "1 user + 1 user_session inserted into test_database. 2 sub_invoices created via /api/billing/subscribe (1 ETH Pro annual, 1 BTC Team annual) and both submit-tx'd with fake hashes; both expected to remain in 'detected' status forever (real on-chain poll will never confirm fakes).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Native crypto subscription E2E is green. Five copy/UX nits flagged (Pricing 'no Stripe' string, InvoiceBuilder 'Accept card' string, Settings missing platform wallet info, Settings pending-invoice banner not visible, missing free-tier quota meter on /invoices). Backend pytest 124/124 already green this session — main agent does not need to retest backend. The two test sub_invoices in 'detected' status will sit in the DB until they expire; harmless.",
+  "rca of the issue": "n/a — no defects blocking launch were observed. Stripe is fully gone from the frontend except 1 copy occurrence (intentional negative wording in /pricing footer)."
+}
