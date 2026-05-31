@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import PageHeader from "@/components/PageHeader";
 import { Switch } from "@/components/ui/switch";
-import { ShieldCheck, Sparkles, Loader2, Bell, ExternalLink } from "lucide-react";
+import { ShieldCheck, Sparkles, Loader2, Bell, ExternalLink, Bitcoin, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 const COUNTRIES = ["US", "CA", "GB", "DE", "FR", "IN", "AU", "BR", "JP", "SG", "NL"];
@@ -53,12 +53,22 @@ const Settings = () => {
   }, [user?.notification_prefs]);
 
   // Pull live subscription status (tier, expiry, pending crypto invoice) from backend.
+  // Poll every 6s while a pending crypto invoice exists so confirmations & banner stay fresh.
   useEffect(() => {
     let cancelled = false;
-    api.get("/billing/status")
-      .then((r) => { if (!cancelled) setBillingStatus(r.data); })
-      .catch(() => {});
-    return () => { cancelled = true; };
+    let timer = null;
+    const fetchStatus = async () => {
+      try {
+        const r = await api.get("/billing/status");
+        if (cancelled) return;
+        setBillingStatus(r.data);
+        if (r.data?.pending_invoice) {
+          timer = setTimeout(fetchStatus, 6000);
+        }
+      } catch { /* swallow */ }
+    };
+    fetchStatus();
+    return () => { cancelled = true; if (timer) clearTimeout(timer); };
   }, [user?.subscription_tier]);
 
   const save = async () => {
@@ -261,6 +271,53 @@ const Settings = () => {
                 </a>
               )}
             </div>
+
+            {billingStatus?.platform_wallets && (
+              <div
+                className="mt-5 pt-4 border-t border-[#262626]"
+                data-testid="platform-wallets-block"
+              >
+                <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">
+                  Platform wallets
+                </div>
+                <p className="text-[11px] text-zinc-500 leading-relaxed mb-3">
+                  Subscription payments land directly at these self-custody addresses.
+                  Quill never holds your funds.
+                </p>
+                <div className="space-y-2">
+                  {["eth", "btc"].map((c) => {
+                    const addr = billingStatus.platform_wallets[c];
+                    if (!addr) return null;
+                    return (
+                      <div
+                        key={c}
+                        className="flex items-center gap-2 text-[11px]"
+                        data-testid={`platform-wallet-${c}`}
+                      >
+                        <Bitcoin
+                          size={12}
+                          className={c === "btc" ? "text-amber-400" : "text-zinc-500"}
+                        />
+                        <span className="text-zinc-500 uppercase w-7">{c}</span>
+                        <span className="font-mono text-zinc-300 truncate flex-1">{addr}</span>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(addr);
+                            toast.success(`${c.toUpperCase()} address copied`);
+                          }}
+                          title="Copy address"
+                          aria-label={`Copy ${c.toUpperCase()} platform wallet address`}
+                          data-testid={`copy-platform-wallet-${c}`}
+                          className="p-1 text-zinc-500 hover:text-white"
+                        >
+                          <Copy size={11} strokeWidth={2} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="border border-[#262626] p-6">

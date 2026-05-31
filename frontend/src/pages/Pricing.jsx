@@ -255,7 +255,7 @@ const Pricing = () => {
 
       <div className="px-8 pb-16 max-w-3xl text-xs text-zinc-500 leading-relaxed">
         Subscriptions are paid in <strong className="text-zinc-300">{chain.toUpperCase()}</strong> directly to the
-        Quill platform wallet — no card, no Stripe. The crypto amount is locked at checkout for 1 hour.
+        Quill platform wallet — no card, no third-party processor. The crypto amount is locked at checkout for 1 hour.
         Your plan unlocks strictly after <strong className="text-zinc-300">1 BTC</strong> or{" "}
         <strong className="text-zinc-300">3 ETH</strong> on-chain confirmations. Your own client invoices
         remain direct-wallet, non-custodial.

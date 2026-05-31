@@ -75,7 +75,7 @@ const InvoiceBuilder = () => {
       <PageHeader
         overline="Billing"
         title="New invoice"
-        description="Bill any client in any currency. Accept card or stablecoin payments."
+        description="Bill any client in any currency. Accept on-chain crypto payments."
         actions={
           <div className="flex items-center gap-2">
             <button

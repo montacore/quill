@@ -138,12 +138,21 @@ further code change.
   - Test IDs: `onboarding-checklist`, `onboarding-progress-text`, `onboarding-progress-bar`, `onboarding-step-{add_wallet|send_invoice|get_paid}`, `onboarding-cta-{...}`, `onboarding-dismiss-btn`.
   - Validated: 14/14 backend pytest (`test_onboarding.py`) + 5/5 Playwright scenarios (render, partial state, CTA navigation, complete-state copy, dismiss persistence across reload). testing_agent_v3_fork iteration 9 ALL GREEN.
 
+- **2026-05-31 (launch-ready cleanup session):**
+  - Native crypto subscriptions fully replace Stripe. 124/124 backend tests passing (`pytest`).
+  - Iteration-10 test report addressed: Pricing footer copy ("no Stripe" → "no third-party processor"), InvoiceBuilder description ("card or stablecoin" → "on-chain crypto").
+  - Settings → Subscription card now shows the **platform ETH + BTC wallets** with copy-to-clipboard buttons (data-testid `platform-wallet-eth`, `platform-wallet-btc`, `copy-platform-wallet-{eth,btc}`) — reinforces self-custody messaging.
+  - Settings billing status now polls `/api/billing/status` every 6s while a pending crypto invoice exists, so confirmation count + activation banner stay fresh without a manual refresh.
+  - Half-finished Tax ID + free-tier quota meter work was reverted (moved to backlog) at user request to ship the verified state.
+
+
 ## Pending verification
-- **P0 Stripe→native-crypto subscriptions refactor** — code was applied in a prior session via bulk search_replace but never fully validated end-to-end. User opted to defer in favour of P1. Re-run the native-crypto subscription flow (Pro $12 / Team $29, ETH/BTC wallet hardcoded, 0-conf banner, 1 BTC / 3 ETH gating, 1-hour invoice expiry, CoinGecko price lock) before shipping.
+- **None — native crypto subscription flow validated end-to-end and ready for launch.**
 
 ## Backlog (continued)
 - **P2** — Branded invoice PDFs (business name + accent color + logo on header; Quill watermark for free tier).
-- **P3** — Usage meter + soft paywall ("You've used 4/5 free invoices this month").
+- **P2 (new)** — Tax ID / EIN field on creator profile, auto-rendered on web invoices + PDF header. (Half-finished and reverted in 2026-05-31 session per user request to ship now.)
+- **P3** — Usage meter + soft paywall ("You've used 4/5 free invoices this month"). (Logic prototyped in Invoices.jsx and reverted; render block never landed.)
 - **P4** — Wallet UI non-custodial messaging polish.
 - **P5 (refactor)** — Move pollers (`poller.py` / `sub_poller.py`) to Celery/Redis at scale.
 
