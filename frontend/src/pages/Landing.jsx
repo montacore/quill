@@ -403,6 +403,7 @@ const Landing = () => {
           <div className="flex items-center gap-5">
             <a href="/terms" data-testid="footer-terms-link" className="hover:text-white transition-colors">Terms</a>
             <a href="/privacy" data-testid="footer-privacy-link" className="hover:text-white transition-colors">Privacy</a>
+            <a href="/refunds" data-testid="footer-refunds-link" className="hover:text-white transition-colors">Refunds</a>
             <div className="font-mono">v0.1.0</div>
           </div>
         </div>

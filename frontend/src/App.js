@@ -17,6 +17,7 @@ import Settings from "@/pages/Settings";
 import Pricing from "@/pages/Pricing";
 import Terms from "@/pages/Terms";
 import Privacy from "@/pages/Privacy";
+import Refunds from "@/pages/Refunds";
 import AppLayout from "@/components/AppLayout";
 
 const Protected = ({ children }) => {
@@ -44,6 +45,7 @@ function App() {
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/refunds" element={<Refunds />} />
 
             <Route element={<Protected><AppLayout /></Protected>}>
               <Route path="/dashboard" element={<Dashboard />} />
