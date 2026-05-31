@@ -150,26 +150,29 @@ async def create_checkout_session(request: Request, user=Depends(current_user)):
     success_url = f"{origin}/settings?billing=success&session_id={{CHECKOUT_SESSION_ID}}"
     cancel_url = f"{origin}/pricing?billing=cancel"
 
-    prices = await ensure_prices()
-    customer_id = await _ensure_stripe_customer(user)
+    try:
+        prices = await ensure_prices()
+        customer_id = await _ensure_stripe_customer(user)
 
-    session = stripe.checkout.Session.create(
-        mode="subscription",
-        customer=customer_id,
-        line_items=[{"price": prices[tier], "quantity": 1}],
-        success_url=success_url,
-        cancel_url=cancel_url,
-        allow_promotion_codes=True,
-        # Stripe Tax — once the user registers in their jurisdictions on the
-        # Stripe dashboard, Stripe automatically calculates & collects sales
-        # tax / VAT / GST. Until then, Stripe will compute zero tax.
-        automatic_tax={"enabled": True},
-        billing_address_collection="required",
-        tax_id_collection={"enabled": True},
-        customer_update={"address": "auto", "name": "auto"},
-        metadata={"user_id": user["user_id"], "tier": tier},
-        subscription_data={"metadata": {"user_id": user["user_id"], "tier": tier}},
-    )
+        session = stripe.checkout.Session.create(
+            mode="subscription",
+            customer=customer_id,
+            line_items=[{"price": prices[tier], "quantity": 1}],
+            success_url=success_url,
+            cancel_url=cancel_url,
+            allow_promotion_codes=True,
+            # Stripe Tax — once the user registers in their jurisdictions on the
+            # Stripe dashboard, Stripe automatically calculates & collects sales
+            # tax / VAT / GST. Until then, Stripe will compute zero tax.
+            automatic_tax={"enabled": True},
+            billing_address_collection="required",
+            tax_id_collection={"enabled": True},
+            customer_update={"address": "auto", "name": "auto"},
+            metadata={"user_id": user["user_id"], "tier": tier},
+            subscription_data={"metadata": {"user_id": user["user_id"], "tier": tier}},
+        )
+    except stripe.error.StripeError as e:
+        raise HTTPException(502, getattr(e, "user_message", None) or str(e))
     return {"url": session.url, "session_id": session.id}
 
 
@@ -200,9 +203,12 @@ async def sync_checkout(request: Request, user=Depends(current_user)):
     session_id = body.get("session_id")
     if not session_id:
         raise HTTPException(400, "session_id required")
-    session = stripe.checkout.Session.retrieve(
-        session_id, expand=["subscription", "subscription.items.data.price"]
-    )
+    try:
+        session = stripe.checkout.Session.retrieve(
+            session_id, expand=["subscription", "subscription.items.data.price"]
+        )
+    except stripe.error.StripeError as e:
+        raise HTTPException(502, getattr(e, "user_message", None) or str(e))
     if session.metadata.get("user_id") != user["user_id"]:
         raise HTTPException(403, "Session does not belong to this user")
     if session.status != "complete" or not session.subscription:
@@ -267,10 +273,16 @@ async def stripe_webhook(request: Request):
     else:
         # No webhook secret configured — accept the event but only for non-prod use.
         import json
-        event = json.loads(payload or b"{}")
+        try:
+            event = json.loads(payload or b"{}")
+        except (ValueError, TypeError):
+            raise HTTPException(400, "Invalid payload")
+
+    if not isinstance(event, dict) or "type" not in event or "data" not in event:
+        raise HTTPException(400, "Invalid payload")
 
     etype = event["type"]
-    data = event["data"]["object"]
+    data = (event.get("data") or {}).get("object") or {}
 
     if etype == "checkout.session.completed":
         if data.get("mode") == "subscription" and data.get("subscription"):

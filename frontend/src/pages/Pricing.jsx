@@ -16,7 +16,7 @@ const Pricing = () => {
   const [busyTier, setBusyTier] = useState(null);
   const [portalBusy, setPortalBusy] = useState(false);
 
-  const currentTier = user?.subscription_tier || "free";
+  const currentTier = user ? (user?.subscription_tier || "free") : null;
 
   useEffect(() => {
     api.get("/billing/plans").then((r) => setPlans(r.data)).catch(() => {});
