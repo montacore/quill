@@ -144,6 +144,12 @@ further code change.
   - Settings → Subscription card now shows the **platform ETH + BTC wallets** with copy-to-clipboard buttons (data-testid `platform-wallet-eth`, `platform-wallet-btc`, `copy-platform-wallet-{eth,btc}`) — reinforces self-custody messaging.
   - Settings billing status now polls `/api/billing/status` every 6s while a pending crypto invoice exists, so confirmation count + activation banner stay fresh without a manual refresh.
   - Half-finished Tax ID + free-tier quota meter work was reverted (moved to backlog) at user request to ship the verified state.
+  - **Sandbox / demo language scrub (production readiness):**
+    - `Landing.jsx` tagline: "No credit card. Sandbox-ready." → "No credit card. Self-custody. Live on mainnet."
+    - `Platforms.jsx` rewritten as a roadmap/waitlist page — no more `/api/platforms/sync` call that generated random revenue rows. Real users no longer see synthetic earnings.
+    - `Platforms` removed from sidebar nav (`AppLayout.jsx`); route kept so the URL still resolves to the new waitlist page.
+    - Settings "KYC verification" card renamed to "Identity verification" with honest copy explaining it's optional because Quill is non-custodial; toast message dropped the "(demo)" tag; CTA reads "Verify identity".
+    - Backend docstrings cleaned: `routes/platforms.py` ("Sandbox" / "sandbox" wording removed), `routes/profile.py` ("Simulated KYC…" → real explanation). Routes still exist for future OAuth work but are unreferenced by the UI.
 
 
 ## Pending verification

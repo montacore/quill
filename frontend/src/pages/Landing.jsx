@@ -393,7 +393,7 @@ const Landing = () => {
               className="transition-transform duration-300 ease-out group-hover:translate-x-1"
             />
           </motion.button>
-          <div className="mt-6 text-xs text-zinc-500 uppercase tracking-[0.2em]">No credit card. Sandbox-ready.</div>
+          <div className="mt-6 text-xs text-zinc-500 uppercase tracking-[0.2em]">No credit card. Self-custody. Live on mainnet.</div>
         </div>
       </motion.section>
 

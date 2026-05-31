@@ -20,7 +20,6 @@ const NAV = [
   { to: "/invoices", label: "Invoices", icon: FileText, tid: "nav-invoices" },
   { to: "/splits", label: "Splits", icon: GitBranch, tid: "nav-splits" },
   { to: "/wallet", label: "Wallet", icon: Wallet, tid: "nav-wallet" },
-  { to: "/platforms", label: "Platforms", icon: Plug, tid: "nav-platforms" },
   { to: "/tax", label: "Tax", icon: Calculator, tid: "nav-tax" },
   { to: "/pricing", label: "Pricing", icon: Sparkles, tid: "nav-pricing" },
   { to: "/settings", label: "Settings", icon: Settings, tid: "nav-settings" },

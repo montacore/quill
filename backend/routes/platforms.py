@@ -1,4 +1,11 @@
-"""Sandbox platform-sync (YouTube / Twitch / Patreon)."""
+"""Platform integrations (YouTube / Twitch / Patreon) — pre-launch.
+
+The HTTP endpoints below were prototypes used while we were validating Quill's
+ledger UX. They are no longer exposed in the production UI: the live frontend
+ships a waitlist page until real OAuth integrations land. The routes remain
+here as a starting point for the OAuth work and are harmless if called
+directly (they only mutate the caller's own collections).
+"""
 import random
 import uuid
 from datetime import timedelta
@@ -53,7 +60,11 @@ async def disconnect_platform(payload: ConnectPlatform, user=Depends(current_use
 
 @router.post("/sync")
 async def sync_platforms(user=Depends(current_user)):
-    """Generate realistic monthly revenue per connected platform (sandbox)."""
+    """Generate monthly revenue rows for each connected platform.
+
+    Pre-launch prototype — not wired into the production UI. Will be replaced
+    by real OAuth-based pulls from each platform's payouts API.
+    """
     conns = await db.platform_connections.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(20)
     now = now_utc()
     generated = []
