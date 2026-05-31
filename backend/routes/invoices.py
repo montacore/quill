@@ -1,7 +1,8 @@
 """Creator-facing invoice routes."""
+import asyncio
 import uuid
 from datetime import datetime, timezone
-from fastapi import APIRouter, HTTPException, Request, Depends
+from fastapi import APIRouter, HTTPException, Request, Depends, Response
 
 from db import db
 from deps import current_user
@@ -9,6 +10,7 @@ from models import Invoice, InvoiceCreate
 from routes.billing import FREE_MAX_INVOICES_PER_MONTH
 from services.email import invoice_html, send_email_async
 from services.invoice_engine import apply_paid_invoice, calc_invoice_totals
+from services.pdf import pdf_filename, render_invoice_pdf
 from utils import iso, now_utc, serialize_doc
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
@@ -67,6 +69,21 @@ async def get_invoice(invoice_id: str, user=Depends(current_user)):
     if not inv:
         raise HTTPException(404, "Invoice not found")
     return serialize_doc(inv)
+
+
+@router.get("/{invoice_id}/pdf")
+async def download_invoice_pdf(invoice_id: str, user=Depends(current_user)):
+    """Render an invoice to a downloadable PDF (creator-auth)."""
+    inv = await db.invoices.find_one({"invoice_id": invoice_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    creator = await db.users.find_one({"user_id": inv["user_id"]}, {"_id": 0}) or {}
+    pdf_bytes = await asyncio.to_thread(render_invoice_pdf, serialize_doc(inv), creator)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{pdf_filename(inv)}"'},
+    )
 
 
 @router.delete("/{invoice_id}")

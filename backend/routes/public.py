@@ -1,9 +1,12 @@
 """Unauthenticated public invoice routes (payer-facing)."""
-from fastapi import APIRouter, HTTPException
+import asyncio
+
+from fastapi import APIRouter, HTTPException, Response
 
 from db import db
 from models import MarkSentRequest
 from services.email import send_email_async
+from services.pdf import pdf_filename, render_invoice_pdf
 from utils import iso, now_utc, serialize_doc
 
 router = APIRouter(prefix="/public/invoices", tags=["public"])
@@ -26,6 +29,21 @@ async def public_invoice(invoice_id: str):
             "subscription_tier": creator.get("subscription_tier") or "free",
         },
     }
+
+
+@router.get("/{invoice_id}/pdf")
+async def public_invoice_pdf(invoice_id: str):
+    """Public, unauthenticated PDF download — clients use this from their email link."""
+    inv = await db.invoices.find_one({"invoice_id": invoice_id}, {"_id": 0})
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    creator = await db.users.find_one({"user_id": inv["user_id"]}, {"_id": 0}) or {}
+    pdf_bytes = await asyncio.to_thread(render_invoice_pdf, serialize_doc(inv), creator)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{pdf_filename(inv)}"'},
+    )
 
 
 @router.post("/{invoice_id}/mark-sent")
