@@ -1,0 +1,69 @@
+{
+  "summary": "End-to-end test of Lumen SaaS subscription (Stripe) integration + free-tier invoice gating. Created /app/backend/tests/test_subscription.py (14 tests, 12 passed). All frontend UI flows for /pricing, Settings subscription card, sidebar nav, and Public Invoice watermark gating PASS. Two backend bugs found: (1) /billing/create-checkout-session returns 500 on Stripe AuthenticationError instead of clean 4xx — sk_test_emergent is rejected by live Stripe as invalid, and the route does not wrap the Stripe call in a try/except. (2) /billing/webhook returns 500 (KeyError: 'type') when STRIPE_WEBHOOK_SECRET is unset and the payload is malformed/empty, instead of returning 400.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/billing/create-checkout-session",
+        "issue": "Returns HTTP 500 (Internal Server Error) when Stripe rejects the API key. STRIPE_API_KEY='sk_test_emergent' is not a valid live Stripe test key — stripe.Price.list raises stripe._error.AuthenticationError which bubbles up unhandled. Per the agent-context note, this endpoint must return 200 with a URL OR surface a clean Stripe error (e.g., 400/502 with detail), NOT a 500. Wrap the stripe calls (ensure_prices, _ensure_stripe_customer, Session.create) in try/except for stripe.error.StripeError and raise HTTPException(502, str(e.user_message or e)).",
+        "priority": "HIGH"
+      },
+      {
+        "endpoint": "POST /api/billing/webhook",
+        "issue": "Returns 500 with KeyError: 'type' when STRIPE_WEBHOOK_SECRET is unset and an empty/malformed JSON body is posted. Code path at routes/billing.py:272 does `etype = event['type']` without checking the key exists. Should return 400 'Invalid payload' instead. (When secret IS configured, signature verification correctly returns 400, that path works.)",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": [
+      {
+        "endpoint": "POST /api/billing/create-checkout-session",
+        "issue": "Even after Stripe auth issue is fixed, the route currently has no rate-limit / idempotency guard — repeated clicks during slow networks could create duplicate Stripe customers (mitigated by _ensure_stripe_customer's lookup but only after first save)."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Pricing.jsx (logged-out view)",
+        "issue": "When user is null, `currentTier` falls back to 'free' which makes the Free card render the 'Current plan' chip even though no one is logged in. Cosmetic — the Pro/Team cards still correctly say 'Sign in to upgrade', but the Free card incorrectly implies the visitor already owns the Free plan.",
+        "selector": "[data-testid='plan-current-free']",
+        "priority": "LOW"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Upgrade button → Stripe checkout",
+        "issue": "Clicking 'Upgrade to Pro' as a logged-in free user will fail because the backend returns 500 (see backend critical issue #1). User sees a generic toast 'Couldn't start checkout' instead of a meaningful message. Fix the backend first; then the frontend toast (e?.response?.data?.detail) will already surface the real message.",
+        "affected_selectors": ["[data-testid='upgrade-pro-btn']", "[data-testid='upgrade-team-btn']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_subscription.py",
+    "/app/test_reports/pytest/iter5_subscription.xml"
+  ],
+  "action_items": [
+    "Wrap all stripe API calls in routes/billing.py (ensure_prices, _ensure_stripe_customer, create_checkout_session, sync_checkout) in try/except stripe.error.StripeError and convert to HTTPException(502, detail=e.user_message or str(e)) so dummy/invalid keys cannot produce 500s.",
+    "Harden routes/billing.py::stripe_webhook to validate event shape: after parsing payload, check `if not isinstance(event, dict) or 'type' not in event: raise HTTPException(400, 'Invalid payload')`.",
+    "Provision a real Stripe test secret key in backend/.env STRIPE_API_KEY (sk_test_...) so create-checkout-session actually returns a Stripe URL during testing.",
+    "Minor: in Pricing.jsx, only highlight 'Current plan' on the Free card when user is logged in (e.g., `const currentTier = user ? (user.subscription_tier || 'free') : null;`)."
+  ],
+  "critical_code_review_comments": [
+    "routes/billing.py:142 create_checkout_session — no try/except around stripe calls; any Stripe error → 500. Worst case: invalid key, network blip, or rate limit all surface as opaque 500s.",
+    "routes/billing.py:259 stripe_webhook — when STRIPE_WEBHOOK_SECRET is unset, the code accepts unsigned events. Comment says 'only for non-prod' but there is no environment guard. Add `if not STRIPE_WEBHOOK_SECRET and os.environ.get('ENV') == 'production': raise HTTPException(500,'Webhook secret required')` or hard-fail at startup.",
+    "routes/billing.py:200 sync_checkout — does not validate session_id format; a malicious/non-Stripe id will produce a stripe.error.InvalidRequestError → 500. Same try/except remediation applies.",
+    "routes/billing.py:69 _ensure_stripe_customer — when the second concurrent request races to create a customer, two stripe customers will be created (no lock). Low-risk in practice but worth noting.",
+    "routes/invoices.py:20 free-tier counter uses created_at as ISO string with $gte against ISO month_start — works for the current ISO format but is fragile if the date format ever changes. Consider storing created_at as a real BSON Date.",
+    "Pricing.jsx logged-out view incorrectly highlights Free as the 'current' plan (cosmetic)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_subscription.py (new — 14 subscription/billing tests)"
+  ],
+  "success_rate": {"backend": "85.7% (12/14)", "frontend": "100% (5/5 UI checks)"},
+  "test_credentials": "Seeded via Mongo direct-insert (helpers in test_subscription.py). All TEST_-prefixed users/sessions/invoices wiped at end. For UI tests: pro user with subscription_tier='pro' + stripe_customer_id='cus_test_demo' and free user with subscription_tier='free'.",
+  "seed_data_creation": "Per-session: 1 free user, 1 pro user (with stripe_customer_id), 1 'no customer' user; up to 7 invoices across them. Autouse cleanup fixture wipes everything matching ^TEST_ after the suite.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Re-run `pytest /app/backend/tests/test_subscription.py -v` after the two backend fixes ship — expect 14/14. The two failing tests both look for status_code != 500 and currently assert the regression. The Stripe checkout test will start returning 200 with a real Checkout URL once a valid sk_test_... key is provisioned; until then, the test still passes if the route surfaces a clean 4xx/502 (assertion is `status_code != 500`). The UI flows (/pricing logged-out + Pro, Settings subscription card, sidebar nav-pricing, public invoice watermark gating) all pass — no retest needed unless backend Stripe fix changes the upgrade button flow.",
+  "rca of the issue": "1) /billing/create-checkout-session 500: The endpoint calls stripe.Price.list() in ensure_prices() which raises stripe._error.AuthenticationError because 'sk_test_emergent' is not a real Stripe API key. The error is not caught anywhere in the call chain, so FastAPI's default handler returns 500. Reproduction: with STRIPE_API_KEY=sk_test_emergent set in backend/.env, POST /api/billing/create-checkout-session with valid auth and {tier:'pro', origin_url:'...'} → 500. Mitigation: wrap the body of create_checkout_session in `try: ... except stripe.error.StripeError as e: raise HTTPException(502, e.user_message or str(e))`. 2) /billing/webhook 500: When STRIPE_WEBHOOK_SECRET env var is unset, the code skips signature verification and falls into `event = json.loads(payload or b'{}')`. For an empty body this yields event={} and the very next line `etype = event['type']` raises KeyError. Mitigation: validate event keys after json.loads and HTTPException(400) on missing 'type'/'data'."
+}

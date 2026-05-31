@@ -160,6 +160,13 @@ async def create_checkout_session(request: Request, user=Depends(current_user)):
         success_url=success_url,
         cancel_url=cancel_url,
         allow_promotion_codes=True,
+        # Stripe Tax — once the user registers in their jurisdictions on the
+        # Stripe dashboard, Stripe automatically calculates & collects sales
+        # tax / VAT / GST. Until then, Stripe will compute zero tax.
+        automatic_tax={"enabled": True},
+        billing_address_collection="required",
+        tax_id_collection={"enabled": True},
+        customer_update={"address": "auto", "name": "auto"},
         metadata={"user_id": user["user_id"], "tier": tier},
         subscription_data={"metadata": {"user_id": user["user_id"], "tier": tier}},
     )

@@ -14,6 +14,7 @@ import Wallet from "@/pages/Wallet";
 import Platforms from "@/pages/Platforms";
 import Tax from "@/pages/Tax";
 import Settings from "@/pages/Settings";
+import Pricing from "@/pages/Pricing";
 import AppLayout from "@/components/AppLayout";
 
 const Protected = ({ children }) => {
@@ -38,6 +39,7 @@ function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/auth/profile" element={<AuthCallback />} />
             <Route path="/pay/:invoiceId" element={<PublicInvoice />} />
+            <Route path="/pricing" element={<Pricing />} />
 
             <Route element={<Protected><AppLayout /></Protected>}>
               <Route path="/dashboard" element={<Dashboard />} />

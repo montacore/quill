@@ -1,15 +1,19 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import PageHeader from "@/components/PageHeader";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Sparkles, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const COUNTRIES = ["US", "CA", "GB", "DE", "FR", "IN", "AU", "BR", "JP", "SG", "NL"];
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD"];
 
+const TIER_LABEL = { free: "Free", pro: "Pro", team: "Team" };
+
 const Settings = () => {
   const { user, refresh } = useAuth();
+  const [params, setParams] = useSearchParams();
   const [form, setForm] = useState({
     business_name: user?.business_name || "",
     country: user?.country || "US",
@@ -17,6 +21,49 @@ const Settings = () => {
     crypto_address: user?.crypto_address || "",
   });
   const [busy, setBusy] = useState(false);
+  const [portalBusy, setPortalBusy] = useState(false);
+
+  // Handle Stripe Checkout redirect: ?billing=success&session_id=...
+  useEffect(() => {
+    const billing = params.get("billing");
+    const sessionId = params.get("session_id");
+    if (billing === "success" && sessionId) {
+      (async () => {
+        try {
+          const r = await api.post("/billing/sync-checkout", { session_id: sessionId });
+          if (r.data?.ok) {
+            toast.success(`Subscription active — welcome to Lumen ${TIER_LABEL[r.data.tier] || ""}`);
+          }
+          await refresh();
+        } catch {
+          toast.message("Subscription processing — refresh in a moment");
+        } finally {
+          params.delete("billing");
+          params.delete("session_id");
+          setParams(params, { replace: true });
+        }
+      })();
+    } else if (billing === "cancel") {
+      toast.message("Checkout cancelled");
+      params.delete("billing");
+      setParams(params, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const openPortal = async () => {
+    setPortalBusy(true);
+    try {
+      const r = await api.post("/billing/portal", {
+        origin_url: window.location.origin,
+        return_url: `${window.location.origin}/settings`,
+      });
+      window.location.href = r.data.url;
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Couldn't open portal");
+      setPortalBusy(false);
+    }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -88,6 +135,32 @@ const Settings = () => {
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">Identity</div>
             <div className="text-sm text-zinc-300">{user?.email}</div>
             <div className="text-xs text-zinc-500 mt-1">User ID <span className="font-mono">{user?.user_id}</span></div>
+          </div>
+          <div className="border border-[#262626] p-6" data-testid="subscription-card">
+            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">Subscription</div>
+            <div className="flex items-center gap-2 text-sm">
+              <Sparkles size={16} className={user?.subscription_tier && user.subscription_tier !== "free" ? "text-emerald-400" : "text-zinc-500"} />
+              <span data-testid="subscription-tier-label">
+                Lumen {TIER_LABEL[user?.subscription_tier || "free"]}
+              </span>
+              {user?.subscription_status && (
+                <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">· {user.subscription_status}</span>
+              )}
+            </div>
+            <div className="mt-4 flex gap-2 flex-wrap">
+              {(user?.subscription_tier || "free") === "free" ? (
+                <a href="/pricing" data-testid="upgrade-link"
+                  className="bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200 inline-flex items-center gap-2">
+                  Upgrade plan
+                </a>
+              ) : (
+                <button onClick={openPortal} disabled={portalBusy} data-testid="settings-manage-subscription-btn"
+                  className="border border-[#262626] hover:border-white text-zinc-300 hover:text-white text-sm px-4 py-2 rounded-md inline-flex items-center gap-2 disabled:opacity-50">
+                  {portalBusy ? <Loader2 size={14} className="animate-spin" /> : null}
+                  Manage subscription
+                </button>
+              )}
+            </div>
           </div>
           <div className="border border-[#262626] p-6">
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">KYC verification</div>

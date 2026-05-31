@@ -65,6 +65,7 @@ const Landing = () => {
               { href: "#features", label: "Features" },
               { href: "#how", label: "How it works" },
               { href: "#integrations", label: "Integrations" },
+              { href: "/pricing", label: "Pricing" },
             ].map((l) => (
               <a key={l.href} href={l.href} className="relative group hover:text-white transition-colors">
                 {l.label}
