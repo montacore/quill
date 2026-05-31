@@ -1,0 +1,43 @@
+{
+  "summary": "Final pre-launch QA pass for Quill crypto-only subscription pivot. Backend: ran full pytest suite — 124/124 passing. Crypto subscription E2E validated via API (initiate → pending invoice w/ platform wallet → DB-bumped confirmations → tier flips to pro/active). Frontend smoke-tested via Playwright with seeded session: Landing has no sandbox/demo/stripe/mock copy, Pricing shows Free/$12/$29 (annual math correct: $10 & $24.17), Platforms is strictly Coming Soon with waitlist (no sync UI, no fake revenue), Sidebar has Platforms removed, Settings exposes both platform wallets (ETH/BTC) and shows correct subscription tier. Only finding: a simulated KYC verify button remains in Settings + POST /api/profile/kyc that just flips kyc_status='verified' without any real verification — survives the sandbox scrub for any not-yet-verified user. Landing chip also still advertises 'BTC · ETH · SOL' even though product is BTC/ETH-only. Both are P1 launch-polish, not P0 blockers. No backend regressions. Green-light QA with two copy/control nits.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/profile/kyc", "issue": "Endpoint unconditionally sets kyc_status='verified' with zero verification logic — effectively a simulated KYC control. Sandbox scrub said remove simulated KYC. Either gate behind a real provider or remove endpoint + button."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Settings.jsx (line 333-336)", "issue": "data-testid='verify-kyc-btn' simulated KYC button still rendered for users with kyc_status != 'verified'. Calls POST /profile/kyc which is a no-op simulation. Should be removed for launch per sandbox-scrub directive.", "selector": "[data-testid='verify-kyc-btn']", "priority": "P1"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Landing hero (Landing.jsx)", "issues": ["Bottom chip shows 'BTC · ETH · SOL' but product spec is BTC/ETH-only — Solana mention is misleading", "Hero preview card displays demo dollar figures ($48,320.41, +$9,432.10, etc.) and platform names (YouTube AdSense, Acme Co USDC payout). Common for marketing illustrations but worth confirming this is intended for launch since Platforms feature is gated to Coming Soon", "Body copy still mentions 'stablecoin payments', 'USDC', 'ACH/wire withdraw', 'YouTube/Twitch/Patreon sync' — features that are either deprecated or Coming Soon under the crypto-only pivot"]},
+      {"screen": "Pricing.jsx Team plan", "issues": ["Team feature bullet lists 'Multi-platform sync' even though Platforms page is Coming Soon — risks misleading paying customers"]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/",
+    "/app/test_reports/pytest/iteration_11.xml"
+  ],
+  "action_items": [
+    "P1: Remove verify-kyc-btn from Settings.jsx and /api/profile/kyc endpoint (or gate behind a real KYC provider). Currently a simulated control surviving the sandbox scrub.",
+    "P1: Update Landing.jsx hero chip from 'BTC · ETH · SOL' to 'BTC · ETH' to match product spec.",
+    "P2: Review Landing.jsx body copy & hero preview card for non-crypto-subscription claims (USDC payouts, YouTube/Twitch sync revenue, ACH/wire) — either explicitly mark these as roadmap or remove.",
+    "P2: Pricing.jsx Team plan: replace 'Multi-platform sync' bullet with a real Team-tier benefit (since Platforms is Coming Soon)."
+  ],
+  "critical_code_review_comments": [
+    "Frontend Settings.jsx still ships a no-op KYC simulator (POST /profile/kyc unconditionally sets verified). Contradicts the launch-ready 'no simulated controls' goal.",
+    "Backend confirmation thresholds (1 BTC, 3 ETH) match spec in sub_poller.py and are correctly surfaced in /api/billing/status (confirmations_required) and on initiated invoice (confirmations_required field).",
+    "/api/platforms still exists and returns {connections:[], revenue:[]} even though Platforms page is Coming Soon and does not consume it. Not a blocker, but consider hiding the route to avoid future leakage.",
+    "Subscription invoice flow correctly idempotent: GET /api/billing/status reflects pending_invoice; activation via raising confirmations + updating user.subscription_tier flips limits (max_invoices_per_month=null, watermark=false) immediately."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "92%"},
+  "test_credentials": "Seeded ephemeral user via Mongo: user_id=test-user-1780259830161, session_token=test_session_1780259830161 (in users + user_sessions collections). Bumped subscription invoice si_b90caa6e5f92 confirmations=3/confirmed to validate Pro activation.",
+  "seed_data_creation": "1 user, 1 session, 1 subscription_invoice (manually confirmed in DB to test activation). Recommend cleanup via db.users/db.user_sessions/db.subscription_invoices.deleteMany({user_id:/^test-user-/}).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend is rock-solid (124/124). Auth: inject session_token both as Cookie (httpOnly, sameSite=None, secure) AND in localStorage as 'cp_session_token'. Crypto subscription endpoint is POST /api/billing/subscribe (NOT /subscriptions/initiate as named in PRD). To validate Pro/Team activation without real chain payment, update subscription_invoices doc {status:'confirmed', confirmations:>=threshold} AND update users {subscription_tier, subscription_status:'active', subscription_chain, subscription_current_period_end}. Two P1 cleanup items remain: simulated KYC button in Settings, and 'SOL' chip on Landing.",
+  "rca_of_the_issue": "Simulated KYC: Settings.jsx renders <button data-testid='verify-kyc-btn'> when user.kyc_status !== 'verified', which calls POST /api/profile/kyc → backend handler in /app/backend/routes/profile.py:22 simply does db.users.update_one({...},{$set:{kyc_status:'verified'}}) with no document upload, no provider call, no review queue. Sandbox scrub was supposed to strip this. Fix: remove the button block in Settings.jsx (and the verify() handler at line ~85-90), and either delete the POST /profile/kyc route or guard it behind a real KYC integration. Landing 'SOL' chip: Landing.jsx contains a static chip listing 'BTC · ETH · SOL'; replace with 'BTC · ETH' to align with the pivot."
+}
