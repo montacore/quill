@@ -13,6 +13,7 @@ const RAILS = [
 ];
 
 const Wallet = () => {
+  const { user } = useAuth();
   const [wallet, setWallet] = useState(null);
   const [payouts, setPayouts] = useState([]);
   const [form, setForm] = useState({ amount: "", currency: "USD", rail: "ach", destination: "" });
