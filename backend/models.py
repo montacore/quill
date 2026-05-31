@@ -17,6 +17,11 @@ class User(BaseModel):
     kyc_status: str = "pending"  # pending | verified | rejected
     default_currency: str = "USD"
     crypto_address: Optional[str] = None
+    subscription_tier: str = "free"  # free | pro | team
+    stripe_customer_id: Optional[str] = None
+    stripe_subscription_id: Optional[str] = None
+    subscription_status: Optional[str] = None  # active | past_due | canceled | trialing | None
+    subscription_current_period_end: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

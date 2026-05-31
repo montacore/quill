@@ -1,0 +1,287 @@
+"""Stripe SaaS subscription routes for the Lumen platform.
+
+⚠️ IMPORTANT — STRIPE IS ONLY FOR PLATFORM SUBSCRIPTIONS.
+Creators paying Lumen $12/mo (Pro) or $39/mo (Team) for advanced features.
+The creator → client invoice flow stays strictly Direct-Wallet crypto.
+"""
+import os
+from typing import Optional
+
+import stripe
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from db import db
+from deps import current_user
+from utils import iso, now_utc
+
+router = APIRouter(prefix="/billing", tags=["billing"])
+
+stripe.api_key = os.environ.get("STRIPE_API_KEY")
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET")
+
+# In-memory cache of price IDs per tier (populated lazily via ensure_prices).
+PRICE_IDS: dict[str, str] = {}
+
+TIERS = {
+    "pro": {
+        "name": "Lumen Pro",
+        "lookup_key": "lumen_pro_monthly",
+        "unit_amount": 1200,  # $12.00
+        "max_invoices_per_month": None,  # unlimited
+        "watermark": False,
+    },
+    "team": {
+        "name": "Lumen Team",
+        "lookup_key": "lumen_team_monthly",
+        "unit_amount": 3900,  # $39.00
+        "max_invoices_per_month": None,
+        "watermark": False,
+    },
+}
+
+FREE_MAX_INVOICES_PER_MONTH = 3
+
+
+async def ensure_prices() -> dict[str, str]:
+    """Idempotently create Stripe Product + Price for each tier; return {tier: price_id}."""
+    if PRICE_IDS and all(t in PRICE_IDS for t in TIERS):
+        return PRICE_IDS
+    for tier, cfg in TIERS.items():
+        # Look up existing price by lookup_key
+        existing = stripe.Price.list(lookup_keys=[cfg["lookup_key"]], active=True, limit=1)
+        if existing.data:
+            PRICE_IDS[tier] = existing.data[0].id
+            continue
+        # Otherwise create product + price
+        product = stripe.Product.create(name=cfg["name"], metadata={"tier": tier})
+        price = stripe.Price.create(
+            product=product.id,
+            unit_amount=cfg["unit_amount"],
+            currency="usd",
+            recurring={"interval": "month"},
+            lookup_key=cfg["lookup_key"],
+            metadata={"tier": tier},
+        )
+        PRICE_IDS[tier] = price.id
+    return PRICE_IDS
+
+
+async def _ensure_stripe_customer(user: dict) -> str:
+    """Get or create Stripe customer for this user."""
+    existing = user.get("stripe_customer_id")
+    if existing:
+        return existing
+    cust = stripe.Customer.create(
+        email=user["email"],
+        name=user.get("name"),
+        metadata={"user_id": user["user_id"]},
+    )
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"stripe_customer_id": cust.id}},
+    )
+    return cust.id
+
+
+@router.get("/status")
+async def billing_status(user=Depends(current_user)):
+    tier = user.get("subscription_tier") or "free"
+    return {
+        "tier": tier,
+        "status": user.get("subscription_status"),
+        "current_period_end": user.get("subscription_current_period_end"),
+        "limits": {
+            "max_invoices_per_month": (
+                FREE_MAX_INVOICES_PER_MONTH if tier == "free" else None
+            ),
+            "watermark": tier == "free",
+        },
+    }
+
+
+@router.get("/plans")
+async def list_plans():
+    return {
+        "free": {
+            "name": "Free",
+            "price_usd": 0,
+            "features": [
+                "3 invoices / month",
+                "Direct Wallet crypto payments",
+                "Splits & wallet ledger",
+                '"Powered by Lumen" footer on invoices',
+            ],
+            "max_invoices_per_month": FREE_MAX_INVOICES_PER_MONTH,
+        },
+        "pro": {
+            "name": "Pro",
+            "price_usd": 12,
+            "features": [
+                "Unlimited invoices",
+                "No Lumen branding",
+                "Priority email support",
+                "AI follow-up drafts",
+            ],
+            "max_invoices_per_month": None,
+        },
+        "team": {
+            "name": "Team",
+            "price_usd": 39,
+            "features": [
+                "Everything in Pro",
+                "Unlimited collaborators & splits",
+                "Multi-platform sync",
+                "Tax export bundle",
+            ],
+            "max_invoices_per_month": None,
+        },
+    }
+
+
+@router.post("/create-checkout-session")
+async def create_checkout_session(request: Request, user=Depends(current_user)):
+    body = await request.json() if await request.body() else {}
+    tier = body.get("tier")
+    if tier not in TIERS:
+        raise HTTPException(400, "Invalid tier")
+    origin = body.get("origin_url") or str(request.headers.get("origin", "")).rstrip("/")
+    if not origin:
+        raise HTTPException(400, "origin_url required")
+    success_url = f"{origin}/settings?billing=success&session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin}/pricing?billing=cancel"
+
+    prices = await ensure_prices()
+    customer_id = await _ensure_stripe_customer(user)
+
+    session = stripe.checkout.Session.create(
+        mode="subscription",
+        customer=customer_id,
+        line_items=[{"price": prices[tier], "quantity": 1}],
+        success_url=success_url,
+        cancel_url=cancel_url,
+        allow_promotion_codes=True,
+        metadata={"user_id": user["user_id"], "tier": tier},
+        subscription_data={"metadata": {"user_id": user["user_id"], "tier": tier}},
+    )
+    return {"url": session.url, "session_id": session.id}
+
+
+@router.post("/portal")
+async def create_portal_session(request: Request, user=Depends(current_user)):
+    body = await request.json() if await request.body() else {}
+    origin = body.get("origin_url") or str(request.headers.get("origin", "")).rstrip("/")
+    return_url = body.get("return_url") or f"{origin}/settings"
+    customer_id = user.get("stripe_customer_id")
+    if not customer_id:
+        raise HTTPException(400, "No active subscription — start with /create-checkout-session")
+    try:
+        portal = stripe.billing_portal.Session.create(
+            customer=customer_id,
+            return_url=return_url,
+        )
+    except stripe.error.InvalidRequestError as e:
+        # Customer portal must be configured in dashboard in test mode.
+        raise HTTPException(400, f"Stripe portal not configured: {e.user_message or str(e)}")
+    return {"url": portal.url}
+
+
+@router.post("/sync-checkout")
+async def sync_checkout(request: Request, user=Depends(current_user)):
+    """After a successful Checkout redirect, poll Stripe directly so the user sees
+    their new tier without waiting on a webhook (handy in test mode)."""
+    body = await request.json() if await request.body() else {}
+    session_id = body.get("session_id")
+    if not session_id:
+        raise HTTPException(400, "session_id required")
+    session = stripe.checkout.Session.retrieve(
+        session_id, expand=["subscription", "subscription.items.data.price"]
+    )
+    if session.metadata.get("user_id") != user["user_id"]:
+        raise HTTPException(403, "Session does not belong to this user")
+    if session.status != "complete" or not session.subscription:
+        return {"ok": False, "tier": user.get("subscription_tier", "free")}
+    await _apply_subscription(session.subscription)
+    fresh = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    return {
+        "ok": True,
+        "tier": fresh.get("subscription_tier", "free"),
+        "status": fresh.get("subscription_status"),
+    }
+
+
+async def _apply_subscription(sub):
+    """Persist subscription state to the user doc."""
+    user_id = (sub.get("metadata") or {}).get("user_id")
+    if not user_id:
+        # Fall back to looking up by stripe_customer_id
+        cust_id = sub.get("customer")
+        u = await db.users.find_one({"stripe_customer_id": cust_id}, {"_id": 0})
+        if not u:
+            return
+        user_id = u["user_id"]
+    # Tier from price lookup_key
+    tier = "free"
+    items = (sub.get("items") or {}).get("data") or []
+    if items:
+        price = items[0].get("price") or {}
+        lookup = price.get("lookup_key") or ""
+        for t, cfg in TIERS.items():
+            if cfg["lookup_key"] == lookup:
+                tier = t
+                break
+    status = sub.get("status")
+    if status in ("canceled", "incomplete_expired", "unpaid"):
+        tier = "free"
+    cpe = sub.get("current_period_end")
+    from datetime import datetime, timezone as tz
+    cpe_iso = (
+        datetime.fromtimestamp(cpe, tz=tz.utc).isoformat() if cpe else None
+    )
+    await db.users.update_one(
+        {"user_id": user_id},
+        {"$set": {
+            "subscription_tier": tier,
+            "subscription_status": status,
+            "stripe_subscription_id": sub.get("id"),
+            "subscription_current_period_end": cpe_iso,
+        }},
+    )
+
+
+@router.post("/webhook")
+async def stripe_webhook(request: Request):
+    payload = await request.body()
+    sig_header = request.headers.get("stripe-signature", "")
+    if STRIPE_WEBHOOK_SECRET:
+        try:
+            event = stripe.Webhook.construct_event(payload, sig_header, STRIPE_WEBHOOK_SECRET)
+        except (ValueError, stripe.error.SignatureVerificationError):
+            raise HTTPException(400, "Invalid signature")
+    else:
+        # No webhook secret configured — accept the event but only for non-prod use.
+        import json
+        event = json.loads(payload or b"{}")
+
+    etype = event["type"]
+    data = event["data"]["object"]
+
+    if etype == "checkout.session.completed":
+        if data.get("mode") == "subscription" and data.get("subscription"):
+            sub = stripe.Subscription.retrieve(
+                data["subscription"], expand=["items.data.price"]
+            )
+            await _apply_subscription(sub)
+    elif etype in ("customer.subscription.created", "customer.subscription.updated"):
+        sub = stripe.Subscription.retrieve(data["id"], expand=["items.data.price"])
+        await _apply_subscription(sub)
+    elif etype == "customer.subscription.deleted":
+        cust_id = data.get("customer")
+        await db.users.update_one(
+            {"stripe_customer_id": cust_id},
+            {"$set": {
+                "subscription_tier": "free",
+                "subscription_status": "canceled",
+                "stripe_subscription_id": None,
+            }},
+        )
+    return {"received": True}
