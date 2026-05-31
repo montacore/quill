@@ -25,6 +25,21 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02 (P0 purge + payment oracle resilience):**
+  - `DELETE /api/wallet/purge-legacy` removes seeded `*_revenue` rows from
+    `wallet_entries` and the user's `platform_revenue` docs. Real
+    `invoice_payment` and `payout` rows are never touched.
+  - Settings → Danger Zone card with confirm-then-delete flow
+    (`open-purge-legacy-btn` → `confirm-purge-legacy-btn`).
+  - Crypto price oracle hardened: 5-min fresh cache, **Coinbase fallback**
+    when CoinGecko fails, **stale-cache fallback** when both providers
+    are down. Only 503s on first-ever call with both providers offline.
+  - Friendly user-facing error: "Crypto price feed is temporarily
+    unavailable. Please try again in a minute."
+  - Verified: 124/124 pytest pass; manual seed→purge→verify round-trip
+    confirmed (3 fake + 2 platform_revenue deleted, real invoice_payment
+    preserved); screenshot verified Danger zone renders.
+
 - **2026-02 (rebrand + annual billing session):**
   - Global rebrand Lumen → **Quill** (all backend, frontend, tests, env, copy)
   - Annual billing toggle on `/pricing` (data-testid=billing-interval-toggle).

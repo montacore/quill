@@ -43,29 +43,69 @@ TIERS = {
 INTERVALS = ("monthly", "annual")
 FREE_MAX_INVOICES_PER_MONTH = 3
 
-# --- CoinGecko price oracle (60s cache) ---
+# --- Crypto price oracle (5min fresh cache + stale-cache fallback) ---
+# Primary: CoinGecko. Fallback: Coinbase spot price (no auth, very generous limits).
+# On any upstream failure we serve the last known good prices (any age) rather
+# than 502'ing the user — subscription invoices lock the price at creation time,
+# so a slightly stale price is far better than a broken checkout.
 COINGECKO_URL = "https://api.coingecko.com/api/v3/simple/price"
+COINBASE_URL = "https://api.coinbase.com/v2/prices/{pair}/spot"
+PRICE_FRESH_SECONDS = 300  # 5 min — well within CoinGecko free-tier limits
 _PRICE_CACHE: dict = {"ts": 0.0, "prices": {}}
 
 
-async def get_crypto_prices() -> dict[str, float]:
-    """Return {'btc': usd_price, 'eth': usd_price} with a 60s in-process cache."""
-    if time.time() - _PRICE_CACHE["ts"] < 60 and _PRICE_CACHE["prices"]:
-        return _PRICE_CACHE["prices"]
-    async with httpx.AsyncClient(timeout=10) as c:
+async def _fetch_coingecko() -> dict[str, float]:
+    async with httpx.AsyncClient(timeout=8) as c:
         r = await c.get(
             COINGECKO_URL,
             params={"ids": "bitcoin,ethereum", "vs_currencies": "usd"},
         )
         r.raise_for_status()
         data = r.json()
-    prices = {
+    return {
         "btc": float(data["bitcoin"]["usd"]),
         "eth": float(data["ethereum"]["usd"]),
     }
-    _PRICE_CACHE["ts"] = time.time()
-    _PRICE_CACHE["prices"] = prices
-    return prices
+
+
+async def _fetch_coinbase() -> dict[str, float]:
+    out: dict[str, float] = {}
+    async with httpx.AsyncClient(timeout=8) as c:
+        for sym, pair in (("btc", "BTC-USD"), ("eth", "ETH-USD")):
+            r = await c.get(COINBASE_URL.format(pair=pair))
+            r.raise_for_status()
+            out[sym] = float(r.json()["data"]["amount"])
+    return out
+
+
+async def get_crypto_prices() -> dict[str, float]:
+    """Return {'btc': usd_price, 'eth': usd_price}.
+
+    Order of operations:
+      1. Serve fresh cache (< 5 min old).
+      2. Try CoinGecko, then Coinbase.
+      3. On total upstream failure, serve stale cache if we have any.
+      4. Only raise if there's no cache at all (first-ever call + both providers down).
+    """
+    if time.time() - _PRICE_CACHE["ts"] < PRICE_FRESH_SECONDS and _PRICE_CACHE["prices"]:
+        return _PRICE_CACHE["prices"]
+
+    for fetcher in (_fetch_coingecko, _fetch_coinbase):
+        try:
+            prices = await fetcher()
+            if prices.get("btc", 0) > 0 and prices.get("eth", 0) > 0:
+                _PRICE_CACHE["ts"] = time.time()
+                _PRICE_CACHE["prices"] = prices
+                return prices
+        except Exception as exc:
+            logger.warning("Price oracle %s failed: %s", fetcher.__name__, exc)
+
+    # Both providers failed — serve stale cache rather than blocking checkout.
+    if _PRICE_CACHE["prices"]:
+        logger.warning("Serving stale price cache (age=%ss)",
+                       int(time.time() - _PRICE_CACHE["ts"]))
+        return _PRICE_CACHE["prices"]
+    raise RuntimeError("All price providers unavailable and no cache present")
 
 
 # --- Request models ---
@@ -214,12 +254,15 @@ async def create_subscription_invoice(body: SubscribeRequest, user=Depends(curre
     try:
         prices = await get_crypto_prices()
     except Exception as exc:
-        logger.exception("CoinGecko fetch failed")
-        raise HTTPException(502, f"Price oracle unavailable: {exc}")
+        logger.exception("Price oracle totally unavailable")
+        raise HTTPException(
+            503,
+            "Crypto price feed is temporarily unavailable. Please try again in a minute.",
+        ) from exc
 
     price = prices[body.chain]
     if price <= 0:
-        raise HTTPException(502, "Bad price from oracle")
+        raise HTTPException(503, "Crypto price feed returned invalid data. Please try again.")
     decimals = 8 if body.chain == "btc" else 6
     amount_crypto = round(amount_usd / price, decimals)
 
