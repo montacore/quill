@@ -304,7 +304,14 @@ const PublicInvoice = () => {
           <div className="mt-10 text-sm text-zinc-400 border-l-2 border-[#262626] pl-4">{inv.notes}</div>
         )}
 
-        <div className="mt-16 text-center text-xs text-zinc-600">Powered by Lumen</div>
+        {(data.creator?.subscription_tier || "free") === "free" && (
+          <div
+            className="mt-16 text-center text-xs text-zinc-600"
+            data-testid="lumen-watermark"
+          >
+            Powered by Lumen
+          </div>
+        )}
       </div>
     </div>
   );

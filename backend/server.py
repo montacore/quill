@@ -15,6 +15,7 @@ from db import client
 from routes import (
     ai,
     auth,
+    billing,
     dashboard,
     health,
     invoices,
@@ -53,6 +54,7 @@ api.include_router(wallet.router)
 api.include_router(dashboard.router)
 api.include_router(tax.router)
 api.include_router(ai.router)
+api.include_router(billing.router)
 
 app.include_router(api)
 

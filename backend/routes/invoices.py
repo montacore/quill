@@ -1,10 +1,12 @@
 """Creator-facing invoice routes."""
 import uuid
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Request, Depends
 
 from db import db
 from deps import current_user
 from models import Invoice, InvoiceCreate
+from routes.billing import FREE_MAX_INVOICES_PER_MONTH
 from services.email import invoice_html, send_email_async
 from services.invoice_engine import apply_paid_invoice, calc_invoice_totals
 from utils import iso, now_utc, serialize_doc
@@ -14,6 +16,21 @@ router = APIRouter(prefix="/invoices", tags=["invoices"])
 
 @router.post("")
 async def create_invoice(payload: InvoiceCreate, user=Depends(current_user)):
+    # Free-tier gating: limit to N invoices per calendar month.
+    if (user.get("subscription_tier") or "free") == "free":
+        now = datetime.now(timezone.utc)
+        month_start = iso(now.replace(day=1, hour=0, minute=0, second=0, microsecond=0))
+        month_count = await db.invoices.count_documents(
+            {"user_id": user["user_id"], "created_at": {"$gte": month_start}}
+        )
+        if month_count >= FREE_MAX_INVOICES_PER_MONTH:
+            raise HTTPException(
+                status_code=402,
+                detail=(
+                    f"Free plan limit reached ({FREE_MAX_INVOICES_PER_MONTH} invoices / month). "
+                    "Upgrade to Pro for unlimited invoices."
+                ),
+            )
     subtotal, tax_amount, total = calc_invoice_totals(payload.items, payload.tax_percent)
     count = await db.invoices.count_documents({"user_id": user["user_id"]})
     invoice_id = f"inv_{uuid.uuid4().hex[:10]}"

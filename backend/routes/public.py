@@ -23,6 +23,7 @@ async def public_invoice(invoice_id: str):
             "picture": creator.get("picture"),
             "business_name": creator.get("business_name"),
             "crypto_address": creator.get("crypto_address") or "",
+            "subscription_tier": creator.get("subscription_tier") or "free",
         },
     }
 
