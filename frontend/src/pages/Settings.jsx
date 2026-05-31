@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import PageHeader from "@/components/PageHeader";
 import { Switch } from "@/components/ui/switch";
-import { ShieldCheck, Sparkles, Loader2, Bell } from "lucide-react";
+import { ShieldCheck, Sparkles, Loader2, Bell, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 
 const COUNTRIES = ["US", "CA", "GB", "DE", "FR", "IN", "AU", "BR", "JP", "SG", "NL"];
@@ -12,9 +12,20 @@ const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD"];
 
 const TIER_LABEL = { free: "Free", pro: "Pro", team: "Team" };
 
+const formatExpiry = (iso) => {
+  if (!iso) return null;
+  try {
+    return new Date(iso).toLocaleDateString(undefined, {
+      year: "numeric", month: "short", day: "numeric",
+    });
+  } catch {
+    return null;
+  }
+};
+
 const Settings = () => {
   const { user, refresh } = useAuth();
-  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     business_name: user?.business_name || "",
     country: user?.country || "US",
@@ -28,7 +39,7 @@ const Settings = () => {
   });
   const [busy, setBusy] = useState(false);
   const [prefsBusy, setPrefsBusy] = useState(false);
-  const [portalBusy, setPortalBusy] = useState(false);
+  const [billingStatus, setBillingStatus] = useState(null);
 
   // Keep prefs UI in sync when the user record refreshes.
   useEffect(() => {
@@ -41,47 +52,14 @@ const Settings = () => {
     }
   }, [user?.notification_prefs]);
 
-  // Handle Stripe Checkout redirect: ?billing=success&session_id=...
+  // Pull live subscription status (tier, expiry, pending invoice) from backend.
   useEffect(() => {
-    const billing = params.get("billing");
-    const sessionId = params.get("session_id");
-    if (billing === "success" && sessionId) {
-      (async () => {
-        try {
-          const r = await api.post("/billing/sync-checkout", { session_id: sessionId });
-          if (r.data?.ok) {
-            toast.success(`Subscription active — welcome to Quill ${TIER_LABEL[r.data.tier] || ""}`);
-          }
-          await refresh();
-        } catch {
-          toast.message("Subscription processing — refresh in a moment");
-        } finally {
-          params.delete("billing");
-          params.delete("session_id");
-          setParams(params, { replace: true });
-        }
-      })();
-    } else if (billing === "cancel") {
-      toast.message("Checkout cancelled");
-      params.delete("billing");
-      setParams(params, { replace: true });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const openPortal = async () => {
-    setPortalBusy(true);
-    try {
-      const r = await api.post("/billing/portal", {
-        origin_url: window.location.origin,
-        return_url: `${window.location.origin}/settings`,
-      });
-      window.location.href = r.data.url;
-    } catch (e) {
-      toast.error(e?.response?.data?.detail || "Couldn't open portal");
-      setPortalBusy(false);
-    }
-  };
+    let cancelled = false;
+    api.get("/billing/status")
+      .then((r) => { if (!cancelled) setBillingStatus(r.data); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [user?.subscription_tier]);
 
   const save = async () => {
     setBusy(true);
@@ -243,6 +221,62 @@ const Settings = () => {
                   {portalBusy ? <Loader2 size={14} className="animate-spin" /> : null}
                   Manage subscription
                 </button>
+              )}
+            </div>
+          </div>
+          <div className="border border-[#262626] p-6">
+            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">KYC verification</div>
+            <div className="flex items-center gap-2 text-sm">
+              <ShieldCheck size={16} className={user?.kyc_status === "verified" ? "text-emerald-400" : "text-zinc-500"} />
+              <span className="capitalize">{user?.kyc_status || "pending"}</span>
+            </div>
+            {user?.kyc_status !== "verified" && (
+              <button onClick={verify} data-testid="verify-kyc-btn"
+                className="mt-4 bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200">
+                Verify identity (demo)
+              </button>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};
+
+export default Settings;
+ text-amber-200"
+                data-testid="pending-sub-invoice-banner"
+              >
+                <div className="font-medium">
+                  {billingStatus.pending_invoice.status === "detected"
+                    ? "Payment detected · counting confirmations"
+                    : "Open subscription invoice"}
+                </div>
+                <div className="text-amber-300/80 mt-1">
+                  {billingStatus.pending_invoice.amount_crypto} {billingStatus.pending_invoice.chain.toUpperCase()}
+                  {" "}for Quill {TIER_LABEL[billingStatus.pending_invoice.tier]} · {billingStatus.pending_invoice.interval}
+                </div>
+                <button
+                  onClick={() => navigate(`/checkout/${billingStatus.pending_invoice.sub_invoice_id}`)}
+                  data-testid="resume-checkout-btn"
+                  className="mt-3 inline-flex items-center gap-1.5 text-amber-100 hover:text-white text-[11px] uppercase tracking-[0.22em]"
+                >
+                  Resume checkout <ExternalLink size={11} />
+                </button>
+              </div>
+            )}
+
+            <div className="mt-4 flex gap-2 flex-wrap">
+              {(user?.subscription_tier || "free") === "free" ? (
+                <a href="/pricing" data-testid="upgrade-link"
+                  className="bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200 inline-flex items-center gap-2">
+                  Upgrade plan
+                </a>
+              ) : (
+                <a href="/pricing" data-testid="settings-manage-subscription-btn"
+                  className="border border-[#262626] hover:border-white text-zinc-300 hover:text-white text-sm px-4 py-2 rounded-md inline-flex items-center gap-2">
+                  Change plan
+                </a>
               )}
             </div>
           </div>

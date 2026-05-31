@@ -15,6 +15,7 @@ import Platforms from "@/pages/Platforms";
 import Tax from "@/pages/Tax";
 import Settings from "@/pages/Settings";
 import Pricing from "@/pages/Pricing";
+import CryptoCheckout from "@/pages/CryptoCheckout";
 import Terms from "@/pages/Terms";
 import Privacy from "@/pages/Privacy";
 import Refunds from "@/pages/Refunds";
@@ -56,6 +57,7 @@ function App() {
               <Route path="/platforms" element={<Platforms />} />
               <Route path="/tax" element={<Tax />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/checkout/:subInvoiceId" element={<CryptoCheckout />} />
             </Route>
           </Routes>
         </BrowserRouter>
