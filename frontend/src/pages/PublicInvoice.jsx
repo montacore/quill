@@ -179,7 +179,7 @@ const PublicInvoice = () => {
           >
             <div className="text-amber-400 text-sm uppercase tracking-[0.22em]">Awaiting confirmation</div>
             <div className="text-zinc-400 text-sm mt-2">
-              Thanks — we've notified the creator. They'll mark it paid once the transfer lands.
+              Thanks — we're watching the blockchain. This invoice will auto-mark paid once your transaction confirms.
             </div>
           </motion.div>
         )}

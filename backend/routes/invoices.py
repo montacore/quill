@@ -119,3 +119,19 @@ async def confirm_payment(invoice_id: str, user=Depends(current_user)):
         return {"ok": True, "status": "paid"}
     await apply_paid_invoice(invoice_id)
     return {"ok": True, "status": "paid"}
+
+
+@router.post("/{invoice_id}/verify-onchain")
+async def verify_onchain(invoice_id: str, user=Depends(current_user)):
+    """Creator action: poll the block explorer right now for this invoice's tx hash.
+
+    On a successful confirmation, the invoice is auto-marked paid (same code
+    path as the background poller). On failure, returns the explorer's
+    reported status so the creator can debug or fall back to manual confirm.
+    """
+    inv = await db.invoices.find_one({"invoice_id": invoice_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not inv:
+        raise HTTPException(404, "Invoice not found")
+    from services.poller import verify_invoice_once
+    result = await verify_invoice_once(invoice_id)
+    return result

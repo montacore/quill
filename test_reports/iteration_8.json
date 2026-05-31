@@ -1,0 +1,51 @@
+{
+  "summary": "Iteration 8 — Backend-only validation of the new crypto auto-verify feature (services/verifier.py, services/poller.py, POST /api/invoices/{id}/verify-onchain). Full pytest suite 72/72 PASS (34 quill_api + 17 subscription + 21 verifier/poller). Added a new live e2e file (test_verify_onchain_e2e.py, 8/8 PASS) that hits the real preview backend with a real Mongo-seeded session token and exercises: auth-required, 404 for non-existent invoice, 404 for non-owner invoice, missing_tx_hash reason, fake-hash → not_confirmed/explorer_error (invoice stays pending), already_paid short-circuit, existing manual confirm-payment regression, and public mark-sent → pending_confirmation regression. Live crypto poller is running on the preview backend at 60s interval (confirmed in supervisor logs). One latent robustness issue found in services/verifier._verify_eth — see backend_issues.minor.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "services/verifier.py::_verify_eth (line 87)",
+        "issue": "Etherscan free-tier returns {result: 'Max rate limit reached'} (or similar string) under rate-limit / malformed-hash conditions. _verify_eth then does `tx_payload.get('to')` on a string and raises AttributeError. The top-level `except Exception` in verify_payment catches it and returns {status:'internal_error'} so the invoice stays in pending_confirmation (safe), but this is logged as ERROR in backend.err.log every time the poller hits such a tx. Recommend: `if not isinstance(tx_payload, dict): return False, {'chain':'eth','status':'not_found'}` right after the truthy check. Repro: poll any invoice with a malformed ETH tx hash (e.g., the live poller hit this for tx 0x...000... seeded by our e2e test). Logged stack trace: 'AttributeError: str object has no attribute get' at services/verifier.py:87."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_verifier.py",
+    "/app/backend/tests/test_verify_onchain_e2e.py",
+    "/app/backend/tests/test_quill_api.py",
+    "/app/backend/tests/test_subscription.py",
+    "/app/test_reports/pytest/iter8_full.xml",
+    "/app/test_reports/pytest/iter8_e2e.xml"
+  ],
+  "action_items": [
+    "MINOR ROBUSTNESS: harden services/verifier._verify_eth against Etherscan rate-limit string responses. Add `if not isinstance(tx_payload, dict): return False, {'chain':'eth','status':'not_found'}` after the truthy `if not tx_payload` guard. Same defensive check is worth adding to _verify_btc (Mempool.space returns plain text on 4xx) and _verify_sol (RPC errors). Not blocking — the broad try/except already makes it safe, but it stops spurious ERROR-level log spam."
+  ],
+  "critical_code_review_comments": [
+    "verifier.detect_chain order is correct: ETH first (strict 0x+40hex), then BTC (P2PKH/P2SH/bech32), then SOL (base58). No collisions in practice since ETH starts with 0x and SOL excludes 0/O/I/l.",
+    "verify_payment correctly serializes per-call AsyncClient (with timeout=15). Could share a module-level client for poller perf, but at 60s × 25 invoices it's negligible.",
+    "poller.verify_invoice_once writes last_verification on every check — good for UI surfacing 'last polled' but no TTL/cap. Consider trimming or capping size on the invoice doc to avoid unbounded growth if a stuck invoice gets polled for weeks.",
+    "poller._scan_once batch=25 + asyncio.gather is fine for MVP; for >100 pending invoices this would burst-hit explorers and risk rate-limit. Add a semaphore (e.g., 5 concurrent) before scaling.",
+    "POST /api/invoices/{id}/verify-onchain reuses verify_invoice_once perfectly — single code path for manual + auto. Good DRY. Returns the structured {ok, reason, info} verbatim, which matches the contract in the brief.",
+    "Server startup hook respects DISABLE_CRYPTO_POLLER=1 — useful for tests / staging.",
+    "Email-on-confirm is wired through apply_paid_invoice. Live preview shows Resend in sandbox mode (only verified-domain emails go through) — non-blocking, expected for MVP.",
+    "All Mongo reads use {'_id': 0} projection — no ObjectId leakage."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_verify_onchain_e2e.py (NEW — 8 live e2e tests)"
+  ],
+  "success_rate": {
+    "backend": "100% (72/72 unit + 8/8 live e2e = 80/80)",
+    "frontend": "not tested (backend-only request)"
+  },
+  "test_credentials": "Seeded ephemeral TEST_vonc_<uuid8> users + session tokens directly in Mongo (test_database). Cleaned up at end of each test via _cleanup() — no residual users/sessions/invoices/wallet_entries.",
+  "seed_data_creation": "Each e2e test creates 1–2 ephemeral users + their sessions + invoices, all deleted in `finally` blocks.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Auto-verify crypto feature is GREEN. 72 unit tests + 8 live e2e tests all pass. The single minor issue is non-blocking: _verify_eth (and analogously the other verifiers) should be defended against non-dict responses from rate-limited/error block-explorer payloads. The current code is safe (broad except catches it and keeps invoice pending) but logs ERROR-level traces. The poller IS live on preview at 60s interval — do not seed invoices with realistic mainnet hashes during testing. For e2e use crypto_address='0x'+'b'*40 and tx_hash='0x'+'0'*64 (the pattern in test_verify_onchain_e2e.py).",
+  "rca of the issue": "ETH verifier crash on rate-limit: Etherscan free-tier returns {jsonrpc:'2.0', id:1, error:{code:-32602, message:'invalid argument 0: hex string has length...'}} for malformed tx hashes — but the inline error path some upstream proxies serialize as {result:'<string>'}. verifier._verify_eth does `tx_payload = r.json().get('result')` → if 'result' is a string, the next `tx_payload.get('to')` crashes. Mitigation: add isinstance(tx_payload, dict) guard. Currently caught by the broad `except Exception` in verify_payment (lines 146–148) which returns {status:'internal_error'} — invoice stays pending, so user impact is zero, but log noise is non-zero."
+}

@@ -76,6 +76,21 @@ async def ensure_indexes():
     await db.user_sessions.create_index("session_token", unique=True)
 
 
+@app.on_event("startup")
+async def start_crypto_poller():
+    """Auto-confirm crypto invoices by polling public block explorers."""
+    import os
+    if os.environ.get("DISABLE_CRYPTO_POLLER") == "1":
+        logger.info("crypto poller disabled via DISABLE_CRYPTO_POLLER=1")
+        return
+    import asyncio
+    from services.poller import poller_loop
+    app.state.poller_task = asyncio.create_task(poller_loop())
+
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    task = getattr(app.state, "poller_task", None)
+    if task:
+        task.cancel()
     client.close()

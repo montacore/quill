@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check, AlertTriangle } from "lucide-react";
+import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check, AlertTriangle, Radar } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -107,6 +107,27 @@ const Invoices = () => {
   const copyTx = (hash) => {
     navigator.clipboard.writeText(hash);
     toast.success("Transaction hash copied");
+  };
+
+  const verifyOnchain = async (id, number) => {
+    toast.loading("Checking the blockchain…", { id: `verify-${id}` });
+    try {
+      const r = await api.post(`/invoices/${id}/verify-onchain`);
+      toast.dismiss(`verify-${id}`);
+      if (r.data?.ok && r.data?.reason === "verified") {
+        toast.success(`${number} confirmed on-chain — marked paid`);
+        load();
+      } else if (r.data?.reason === "already_paid") {
+        toast.success("Already paid");
+        load();
+      } else {
+        const status = r.data?.info?.status || r.data?.reason || "not confirmed yet";
+        toast.message(`Not confirmed yet`, { description: `Explorer says: ${status}` });
+      }
+    } catch (e) {
+      toast.dismiss(`verify-${id}`);
+      toast.error(e?.response?.data?.detail || "Verification failed");
+    }
   };
 
   const ai = async (id, number) => {
@@ -237,12 +258,20 @@ const Invoices = () => {
                           ><Bell size={14} strokeWidth={1.5} /></button>
                         )}
                         {inv.status === "pending_confirmation" && (
-                          <button
-                            onClick={() => setConfirmTarget(inv)}
-                            data-testid={`confirm-payment-${inv.number}`}
-                            title="Confirm payment received"
-                            className="p-2 hover:bg-emerald-500/10 rounded-md text-emerald-400 hover:text-emerald-300"
-                          ><Check size={14} strokeWidth={2} /></button>
+                          <>
+                            <button
+                              onClick={() => verifyOnchain(inv.invoice_id, inv.number)}
+                              data-testid={`verify-onchain-${inv.number}`}
+                              title="Verify on-chain now"
+                              className="p-2 hover:bg-sky-500/10 rounded-md text-sky-400 hover:text-sky-300"
+                            ><Radar size={14} strokeWidth={1.75} /></button>
+                            <button
+                              onClick={() => setConfirmTarget(inv)}
+                              data-testid={`confirm-payment-${inv.number}`}
+                              title="Manually confirm payment received"
+                              className="p-2 hover:bg-emerald-500/10 rounded-md text-emerald-400 hover:text-emerald-300"
+                            ><Check size={14} strokeWidth={2} /></button>
+                          </>
                         )}
                         <button
                           onClick={() => ai(inv.invoice_id, inv.number)}
