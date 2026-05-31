@@ -127,3 +127,25 @@ Stripe Tax requires per-jurisdiction registration on the Stripe Dashboard
 Stripe will compute zero tax — the code path is already wired so once the
 dashboard registrations are added, tax is collected automatically with no
 further code change.
+
+
+## Implemented (continued)
+- **2026-05 (P1 onboarding checklist session):**
+  - 3-step dashboard widget for new signups: **Add wallet → Send first invoice → Get paid**.
+  - Backend: `GET /api/dashboard` now returns `onboarding: {dismissed, steps: {add_wallet, send_invoice, get_paid}, complete}`. Step detection — `add_wallet` from `user.crypto_address`, `send_invoice` from any invoice in [sent, paid, overdue], `get_paid` from any invoice == paid.
+  - Backend: `POST /api/dashboard/onboarding/dismiss` flips `user.onboarding_dismissed=true` (idempotent, auth-gated).
+  - Frontend: `OnboardingChecklist.jsx` mounts above the KPI grid. Active step gets a white CTA; completed steps get a check + line-through and hide their CTA. Progress counter (`x/3`, `%`) + thin emerald progress bar + dismiss × in header.
+  - Test IDs: `onboarding-checklist`, `onboarding-progress-text`, `onboarding-progress-bar`, `onboarding-step-{add_wallet|send_invoice|get_paid}`, `onboarding-cta-{...}`, `onboarding-dismiss-btn`.
+  - Validated: 14/14 backend pytest (`test_onboarding.py`) + 5/5 Playwright scenarios (render, partial state, CTA navigation, complete-state copy, dismiss persistence across reload). testing_agent_v3_fork iteration 9 ALL GREEN.
+
+## Pending verification
+- **P0 Stripe→native-crypto subscriptions refactor** — code was applied in a prior session via bulk search_replace but never fully validated end-to-end. User opted to defer in favour of P1. Re-run the native-crypto subscription flow (Pro $12 / Team $29, ETH/BTC wallet hardcoded, 0-conf banner, 1 BTC / 3 ETH gating, 1-hour invoice expiry, CoinGecko price lock) before shipping.
+
+## Backlog (continued)
+- **P2** — Branded invoice PDFs (business name + accent color + logo on header; Quill watermark for free tier).
+- **P3** — Usage meter + soft paywall ("You've used 4/5 free invoices this month").
+- **P4** — Wallet UI non-custodial messaging polish.
+- **P5 (refactor)** — Move pollers (`poller.py` / `sub_poller.py`) to Celery/Redis at scale.
+
+## Known cosmetic noise
+- Dashboard Recharts logs `width(-1) height(-1) of chart should be greater than 0` on initial paint until container measures. Cosmetic only — chart renders correctly. Fix by giving the `ResponsiveContainer` parent a `min-height` if revisiting Dashboard.
