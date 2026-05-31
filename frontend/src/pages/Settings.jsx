@@ -84,12 +84,6 @@ const Settings = () => {
     }
   };
 
-  const verify = async () => {
-    await api.post("/profile/kyc");
-    await refresh();
-    toast.success("Identity verified");
-  };
-
   const togglePref = async (key, value) => {
     const next = { ...prefs, [key]: value };
     setPrefs(next);
@@ -321,21 +315,15 @@ const Settings = () => {
           </div>
 
           <div className="border border-[#262626] p-6">
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">Identity verification</div>
+            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">Identity</div>
             <p className="text-[11px] text-zinc-500 leading-relaxed mb-3">
-              Optional. Quill is non-custodial, so funds always flow straight to your wallet —
-              verifying only unlocks the verified badge shown to clients on your public invoices.
+              Quill is non-custodial — funds flow straight from your client to your wallet,
+              so you don't need to hand us any KYC documents to get paid.
             </p>
             <div className="flex items-center gap-2 text-sm">
-              <ShieldCheck size={16} className={user?.kyc_status === "verified" ? "text-emerald-400" : "text-zinc-500"} />
-              <span className="capitalize">{user?.kyc_status || "not verified"}</span>
+              <ShieldCheck size={16} className="text-emerald-400" />
+              <span>Non-custodial · no KYC required</span>
             </div>
-            {user?.kyc_status !== "verified" && (
-              <button onClick={verify} data-testid="verify-kyc-btn"
-                className="mt-4 bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200">
-                Verify identity
-              </button>
-            )}
           </div>
         </section>
       </div>

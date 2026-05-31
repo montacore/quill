@@ -151,6 +151,14 @@ further code change.
     - Settings "KYC verification" card renamed to "Identity verification" with honest copy explaining it's optional because Quill is non-custodial; toast message dropped the "(demo)" tag; CTA reads "Verify identity".
     - Backend docstrings cleaned: `routes/platforms.py` ("Sandbox" / "sandbox" wording removed), `routes/profile.py` ("Simulated KYC…" → real explanation). Routes still exist for future OAuth work but are unreferenced by the UI.
 
+- **2026-05-31 (iteration-11 pre-launch QA polish):**
+  - Iteration 11 E2E QA run: backend 124/124 green, frontend 92% (2 P1 copy/control nits flagged, 2 P2 polish items). All addressed:
+    - **P1** Removed simulated KYC verify button + `verify()` handler from `Settings.jsx`. Section is now a static "Non-custodial · no KYC required" note. `POST /api/profile/kyc` route retained (covered by an existing test) but no longer reachable from the UI.
+    - **P1** `Landing.jsx` hero chip: "BTC · ETH · SOL" → "BTC · ETH" (matches product spec).
+    - **P2** `Landing.jsx` body copy: removed "accept stablecoin payments / sync every dollar from YouTube, Twitch, and Patreon" — replaced with crypto-native invoicing messaging. Features grid + How-it-works steps no longer claim ACH/wire/USDC payouts or YouTube/Twitch/Patreon sync.
+    - **P2** `billing.py` Team plan: "Multi-platform sync" bullet replaced with "Team dashboard & roles" (Platforms is Coming Soon, so the old bullet was misleading paying customers).
+  - All changes lint clean and `pytest` still 124/124. Hero preview card retained (clearly stylized marketing illustration with dummy figures).
+
 
 ## Pending verification
 - **None — native crypto subscription flow validated end-to-end and ready for launch.**

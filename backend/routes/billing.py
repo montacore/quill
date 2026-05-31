@@ -151,7 +151,7 @@ async def list_plans():
             "features": [
                 "Everything in Pro",
                 "Unlimited collaborators & splits",
-                "Multi-platform sync",
+                "Team dashboard & roles",
                 "Tax export bundle",
             ],
             "max_invoices_per_month": None,

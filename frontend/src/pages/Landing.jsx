@@ -130,10 +130,9 @@ const Landing = () => {
                 variants={v || rise}
                 className="text-zinc-400 mt-8 max-w-lg text-base leading-relaxed"
               >
-                Quill is the financial hub built for modern creators. Send invoices in any
-                currency, accept stablecoin payments directly to your wallet, auto-split revenue
-                with collaborators, and sync every dollar from YouTube, Twitch, and Patreon — in
-                one ledger.
+                Quill is the crypto-native invoicing hub for modern creators. Bill clients in
+                any currency, accept BTC or ETH directly to your own wallet, auto-split revenue
+                with collaborators, and keep a clean on-chain ledger of every payment — in one place.
               </motion.p>
               <motion.div variants={v || rise} className="mt-10 flex items-center gap-3 flex-wrap">
                 <motion.button
@@ -168,7 +167,7 @@ const Landing = () => {
                   Live now
                 </span>
                 <span>No platform fee · non-custodial</span>
-                <span>BTC · ETH · SOL</span>
+                <span>BTC · ETH</span>
               </motion.div>
             </motion.div>
 
@@ -299,10 +298,10 @@ const Landing = () => {
           >
             {[
               { icon: Zap, t: "Smart invoicing", d: "Branded invoices in any currency. Clients pay directly to your wallet — no KYC, no card fees. Plus AI follow-ups." },
-              { icon: Globe, t: "Global payouts", d: "ACH, wire, USDC, or USDT. Transparent FX, no surprise spreads." },
+              { icon: Globe, t: "Crypto-native payouts", d: "BTC and ETH straight to your own wallet. No middleman, no spread, no platform fee." },
               { icon: GitBranch, t: "Revenue splits", d: "Auto-distribute earnings to collaborators by percentage. Every cent tracked." },
-              { icon: Wallet, t: "Unified wallet", d: "Invoice income + platform earnings stream into one balance, one statement." },
-              { icon: ShieldCheck, t: "Tax-ready", d: "Live tax summaries by year and platform. Export to CSV in one click." },
+              { icon: Wallet, t: "Unified ledger", d: "Every invoice and on-chain payment in one clean statement, ready for tax season." },
+              { icon: ShieldCheck, t: "Tax-ready", d: "Live tax summaries by year and chain. Export to CSV in one click." },
               { icon: Sparkles, t: "AI co-pilot", d: "Forecast revenue and draft client follow-ups with Claude built-in." },
             ].map(({ icon: Icon, t, d }) => (
               <motion.div
@@ -345,10 +344,10 @@ const Landing = () => {
             className="grid md:grid-cols-4 gap-px bg-[#262626] border border-[#262626]"
           >
             {[
-              { n: "01", t: "Connect", d: "Sign in with Google and link YouTube, Twitch, Patreon." },
+              { n: "01", t: "Sign in", d: "Sign in with Google. No bank info, no card on file." },
               { n: "02", t: "Invoice", d: "Build, send, and let clients pay direct to your wallet." },
               { n: "03", t: "Split", d: "Set percentages once. Collaborators get paid automatically." },
-              { n: "04", t: "Cash out", d: "Withdraw to bank (ACH/wire) or stablecoins instantly." },
+              { n: "04", t: "Settle on-chain", d: "BTC and ETH land in your wallet — non-custodial, no withdrawal step." },
             ].map((s) => (
               <motion.div
                 key={s.n}
