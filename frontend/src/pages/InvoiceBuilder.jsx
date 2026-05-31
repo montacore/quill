@@ -17,7 +17,7 @@ const InvoiceBuilder = () => {
     notes: "",
     due_date: "",
   });
-  const [items, setItems] = useState([{ description: "", quantity: 1, unit_price: 0 }]);
+  const [items, setItems] = useState([{ _key: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0 }]);
   const [saving, setSaving] = useState(false);
 
   const totals = useMemo(() => {
@@ -27,7 +27,7 @@ const InvoiceBuilder = () => {
   }, [items, form.tax_percent]);
 
   const setItem = (i, k, v) => setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
-  const addItem = () => setItems((p) => [...p, { description: "", quantity: 1, unit_price: 0 }]);
+  const addItem = () => setItems((p) => [...p, { _key: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0 }]);
   const removeItem = (i) => setItems((p) => p.filter((_, idx) => idx !== i));
 
   const submit = async (sendNow) => {
@@ -130,7 +130,7 @@ const InvoiceBuilder = () => {
             </div>
             <div className="space-y-3">
               {items.map((it, i) => (
-                <div key={i} className="grid grid-cols-12 gap-3 items-center" data-testid={`item-row-${i}`}>
+                <div key={it._key} className="grid grid-cols-12 gap-3 items-center" data-testid={`item-row-${i}`}>
                   <input
                     placeholder="Description"
                     value={it.description}

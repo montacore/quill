@@ -226,7 +226,7 @@ const PublicInvoice = () => {
           </thead>
           <tbody>
             {inv.items.map((it, i) => (
-              <tr key={i} className="border-b border-[#262626]">
+              <tr key={`${i}-${it.description}`} className="border-b border-[#262626]">
                 <td className="py-3 text-sm">{it.description}</td>
                 <td className="py-3 text-right font-mono text-sm text-zinc-300">{it.quantity}</td>
                 <td className="py-3 text-right font-mono text-sm text-zinc-300">{fmtMoney(it.unit_price, inv.currency)}</td>

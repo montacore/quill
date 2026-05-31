@@ -138,6 +138,18 @@ further code change.
   - Test IDs: `onboarding-checklist`, `onboarding-progress-text`, `onboarding-progress-bar`, `onboarding-step-{add_wallet|send_invoice|get_paid}`, `onboarding-cta-{...}`, `onboarding-dismiss-btn`.
   - Validated: 14/14 backend pytest (`test_onboarding.py`) + 5/5 Playwright scenarios (render, partial state, CTA navigation, complete-state copy, dismiss persistence across reload). testing_agent_v3_fork iteration 9 ALL GREEN.
 
+- **2026-05-31 (code-review safe fixes):**
+  - **Backend security:** `routes/platforms.py` jitter now uses `secrets.SystemRandom` instead of `random` (silences static-analysis weak-random flag; the route itself is not exposed in the production UI).
+  - **Frontend React keys (real bug risk):** `InvoiceBuilder.jsx` line items now carry a stable `_key: crypto.randomUUID()` used only as the React key (the field is stripped before POST, so the payload schema is unchanged). Add/remove/reorder is now correctness-safe.
+  - **Frontend React keys (polish):** `Pricing.jsx` features list now keyed by `${plan}-${featureText}`; `PublicInvoice.jsx` line items keyed by `${i}-${description}`.
+  - Backend `pytest` still 124/124, frontend lint clean.
+  - **Deferred from the code review (rationale documented below to avoid re-flagging):**
+    - `utils.py` lines 11/15 use `is None` — PEP-8 idiomatic, kept as-is.
+    - `tests/test_verifier.py` & `test_verify_onchain_e2e.py` `is True`/`is False` — intentional strict equality on booleans in test assertions, kept.
+    - localStorage token storage in `lib/api.js` / `AuthContext.jsx` — this is the **documented Emergent Google Auth fallback** for third-party-cookie-blocking browsers; backend already sets httpOnly Secure cookies as the primary channel. Replacing without the cookie path breaks login on Safari/iOS.
+    - High-complexity refactors (`services/pdf.py invoice_html`, `routes/dashboard.py dashboard`, `services/invoice_engine.py apply_paid_invoice`) and oversized component splits (`CryptoCheckout`, `Invoices`, `Landing`, `Settings`) — these are *style/maintainability* recommendations, not bugs. Skipped on the launch-ready build to avoid regression risk; tracked as P5 refactor backlog.
+    - React `useEffect`/`useCallback` exhaustive-deps warnings — most of those effects are intentionally fire-once or already capture stable refs via closures; blindly adding deps risks infinite re-fetch loops. Will address case-by-case post-launch.
+
 - **2026-05-31 (launch-ready cleanup session):**
   - Native crypto subscriptions fully replace Stripe. 124/124 backend tests passing (`pytest`).
   - Iteration-10 test report addressed: Pricing footer copy ("no Stripe" → "no third-party processor"), InvoiceBuilder description ("card or stablecoin" → "on-chain crypto").

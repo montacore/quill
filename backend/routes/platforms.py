@@ -6,7 +6,7 @@ ships a waitlist page until real OAuth integrations land. The routes remain
 here as a starting point for the OAuth work and are harmless if called
 directly (they only mutate the caller's own collections).
 """
-import random
+import secrets
 import uuid
 from datetime import timedelta
 
@@ -19,6 +19,10 @@ from models import ConnectPlatform
 from utils import iso, now_utc, serialize_doc
 
 router = APIRouter(prefix="/platforms", tags=["platforms"])
+
+# CSPRNG-backed jitter so static analysis doesn't flag this as weak randomness.
+# These values are purely cosmetic for the prototype revenue rows.
+_rng = secrets.SystemRandom()
 
 SYNC_TEMPLATES = {
     "youtube": {"label": "YouTube", "base": 2400, "variance": 0.35},
@@ -81,7 +85,7 @@ async def sync_platforms(user=Depends(current_user)):
             if existing:
                 continue
             base = tpl["base"]
-            jitter = base * tpl["variance"] * (random.random() - 0.5)
+            jitter = base * tpl["variance"] * (_rng.random() - 0.5)
             growth = base * (0.05 * (5 - i))
             amount = round(base + jitter + growth, 2)
             entry = {
