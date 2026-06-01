@@ -104,13 +104,21 @@ const Wallet = () => {
 
       {/* Connected payout wallet pill */}
       {user?.crypto_address && (
-        <div className="mx-8 mb-4" data-testid="connected-wallet-pill">
+        <div className="mx-8 mb-4 flex flex-wrap items-center gap-2" data-testid="connected-wallet-pill">
           <div className="inline-flex items-center gap-2 border border-[#262626] bg-[#0A0A0A] px-3 py-1.5 text-[11px]">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span className="text-zinc-500 uppercase tracking-[0.18em]">Receiving wallet</span>
             <span className="font-mono text-zinc-300">
               {user.crypto_address.slice(0, 6)}…{user.crypto_address.slice(-4)}
             </span>
+          </div>
+          <div
+            className="inline-flex items-center gap-1.5 border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-emerald-400"
+            data-testid="self-custody-badge"
+            title="Quill never holds, custodies, or has access to your private keys or funds."
+          >
+            <ShieldCheck size={11} />
+            Self-custody · Your keys, your funds
           </div>
         </div>
       )}

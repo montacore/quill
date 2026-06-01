@@ -289,13 +289,19 @@ const Settings = () => {
           >
             <div className="grid grid-cols-2 gap-3 mb-4">
               <label className="block">
-                <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">
-                  Tax ID / VAT
+                <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2 flex items-center gap-1.5">
+                  <span>Tax ID / VAT</span>
+                  <span
+                    className="text-[9px] text-zinc-600 normal-case tracking-normal"
+                    data-testid="tax-id-hint"
+                  >
+                    · EIN, VAT, ABN, GSTIN — any ID printed on your invoices
+                  </span>
                 </div>
                 <input
                   value={brand.tax_id}
                   onChange={(e) => setBrand({ ...brand, tax_id: e.target.value })}
-                  placeholder="e.g. EU-VAT-123456789"
+                  placeholder="e.g. 12-3456789 (US EIN) or EU-VAT-123456789"
                   data-testid="tax-id-input"
                   className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white"
                 />
