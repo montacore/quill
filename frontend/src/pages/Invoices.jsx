@@ -2,7 +2,14 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check, AlertTriangle, Radar, FileDown } from "lucide-react";
+import { Plus, Send, Bell, Trash2, Sparkles, ExternalLink, Copy, X, Check, AlertTriangle, Radar, FileDown, Lock, Zap } from "lucide-react";
+import { Link } from "react-router-dom";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -56,12 +63,31 @@ const Invoices = () => {
   const [followup, setFollowup] = useState(null);
   const [confirmTarget, setConfirmTarget] = useState(null); // invoice obj being confirmed
   const [confirming, setConfirming] = useState(false);
+  const [billing, setBilling] = useState(null); // {tier, limits:{max_invoices_per_month, watermark}}
 
   const load = async () => {
     const r = await api.get("/invoices");
     setList(r.data);
   };
-  useEffect(() => { load(); }, []);
+  const loadBilling = async () => {
+    try {
+      const r = await api.get("/billing/status");
+      setBilling(r.data);
+    } catch { /* ignore — quota UI just hides */ }
+  };
+  useEffect(() => { load(); loadBilling(); }, []);
+
+  // --- Quota math (free tier only) ---
+  const tier = billing?.tier || "free";
+  const monthlyCap = billing?.limits?.max_invoices_per_month ?? null; // null = unlimited
+  const monthStart = (() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString();
+  })();
+  const monthCount = list.filter((i) => (i.created_at || "") >= monthStart).length;
+  const quotaPct = monthlyCap ? Math.min(100, Math.round((monthCount / monthlyCap) * 100)) : 0;
+  const atLimit = monthlyCap !== null && monthCount >= monthlyCap;
+  const nearLimit = monthlyCap !== null && monthCount >= monthlyCap - 1 && !atLimit;
 
   const send = async (id) => {
     try {
@@ -170,15 +196,85 @@ const Invoices = () => {
         title="Invoices"
         description="Send branded invoices, get paid directly to your crypto wallet, and let AI draft follow-ups."
         actions={
-          <button
-            onClick={() => navigate("/invoices/new")}
-            data-testid="create-invoice-btn"
-            className="inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200"
-          >
-            <Plus size={14} strokeWidth={2.5} /> New invoice
-          </button>
+          <TooltipProvider delayDuration={120}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0}>
+                  <button
+                    onClick={() => !atLimit && navigate("/invoices/new")}
+                    disabled={atLimit}
+                    data-testid="create-invoice-btn"
+                    className={`inline-flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-md transition-colors ${
+                      atLimit
+                        ? "bg-zinc-800 text-zinc-500 cursor-not-allowed"
+                        : "bg-white text-black hover:bg-zinc-200"
+                    }`}
+                  >
+                    {atLimit ? <Lock size={14} strokeWidth={2.5} /> : <Plus size={14} strokeWidth={2.5} />}
+                    {atLimit ? "Limit reached" : "New invoice"}
+                  </button>
+                </span>
+              </TooltipTrigger>
+              {atLimit && (
+                <TooltipContent
+                  side="bottom"
+                  data-testid="quota-tooltip"
+                  className="bg-[#0d0d0d] border border-[#262626] text-zinc-200 sm:rounded-none px-3 py-2 text-xs max-w-[240px]"
+                >
+                  <div className="font-medium text-white mb-0.5">Free tier limit reached</div>
+                  <div className="text-zinc-400">Upgrade to Pro for unlimited invoices.</div>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
         }
       />
+
+      <div className="px-8 pt-2">
+        {tier === "free" && monthlyCap !== null && (
+          <div
+            data-testid="quota-meter"
+            className={`border ${atLimit ? "border-rose-500/30 bg-rose-500/5" : nearLimit ? "border-amber-500/30 bg-amber-500/[0.03]" : "border-[#262626] bg-[#0d0d0d]"} px-5 py-4 flex items-center gap-5`}
+          >
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Free tier · this month</span>
+                <span
+                  data-testid="quota-count"
+                  className={`text-xs font-mono ${atLimit ? "text-rose-400" : "text-zinc-300"}`}
+                >
+                  {monthCount} / {monthlyCap}
+                </span>
+              </div>
+              <div className="mt-2 h-[3px] bg-[#1a1a1a] overflow-hidden">
+                <div
+                  data-testid="quota-bar"
+                  className={`h-full transition-all duration-500 ${atLimit ? "bg-rose-500/70" : nearLimit ? "bg-amber-400/80" : "bg-emerald-400/70"}`}
+                  style={{ width: `${quotaPct}%` }}
+                />
+              </div>
+              <div className="mt-2 text-[11px] text-zinc-500 leading-relaxed">
+                {atLimit
+                  ? "You've used your free invoices for the month. Upgrade to keep billing clients."
+                  : nearLimit
+                  ? "One invoice left this month on the Free plan."
+                  : "Free plan includes 3 invoices per calendar month."}
+              </div>
+            </div>
+            <Link
+              to="/pricing"
+              data-testid="quota-upgrade-btn"
+              className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 border transition-colors whitespace-nowrap ${
+                atLimit
+                  ? "border-white bg-white text-black hover:bg-zinc-200"
+                  : "border-[#262626] text-zinc-300 hover:border-white hover:text-white"
+              }`}
+            >
+              <Zap size={12} strokeWidth={2} /> Upgrade
+            </Link>
+          </div>
+        )}
+      </div>
 
       <div className="p-8">
         <div className="border border-[#262626]">
