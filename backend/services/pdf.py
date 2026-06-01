@@ -363,7 +363,7 @@ def invoice_html(inv: Mapping[str, Any], creator: Mapping[str, Any]) -> str:
         brand_block += f'<div class="tax-id">Tax ID · {escape(tax_id)}</div>'
 
     quill_foot = (
-        '<div class="quill-foot">Drafted with Quill · quill.app</div>'
+        '<div class="quill-foot">Drafted with Quill · quillpay.org</div>'
         if is_free else ""
     )
 

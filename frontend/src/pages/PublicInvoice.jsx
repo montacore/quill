@@ -723,7 +723,7 @@ const PublicInvoice = () => {
             className={`mt-16 text-center text-xs ${theme.footerCls}`}
             data-testid="quill-watermark"
           >
-            Drafted with Quill · quill.app
+            Drafted with Quill · quillpay.org
           </div>
         )}
       </div>

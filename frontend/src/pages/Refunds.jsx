@@ -43,11 +43,11 @@ const Refunds = () => {
           <p>
             If you upgrade to Pro or Team and decide it isn&apos;t for you, email{" "}
             <a
-              href="mailto:billing@quill.app"
+              href="mailto:billing@quillpay.org"
               data-testid="refunds-contact-email"
               className="text-white underline underline-offset-4 decoration-zinc-700 hover:decoration-white"
             >
-              billing@quill.app
+              billing@quillpay.org
             </a>{" "}
             within <span className="text-white">14 days</span> of your initial purchase and we
             will refund the full subscription fee, no questions asked. The refund applies once
@@ -103,10 +103,10 @@ const Refunds = () => {
           <p>
             Email{" "}
             <a
-              href="mailto:billing@quill.app"
+              href="mailto:billing@quillpay.org"
               className="text-white underline underline-offset-4 decoration-zinc-700 hover:decoration-white"
             >
-              billing@quill.app
+              billing@quillpay.org
             </a>{" "}
             from the email associated with your Quill account with the subject line{" "}
             <span className="font-mono text-white">&quot;Refund request — &lt;your email&gt;&quot;</span>.

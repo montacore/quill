@@ -25,6 +25,7 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (Domain swap):** `quill.app` → `quillpay.org` across PDF footer, PublicInvoice footer, and legal/billing/privacy contact emails on Terms, Refunds, Privacy pages.
 - **2026-06-01 (P0 Premium Monetization UI — Crypto-only — VERIFIED 100%):**
   - 4 invoice themes (Mono / Atelier / Manuscript / Modernist) on PublicInvoice and PDF.
   - SVG Wax Seal on paid/confirmed public invoices.

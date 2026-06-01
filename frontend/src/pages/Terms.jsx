@@ -161,11 +161,11 @@ const Terms = () => {
           <p>
             Questions about these Terms? Email{" "}
             <a
-              href="mailto:legal@quill.app"
+              href="mailto:legal@quillpay.org"
               data-testid="terms-contact-email"
               className="text-white underline underline-offset-4 decoration-zinc-700 hover:decoration-white"
             >
-              legal@quill.app
+              legal@quillpay.org
             </a>
             .
           </p>

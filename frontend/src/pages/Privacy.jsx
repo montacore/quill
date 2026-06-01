@@ -109,7 +109,7 @@ const Privacy = () => {
           <p>
             We retain account, invoice, and billing data for as long as your account is active and
             for a reasonable period afterwards for legal, tax, and audit purposes. You can request
-            deletion of your account by emailing privacy@quill.app.
+            deletion of your account by emailing privacy@quillpay.org.
           </p>
         </Section>
 
@@ -120,11 +120,11 @@ const Privacy = () => {
             data, and to lodge a complaint with a supervisory authority. To exercise these rights,
             email{" "}
             <a
-              href="mailto:privacy@quill.app"
+              href="mailto:privacy@quillpay.org"
               data-testid="privacy-contact-email"
               className="text-white underline underline-offset-4 decoration-zinc-700 hover:decoration-white"
             >
-              privacy@quill.app
+              privacy@quillpay.org
             </a>
             .
           </p>
@@ -167,10 +167,10 @@ const Privacy = () => {
           <p>
             For privacy questions, email{" "}
             <a
-              href="mailto:privacy@quill.app"
+              href="mailto:privacy@quillpay.org"
               className="text-white underline underline-offset-4 decoration-zinc-700 hover:decoration-white"
             >
-              privacy@quill.app
+              privacy@quillpay.org
             </a>
             .
           </p>
