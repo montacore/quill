@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
@@ -20,13 +20,231 @@ const TelegramIcon = ({ size = 14 }) => (
   </svg>
 );
 
-const StatusPill = ({ status }) => {
+// ───────────────────────────────────────────────────────────────────
+// Theme tokens — each theme is a distinct visual language.
+// Mirrors the 4 themes available in the PDF renderer (services/pdf.py).
+// ───────────────────────────────────────────────────────────────────
+const THEMES = {
+  mono: {
+    page: "bg-[#0A0A0A] text-white",
+    surface: "border-[#262626] bg-transparent",
+    muted: "text-zinc-500",
+    body: "text-zinc-300",
+    rule: "border-[#262626]",
+    accentRule: "border-[#262626]",
+    headingFont: "font-display tracking-tighter",
+    numberCls: "text-4xl",
+    labelCls: "text-[10px] uppercase tracking-[0.28em] text-zinc-500",
+    sectionLabel: "text-[10px] uppercase tracking-[0.22em] text-zinc-500",
+    totalCls: "text-white text-2xl",
+    payCardCls: "border border-[#262626]",
+    addressCls: "bg-[#0A0A0A] border border-[#262626] text-zinc-200",
+    inputCls: "bg-[#0A0A0A] border border-[#262626] focus:border-white",
+    primaryBtn: "bg-white text-black hover:bg-zinc-200",
+    ghostBtn: "border border-[#262626] hover:border-white text-zinc-300 hover:text-white",
+    qrFrame: "bg-white p-3 rounded-md",
+    notesCls: "text-zinc-400 border-l-2 border-[#262626] pl-4",
+    footerCls: "text-zinc-600",
+    bannerPaid: "border-emerald-500/30 bg-emerald-500/5 text-emerald-400",
+    bannerPending: "border-amber-500/30 bg-amber-500/5 text-amber-400",
+    sealRing: "rgba(255,255,255,0.55)",
+    sealInk: "rgba(255,255,255,0.78)",
+    bgAccent: false,
+  },
+  atelier: {
+    page: "bg-[#0E0B08] text-[#f1e7d5]",
+    surface: "border-[#3a2f23] bg-transparent",
+    muted: "text-[#a89a82]",
+    body: "text-[#e7d9c2]",
+    rule: "border-[#3a2f23]",
+    accentRule: "border-double border-b-[3px]",
+    headingFont: "italic",
+    numberCls: "text-4xl",
+    labelCls: "text-[10px] uppercase tracking-[0.4em]",
+    sectionLabel: "text-[9px] uppercase tracking-[0.3em] font-semibold",
+    totalCls: "text-3xl italic",
+    payCardCls: "border",
+    addressCls: "bg-[#15110c] border text-[#f1e7d5]",
+    inputCls: "bg-[#15110c] border focus:border-[#f1e7d5]",
+    primaryBtn: "bg-[#f1e7d5] text-[#0E0B08] hover:opacity-90",
+    ghostBtn: "border hover:opacity-90 text-[#e7d9c2]",
+    qrFrame: "bg-[#f1e7d5] p-3",
+    notesCls: "italic pl-4 border-l-2",
+    footerCls: "italic",
+    bannerPaid: "border bg-[#f1e7d5]/5",
+    bannerPending: "border bg-amber-500/5 text-amber-300",
+    sealRing: "rgba(241,231,213,0.6)",
+    sealInk: "rgba(241,231,213,0.85)",
+    fontFamily: "Georgia, 'Times New Roman', serif",
+    bgAccent: true, // borders/dividers driven by brand color
+  },
+  manuscript: {
+    page: "bg-[#FBF7EC] text-[#231d12]",
+    surface: "border-[#d6cfb8] bg-[#FBF7EC]",
+    muted: "text-[#8a7f63]",
+    body: "text-[#3a3122]",
+    rule: "border-[#d6cfb8]",
+    accentRule: "border-b border-[#d6cfb8]",
+    headingFont: "italic",
+    numberCls: "text-4xl",
+    labelCls: "text-[10px] uppercase tracking-[0.45em] text-[#8a7f63]",
+    sectionLabel: "text-[9px] uppercase tracking-[0.35em] text-[#8a7f63] italic",
+    totalCls: "text-3xl italic",
+    payCardCls: "border border-[#d6cfb8] bg-[#f7f3e6]",
+    addressCls: "bg-[#f7f3e6] border border-[#d6cfb8] text-[#231d12]",
+    inputCls: "bg-[#f7f3e6] border border-[#d6cfb8] focus:border-[#231d12]",
+    primaryBtn: "bg-[#231d12] text-[#FBF7EC] hover:opacity-90",
+    ghostBtn: "border border-[#d6cfb8] hover:border-[#231d12] text-[#3a3122]",
+    qrFrame: "bg-white p-3 border border-[#d6cfb8]",
+    notesCls: "italic text-[#5a4f3b] bg-[#f7f3e6] border-l-[3px] pl-4 py-3",
+    footerCls: "italic text-[#8a7f63]",
+    bannerPaid: "border bg-[#f7f3e6]",
+    bannerPending: "border border-amber-600/40 bg-amber-50 text-amber-700",
+    sealRing: "rgba(35,29,18,0.5)",
+    sealInk: "rgba(255,250,235,0.92)",
+    fontFamily: "Garamond, Georgia, 'Times New Roman', serif",
+    centeredHead: true,
+    ornament: true,
+    bgAccent: true,
+  },
+  modernist: {
+    page: "bg-white text-[#0a0a0a]",
+    surface: "border-[#e5e5e5] bg-white",
+    muted: "text-[#777]",
+    body: "text-[#1a1a1a]",
+    rule: "border-[#e5e5e5]",
+    accentRule: "",
+    headingFont: "font-black tracking-[-0.04em] uppercase",
+    numberCls: "text-5xl",
+    labelCls: "text-[10px] uppercase tracking-[0.32em] font-bold",
+    sectionLabel: "text-[9px] uppercase tracking-[0.28em] font-bold",
+    totalCls: "text-3xl font-black uppercase tracking-tight",
+    payCardCls: "border-l-[6px] bg-[#fafafa]",
+    addressCls: "bg-white border border-[#e5e5e5] text-[#0a0a0a]",
+    inputCls: "bg-white border border-[#e5e5e5] focus:border-[#0a0a0a]",
+    primaryBtn: "bg-[#0a0a0a] text-white hover:bg-[#222]",
+    ghostBtn: "border border-[#e5e5e5] hover:border-[#0a0a0a] text-[#1a1a1a]",
+    qrFrame: "bg-white p-3 border border-[#e5e5e5]",
+    notesCls: "bg-[#fafafa] border-l-4 pl-4 py-3 text-[#222]",
+    footerCls: "font-bold uppercase tracking-[0.32em] text-[#777]",
+    bannerPaid: "border-l-[6px] bg-[#0a0a0a] text-white",
+    bannerPending: "border-l-[6px] bg-amber-500/10 text-amber-700",
+    sealRing: "rgba(255,255,255,0.7)",
+    sealInk: "rgba(255,255,255,0.92)",
+    bigAccentBar: true,
+    bgAccent: true,
+  },
+};
+
+const resolveTheme = (name) =>
+  THEMES[(name || "mono").toLowerCase()] ? THEMES[(name || "mono").toLowerCase()] : THEMES.mono;
+
+// ───────────────────────────────────────────────────────────────────
+// Wax Seal — pressed-into-paper stamp, only shown when invoice paid.
+// Per-theme inner motif, mirrors PDF for visual continuity.
+// ───────────────────────────────────────────────────────────────────
+const WaxSeal = ({ theme = "mono", brand = "#111111" }) => {
+  const t = THEMES[theme] || THEMES.mono;
+  const ring = t.sealRing;
+  const ink = t.sealInk;
+  const fontSerif = "Georgia, serif";
+  const fontSans = "Helvetica, Arial, sans-serif";
+
+  const motifs = {
+    mono: (
+      <>
+        <circle cx="60" cy="60" r="14" fill="none" stroke={ring} strokeWidth="1.2" />
+        <path d="M53 60 L60 53 L67 60 L60 67 Z" fill={ink} />
+        <text x="60" y="38" textAnchor="middle" fontSize="7" letterSpacing="2.2" fill={ink} fontFamily={fontSans}>
+          PAID · QUILL
+        </text>
+        <text x="60" y="92" textAnchor="middle" fontSize="7" letterSpacing="2.2" fill={ink} fontFamily={fontSans}>
+          SETTLED
+        </text>
+      </>
+    ),
+    atelier: (
+      <>
+        <path d="M60 44 L72 60 L60 76 L48 60 Z" fill="none" stroke={ring} strokeWidth="1.4" />
+        <circle cx="60" cy="60" r="3.5" fill={ink} />
+        <text x="60" y="36" textAnchor="middle" fontSize="6.5" letterSpacing="3" fill={ink} fontFamily={fontSerif}>
+          ATELIER
+        </text>
+        <text x="60" y="92" textAnchor="middle" fontSize="6.5" letterSpacing="3" fill={ink} fontFamily={fontSerif}>
+          CONFIRMED
+        </text>
+      </>
+    ),
+    manuscript: (
+      <>
+        <path
+          d="M50 50 Q60 40 70 50 Q80 60 70 70 Q60 80 50 70 Q40 60 50 50 Z"
+          fill="none"
+          stroke={ring}
+          strokeWidth="1"
+        />
+        <text x="60" y="65" textAnchor="middle" fontSize="16" fontStyle="italic" fill={ink} fontFamily={fontSerif}>
+          P
+        </text>
+        <text x="60" y="36" textAnchor="middle" fontSize="6.5" letterSpacing="2.5" fill={ink} fontFamily={fontSerif}>
+          SIGILLUM
+        </text>
+        <text x="60" y="92" textAnchor="middle" fontSize="6.5" letterSpacing="2.5" fill={ink} fontFamily={fontSerif}>
+          QUILL · MMXXVI
+        </text>
+      </>
+    ),
+    modernist: (
+      <>
+        <rect x="46" y="46" width="28" height="28" fill="none" stroke={ring} strokeWidth="1.5" />
+        <line x1="60" y1="46" x2="60" y2="74" stroke={ring} strokeWidth="1.5" />
+        <line x1="46" y1="60" x2="74" y2="60" stroke={ring} strokeWidth="1.5" />
+        <text x="60" y="36" textAnchor="middle" fontSize="7" letterSpacing="3" fill={ink} fontFamily={fontSans}>
+          SETTLED ◼ PAID
+        </text>
+        <text x="60" y="92" textAnchor="middle" fontSize="7" letterSpacing="3" fill={ink} fontFamily={fontSans}>
+          QUILL · LEDGER
+        </text>
+      </>
+    ),
+  };
+  const inner = motifs[theme] || motifs.mono;
+  const gradId = `wax-${theme}`;
+
+  return (
+    <motion.svg
+      initial={{ scale: 0.6, rotate: -18, opacity: 0 }}
+      animate={{ scale: 1, rotate: -8, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 120, damping: 14, delay: 0.15 }}
+      viewBox="0 0 120 120"
+      width="128"
+      height="128"
+      data-testid="wax-seal"
+      style={{ filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.45))" }}
+    >
+      <defs>
+        <radialGradient id={gradId} cx="40%" cy="38%" r="65%">
+          <stop offset="0%" stopColor={brand} stopOpacity="0.96" />
+          <stop offset="60%" stopColor={brand} stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#000" stopOpacity="0.78" />
+        </radialGradient>
+      </defs>
+      <circle cx="60" cy="60" r="52" fill={`url(#${gradId})`} />
+      <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth="1.5" />
+      <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="0.8" />
+      {inner}
+    </motion.svg>
+  );
+};
+
+const StatusPill = ({ status, theme }) => {
+  const t = theme;
   const map = {
-    paid: "border-emerald-500/40 text-emerald-400 bg-emerald-500/5",
-    pending_confirmation: "border-amber-500/40 text-amber-400 bg-amber-500/5",
-    sent: "border-zinc-700 text-zinc-300",
-    overdue: "border-rose-500/40 text-rose-400",
-    draft: "border-zinc-700 text-zinc-400",
+    paid: "border-emerald-500/40 text-emerald-500",
+    pending_confirmation: "border-amber-500/40 text-amber-500",
+    sent: `${t.rule} ${t.body}`,
+    overdue: "border-rose-500/40 text-rose-500",
+    draft: `${t.rule} ${t.muted}`,
   };
   const label = status === "pending_confirmation" ? "awaiting confirmation" : status;
   return (
@@ -39,7 +257,7 @@ const StatusPill = ({ status }) => {
   );
 };
 
-const ShareInvoice = ({ invoice, creator }) => {
+const ShareInvoice = ({ invoice, creator, theme }) => {
   const [copiedLink, setCopiedLink] = useState(false);
   const url = typeof window !== "undefined" ? window.location.href : "";
   const fromName = creator?.business_name || creator?.name || "a creator";
@@ -67,19 +285,17 @@ const ShareInvoice = ({ invoice, creator }) => {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.1 }}
-      className="mt-12 border-t border-[#262626] pt-8"
+      className={`mt-12 border-t pt-8 ${theme.rule}`}
       data-testid="share-invoice-section"
     >
-      <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4">
-        Share this invoice
-      </div>
+      <div className={`${theme.sectionLabel} mb-4`}>Share this invoice</div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <a
           href={waHref}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="share-whatsapp-btn"
-          className="inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-emerald-500/60 hover:text-emerald-400 text-zinc-300 py-3 rounded-md text-sm transition-colors"
+          className={`inline-flex items-center justify-center gap-2 py-3 rounded-md text-sm transition-colors ${theme.ghostBtn}`}
         >
           <WhatsAppIcon size={16} /> WhatsApp
         </a>
@@ -88,7 +304,7 @@ const ShareInvoice = ({ invoice, creator }) => {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="share-telegram-btn"
-          className="inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-sky-500/60 hover:text-sky-400 text-zinc-300 py-3 rounded-md text-sm transition-colors"
+          className={`inline-flex items-center justify-center gap-2 py-3 rounded-md text-sm transition-colors ${theme.ghostBtn}`}
         >
           <TelegramIcon size={16} /> Telegram
         </a>
@@ -97,20 +313,45 @@ const ShareInvoice = ({ invoice, creator }) => {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="download-pdf-btn"
-          className="inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-white hover:text-white text-zinc-300 py-3 rounded-md text-sm transition-colors"
+          className={`inline-flex items-center justify-center gap-2 py-3 rounded-md text-sm transition-colors ${theme.ghostBtn}`}
         >
           <FileDown size={14} /> PDF
         </a>
         <button
           onClick={copyLink}
           data-testid="share-copy-link-btn"
-          className="inline-flex items-center justify-center gap-2 border border-[#262626] hover:border-white hover:text-white text-zinc-300 py-3 rounded-md text-sm transition-colors"
+          className={`inline-flex items-center justify-center gap-2 py-3 rounded-md text-sm transition-colors ${theme.ghostBtn}`}
         >
           {copiedLink ? <Check size={14} className="text-emerald-400" /> : <Link2 size={14} />}
           {copiedLink ? "Copied" : "Copy link"}
         </button>
       </div>
     </motion.div>
+  );
+};
+
+const BrandHeader = ({ creator, theme, themeName }) => {
+  const logo = (creator.logo_url || "").trim();
+  const business = creator.business_name || creator.name;
+  const taxId = (creator.tax_id || "").trim();
+
+  if (logo) {
+    return (
+      <div className="flex flex-col gap-2">
+        <img src={logo} alt="Brand logo" className="h-10 w-auto max-w-[180px] object-contain" data-testid="brand-logo" />
+        <div className={`${theme.body} text-sm font-medium`}>{business}</div>
+        {taxId && <div className={`${theme.muted} text-xs tracking-wide`}>Tax ID · {taxId}</div>}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <div className={`${theme.body} text-base ${themeName === "modernist" ? "font-black uppercase tracking-tight" : "font-semibold"}`}>
+        {business}
+      </div>
+      <div className={`${theme.muted} text-xs`}>Issued via Quill</div>
+      {taxId && <div className={`${theme.muted} text-xs tracking-wide mt-1`}>Tax ID · {taxId}</div>}
+    </div>
   );
 };
 
@@ -164,31 +405,89 @@ const PublicInvoice = () => {
     }
   };
 
+  const themeName = (data?.creator?.invoice_theme || "mono").toLowerCase();
+  const theme = useMemo(() => resolveTheme(themeName), [themeName]);
+  const brand = data?.creator?.brand_color || "#ffffff";
+
   if (err)
     return (
-      <div className="min-h-screen flex items-center justify-center text-zinc-400" data-testid="public-invoice-error">
+      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-zinc-400" data-testid="public-invoice-error">
         {err}
       </div>
     );
-  if (!data) return <div className="min-h-screen flex items-center justify-center text-zinc-400">Loading…</div>;
+  if (!data)
+    return (
+      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center text-zinc-400">
+        Loading…
+      </div>
+    );
 
   const inv = data.invoice;
   const address = data.creator.crypto_address || "";
   const isPaid = inv.status === "paid";
   const isPending = inv.status === "pending_confirmation";
   const hasAddress = !!address;
+  const isFree = (data.creator?.subscription_tier || "free").toLowerCase() === "free";
+
+  // Brand-color-driven borders for atelier/manuscript/modernist
+  const accentStyle = theme.bgAccent ? { borderColor: brand } : undefined;
+  const fontFamilyStyle = theme.fontFamily ? { fontFamily: theme.fontFamily } : undefined;
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white" data-testid="public-invoice-page">
+    <div
+      className={`min-h-screen ${theme.page}`}
+      style={fontFamilyStyle}
+      data-testid="public-invoice-page"
+      data-theme={themeName}
+    >
       <div className="max-w-2xl mx-auto px-6 py-16">
+        {/* Modernist top accent bar */}
+        {theme.bigAccentBar && (
+          <div className="h-2 w-full mb-10" style={{ background: brand }} data-testid="theme-accent-bar" />
+        )}
+
+        {/* Header */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
-          <div className="text-[10px] uppercase tracking-[0.28em] text-zinc-500 mb-2">Quill Invoice</div>
-          <div className="flex items-center justify-between mt-2">
-            <h1 className="font-display text-4xl tracking-tighter">{inv.number}</h1>
-            <StatusPill status={inv.status} />
+          <div className={theme.labelCls}>Quill Invoice</div>
+          <div
+            className={`mt-4 flex ${theme.centeredHead ? "flex-col items-center text-center gap-4" : "items-start justify-between"} gap-6`}
+          >
+            <BrandHeader creator={data.creator} theme={theme} themeName={themeName} />
+            <div className={theme.centeredHead ? "" : "text-right"}>
+              <div className={`${theme.sectionLabel} mb-1`} style={theme.bgAccent ? { color: brand } : undefined}>
+                Invoice
+              </div>
+              <div
+                className={`${theme.headingFont} ${theme.numberCls}`}
+                style={themeName === "manuscript" ? { color: brand } : undefined}
+                data-testid="invoice-number"
+              >
+                {inv.number}
+              </div>
+              <div className="mt-3 inline-block">
+                <StatusPill status={inv.status} theme={theme} />
+              </div>
+            </div>
           </div>
+          {/* Accent rule for atelier (double rule under header) */}
+          {themeName === "atelier" && (
+            <div className="mt-6 border-double border-b-[3px]" style={{ borderColor: brand }} />
+          )}
+          {/* Manuscript ornament */}
+          {theme.ornament && (
+            <div className="mt-6 relative" data-testid="manuscript-ornament">
+              <div className={`border-t ${theme.rule}`} />
+              <div
+                className="absolute left-1/2 -translate-x-1/2 -top-3 px-3 text-lg"
+                style={{ background: "#FBF7EC", color: brand }}
+              >
+                ❦
+              </div>
+            </div>
+          )}
         </motion.div>
 
+        {/* Meta */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -196,28 +495,32 @@ const PublicInvoice = () => {
           className="mt-10 grid grid-cols-2 gap-6 text-sm"
         >
           <div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-1">From</div>
-            <div className="text-white">{data.creator.business_name || data.creator.name}</div>
-            <div className="text-zinc-500 text-xs">{data.creator.name}</div>
+            <div className={`${theme.sectionLabel} mb-1`}>From</div>
+            <div className={theme.body}>{data.creator.business_name || data.creator.name}</div>
+            <div className={`${theme.muted} text-xs`}>{data.creator.name}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-1">To</div>
-            <div className="text-white">{inv.client_name}</div>
-            <div className="text-zinc-500 text-xs">{inv.client_email}</div>
+            <div className={`${theme.sectionLabel} mb-1`}>To</div>
+            <div className={theme.body}>{inv.client_name}</div>
+            <div className={`${theme.muted} text-xs`}>{inv.client_email}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-1">Due</div>
-            <div className="text-white font-mono text-sm">{fmtDate(inv.due_date)}</div>
+            <div className={`${theme.sectionLabel} mb-1`}>Due</div>
+            <div className={`${theme.body} font-mono text-sm`}>{fmtDate(inv.due_date)}</div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-1">Currency</div>
-            <div className="text-white font-mono text-sm">{inv.currency}</div>
+            <div className={`${theme.sectionLabel} mb-1`}>Currency</div>
+            <div className={`${theme.body} font-mono text-sm`}>{inv.currency}</div>
           </div>
         </motion.div>
 
+        {/* Line items */}
         <table className="w-full mt-12">
           <thead>
-            <tr className="text-left text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-b border-[#262626]">
+            <tr
+              className={`text-left text-[10px] uppercase tracking-[0.18em] ${theme.muted} border-b ${theme.rule}`}
+              style={themeName === "atelier" ? { borderColor: brand, color: brand } : undefined}
+            >
               <th className="py-3 font-normal">Item</th>
               <th className="py-3 font-normal text-right">Qty</th>
               <th className="py-3 font-normal text-right">Price</th>
@@ -226,34 +529,60 @@ const PublicInvoice = () => {
           </thead>
           <tbody>
             {inv.items.map((it, i) => (
-              <tr key={`${i}-${it.description}`} className="border-b border-[#262626]">
-                <td className="py-3 text-sm">{it.description}</td>
-                <td className="py-3 text-right font-mono text-sm text-zinc-300">{it.quantity}</td>
-                <td className="py-3 text-right font-mono text-sm text-zinc-300">{fmtMoney(it.unit_price, inv.currency)}</td>
-                <td className="py-3 text-right font-mono text-sm">{fmtMoney(it.quantity * it.unit_price, inv.currency)}</td>
+              <tr key={`${i}-${it.description}`} className={`border-b ${theme.rule}`}>
+                <td className={`py-3 text-sm ${theme.body}`}>{it.description}</td>
+                <td className={`py-3 text-right font-mono text-sm ${theme.body}`}>{it.quantity}</td>
+                <td className={`py-3 text-right font-mono text-sm ${theme.body}`}>{fmtMoney(it.unit_price, inv.currency)}</td>
+                <td className={`py-3 text-right font-mono text-sm ${theme.body}`}>
+                  {fmtMoney(it.quantity * it.unit_price, inv.currency)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
 
+        {/* Totals */}
         <div className="mt-6 space-y-1 text-right font-mono text-sm">
-          <div className="text-zinc-400">Subtotal: {fmtMoney(inv.subtotal, inv.currency)}</div>
-          <div className="text-zinc-400">Tax: {fmtMoney(inv.tax_amount, inv.currency)}</div>
-          <div className="text-white text-2xl mt-3" data-testid="public-invoice-total">
-            {fmtMoney(inv.total, inv.currency)}
-          </div>
+          <div className={theme.muted}>Subtotal: {fmtMoney(inv.subtotal, inv.currency)}</div>
+          <div className={theme.muted}>Tax: {fmtMoney(inv.tax_amount, inv.currency)}</div>
+          {themeName === "modernist" ? (
+            <div
+              className="mt-3 inline-block px-5 py-3 text-white"
+              style={{ background: brand }}
+              data-testid="public-invoice-total"
+            >
+              <span className="text-[10px] uppercase tracking-[0.28em] font-bold mr-3 opacity-80">Total due</span>
+              <span className="text-2xl font-black">{fmtMoney(inv.total, inv.currency)}</span>
+            </div>
+          ) : (
+            <div
+              className={`${theme.totalCls} mt-3`}
+              style={themeName === "atelier" || themeName === "manuscript" ? { color: brand } : undefined}
+              data-testid="public-invoice-total"
+            >
+              {fmtMoney(inv.total, inv.currency)}
+            </div>
+          )}
         </div>
 
-        {/* Payment block */}
+        {/* Paid banner with wax seal */}
         {isPaid && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             data-testid="invoice-paid-banner"
-            className="mt-10 border border-emerald-500/30 bg-emerald-500/5 p-6 text-center"
+            className={`mt-10 relative border p-6 ${theme.bannerPaid}`}
+            style={theme.bgAccent ? { borderColor: brand } : undefined}
           >
-            <div className="text-emerald-400 text-sm uppercase tracking-[0.22em]">Paid</div>
-            <div className="text-zinc-400 text-sm mt-2">This invoice has been confirmed by the creator.</div>
+            <div className="text-sm uppercase tracking-[0.22em]" style={{ color: brand }}>
+              Paid
+            </div>
+            <div className={`${theme.muted} text-sm mt-2 max-w-[70%]`}>
+              This invoice has been confirmed by the creator.
+            </div>
+            <div className="absolute -top-6 -right-4 pointer-events-none">
+              <WaxSeal theme={themeName} brand={brand} />
+            </div>
           </motion.div>
         )}
 
@@ -262,47 +591,46 @@ const PublicInvoice = () => {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             data-testid="invoice-pending-banner"
-            className="mt-10 border border-amber-500/30 bg-amber-500/5 p-6 text-center"
+            className={`mt-10 border p-6 ${theme.bannerPending}`}
           >
-            <div className="text-amber-400 text-sm uppercase tracking-[0.22em]">Awaiting confirmation</div>
-            <div className="text-zinc-400 text-sm mt-2">
+            <div className="text-sm uppercase tracking-[0.22em]">Awaiting confirmation</div>
+            <div className={`${theme.muted} text-sm mt-2`}>
               Thanks — we're watching the blockchain. This invoice will auto-mark paid once your transaction confirms.
             </div>
           </motion.div>
         )}
 
+        {/* Payment block */}
         {!isPaid && !isPending && (
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.15 }}
-            className="mt-12 border border-[#262626] p-6"
+            className={`mt-12 p-6 ${theme.payCardCls}`}
+            style={theme.bgAccent ? { ...accentStyle } : undefined}
             data-testid="pay-wallet-section"
           >
-            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-zinc-500">
+            <div className={`flex items-center gap-2 ${theme.sectionLabel}`}>
               <Wallet size={12} /> Direct wallet payment
             </div>
 
             {!hasAddress ? (
-              <div className="mt-6 text-sm text-zinc-400" data-testid="no-wallet-warning">
+              <div className={`mt-6 text-sm ${theme.muted}`} data-testid="no-wallet-warning">
                 The creator hasn't set a payment wallet yet. Please reach out to them directly.
               </div>
             ) : (
               <>
                 <div className="mt-6 flex flex-col sm:flex-row gap-6 items-center sm:items-start">
-                  <div
-                    className="bg-white p-3 rounded-md shrink-0"
-                    data-testid="wallet-qr"
-                  >
+                  <div className={`shrink-0 ${theme.qrFrame}`} data-testid="wallet-qr">
                     <QRCodeSVG value={address} size={148} level="M" />
                   </div>
                   <div className="flex-1 w-full">
-                    <div className="text-xs text-zinc-500 mb-2">
-                      Send <span className="text-white font-mono">{fmtMoney(inv.total, inv.currency)}</span> worth of crypto to:
+                    <div className={`text-xs ${theme.muted} mb-2`}>
+                      Send <span className={`${theme.body} font-mono`}>{fmtMoney(inv.total, inv.currency)}</span> worth of crypto to:
                     </div>
                     <div className="flex items-stretch gap-2">
                       <div
-                        className="flex-1 bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 font-mono text-xs text-zinc-200 break-all"
+                        className={`flex-1 px-3 py-2.5 font-mono text-xs break-all ${theme.addressCls}`}
                         data-testid="wallet-address"
                         title={address}
                       >
@@ -312,13 +640,13 @@ const PublicInvoice = () => {
                       <button
                         onClick={copyAddress}
                         data-testid="copy-wallet-btn"
-                        className="px-3 border border-[#262626] hover:border-white text-zinc-300 hover:text-white transition-colors"
+                        className={`px-3 transition-colors ${theme.ghostBtn}`}
                         title="Copy"
                       >
                         {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
                       </button>
                     </div>
-                    <div className="mt-3 text-[11px] text-zinc-500 leading-relaxed">
+                    <div className={`mt-3 text-[11px] ${theme.muted} leading-relaxed`}>
                       Send only on the network this address belongs to. Funds sent on the wrong network may be lost.
                     </div>
                   </div>
@@ -333,7 +661,7 @@ const PublicInvoice = () => {
                       exit={{ opacity: 0 }}
                       onClick={() => setShowSentForm(true)}
                       data-testid="ive-sent-it-btn"
-                      className="mt-6 w-full bg-white text-black py-3.5 rounded-md font-medium hover:bg-zinc-200 transition-colors inline-flex items-center justify-center gap-2"
+                      className={`mt-6 w-full py-3.5 rounded-md font-medium transition-colors inline-flex items-center justify-center gap-2 ${theme.primaryBtn}`}
                     >
                       <Send size={14} /> I've sent it
                     </motion.button>
@@ -346,17 +674,15 @@ const PublicInvoice = () => {
                       className="mt-6 overflow-hidden"
                     >
                       <label className="block">
-                        <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">
-                          Transaction hash (optional)
-                        </div>
+                        <div className={`${theme.sectionLabel} mb-2`}>Transaction hash (optional)</div>
                         <input
                           value={txHash}
                           onChange={(e) => setTxHash(e.target.value)}
                           placeholder="0x… or signature"
                           data-testid="tx-hash-input"
-                          className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white"
+                          className={`w-full px-3 py-2.5 text-sm font-mono focus:outline-none ${theme.inputCls}`}
                         />
-                        <div className="text-[11px] text-zinc-500 mt-2">
+                        <div className={`text-[11px] ${theme.muted} mt-2`}>
                           Adding a tx hash lets the creator verify the transfer on-chain.
                         </div>
                       </label>
@@ -365,7 +691,7 @@ const PublicInvoice = () => {
                           onClick={() => setShowSentForm(false)}
                           data-testid="cancel-sent-btn"
                           disabled={submitting}
-                          className="flex-1 border border-[#262626] hover:border-white text-zinc-300 hover:text-white py-3 rounded-md text-sm transition-colors"
+                          className={`flex-1 py-3 rounded-md text-sm transition-colors ${theme.ghostBtn}`}
                         >
                           Cancel
                         </button>
@@ -373,7 +699,7 @@ const PublicInvoice = () => {
                           onClick={markSent}
                           disabled={submitting}
                           data-testid="confirm-sent-btn"
-                          className="flex-1 bg-white text-black py-3 rounded-md font-medium hover:bg-zinc-200 transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                          className={`flex-1 py-3 rounded-md font-medium transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50 ${theme.primaryBtn}`}
                         >
                           {submitting ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                           Notify creator
@@ -387,22 +713,17 @@ const PublicInvoice = () => {
           </motion.div>
         )}
 
-        {inv.notes && (
-          <div className="mt-10 text-sm text-zinc-400 border-l-2 border-[#262626] pl-4">{inv.notes}</div>
-        )}
+        {inv.notes && <div className={`mt-10 text-sm ${theme.notesCls}`}>{inv.notes}</div>}
 
-        {/* Share invoice */}
-        <ShareInvoice
-          invoice={inv}
-          creator={data.creator}
-        />
+        <ShareInvoice invoice={inv} creator={data.creator} theme={theme} />
 
-        {(data.creator?.subscription_tier || "free") === "free" && (
+        {/* Drafted with Quill — Free tier only, both on web + already in PDF */}
+        {isFree && (
           <div
-            className="mt-16 text-center text-xs text-zinc-600"
+            className={`mt-16 text-center text-xs ${theme.footerCls}`}
             data-testid="quill-watermark"
           >
-            Powered by Quill
+            Drafted with Quill · quill.app
           </div>
         )}
       </div>
