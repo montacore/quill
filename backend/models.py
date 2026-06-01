@@ -1,7 +1,12 @@
 """All Pydantic models for the Quill API."""
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
 from typing import List, Optional
 from datetime import datetime, timezone
+
+
+# Branding constants (Pro/Team monetization)
+LOGO_MAX_BYTES = 500 * 1024  # 500KB raw cap on Base64 data URLs
+ALLOWED_THEMES = {"mono", "atelier", "manuscript", "modernist"}
 
 
 # ============================================================
