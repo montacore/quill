@@ -113,6 +113,11 @@ class ProfileUpdate(BaseModel):
     crypto_address: Optional[str] = None
     kyc_status: Optional[str] = None
     notification_prefs: Optional[NotificationPrefs] = None
+    # Branding (Pro/Team monetization)
+    tax_id: Optional[str] = None
+    brand_color: Optional[str] = None
+    logo_url: Optional[str] = None
+    invoice_theme: Optional[str] = None
 
 
 class InvoiceCreate(BaseModel):
