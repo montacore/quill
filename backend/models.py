@@ -1,4 +1,6 @@
 """All Pydantic models for the Quill API."""
+import re
+
 from pydantic import BaseModel, Field, EmailStr, field_validator
 from typing import List, Optional
 from datetime import datetime, timezone
@@ -7,6 +9,48 @@ from datetime import datetime, timezone
 # Branding constants (Pro/Team monetization)
 LOGO_MAX_BYTES = 500 * 1024  # 500KB raw cap on Base64 data URLs
 ALLOWED_THEMES = {"mono", "atelier", "manuscript", "modernist"}
+HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+LOGO_DATA_URL_RE = re.compile(r"^data:image/(png|jpe?g|svg\+xml|webp|gif);base64,[A-Za-z0-9+/=\s]+$")
+
+
+def _validate_brand_color(v: Optional[str]) -> Optional[str]:
+    if v is None or v == "":
+        return None
+    v = v.strip()
+    if not HEX_COLOR_RE.match(v):
+        raise ValueError("brand_color must be a #RRGGBB hex string")
+    return v.upper()
+
+
+def _validate_logo_url(v: Optional[str]) -> Optional[str]:
+    if v is None or v == "":
+        return None
+    v = v.strip()
+    if not LOGO_DATA_URL_RE.match(v):
+        raise ValueError("logo_url must be a base64 image data URL (png/jpg/svg/webp/gif)")
+    if len(v.encode("utf-8")) > LOGO_MAX_BYTES:
+        raise ValueError(f"logo_url exceeds {LOGO_MAX_BYTES // 1024}KB cap")
+    return v
+
+
+def _validate_invoice_theme(v: Optional[str]) -> Optional[str]:
+    if v is None or v == "":
+        return None
+    v = v.strip().lower()
+    if v not in ALLOWED_THEMES:
+        raise ValueError(f"invoice_theme must be one of {sorted(ALLOWED_THEMES)}")
+    return v
+
+
+def _validate_tax_id(v: Optional[str]) -> Optional[str]:
+    if v is None:
+        return None
+    v = v.strip()
+    if not v:
+        return None
+    if len(v) > 64:
+        raise ValueError("tax_id is too long (max 64 chars)")
+    return v
 
 
 # ============================================================
