@@ -20,6 +20,7 @@ import Terms from "@/pages/Terms";
 import Privacy from "@/pages/Privacy";
 import Refunds from "@/pages/Refunds";
 import AppLayout from "@/components/AppLayout";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 const Protected = ({ children }) => {
   const { user, loading } = useAuth();
@@ -37,6 +38,7 @@ const Protected = ({ children }) => {
 function App() {
   return (
     <div className="App">
+      <ErrorBoundary>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -63,6 +65,7 @@ function App() {
         </BrowserRouter>
         <Toaster theme="dark" position="top-right" />
       </AuthProvider>
+      </ErrorBoundary>
     </div>
   );
 }

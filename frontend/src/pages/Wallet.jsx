@@ -228,12 +228,12 @@ const Wallet = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {payouts.map((p) => (
-                    <tr key={p.payout_id} className="border-b border-[#262626] last:border-b-0" data-testid={`payout-row-${p.payout_id}`}>
+                  {payouts.map((p, i) => (
+                    <tr key={p.payout_id || `p-${i}`} className="border-b border-[#262626] last:border-b-0" data-testid={`payout-row-${p.payout_id || i}`}>
                       <td className="p-4 text-sm text-zinc-400">{fmtDate(p.created_at)}</td>
-                      <td className="p-4 text-sm uppercase font-mono">{p.rail}</td>
-                      <td className="p-4 text-right font-mono text-sm">{fmtMoney(p.amount, p.currency)}</td>
-                      <td className="p-4 text-xs uppercase tracking-[0.18em] text-amber-400">{p.status}</td>
+                      <td className="p-4 text-sm uppercase font-mono">{p.rail || "—"}</td>
+                      <td className="p-4 text-right font-mono text-sm">{fmtMoney(p.amount ?? 0, p.currency || "USD")}</td>
+                      <td className="p-4 text-xs uppercase tracking-[0.18em] text-amber-400">{p.status || "pending"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -248,12 +248,12 @@ const Wallet = () => {
             ) : (
               <table className="w-full">
                 <tbody>
-                  {wallet.recent_entries.map((e) => (
-                    <tr key={e.entry_id} className="border-b border-[#262626] last:border-b-0">
-                      <td className="p-3 text-sm">{e.source.replace(/_/g, " ")}</td>
+                  {wallet.recent_entries.map((e, i) => (
+                    <tr key={e.entry_id || `e-${i}`} className="border-b border-[#262626] last:border-b-0">
+                      <td className="p-3 text-sm">{(e.source || "entry").replace(/_/g, " ")}</td>
                       <td className="p-3 text-xs text-zinc-500 text-right">{fmtDate(e.created_at)}</td>
                       <td className={`p-3 text-right font-mono text-sm ${e.type === "credit" ? "text-emerald-400" : "text-zinc-300"}`}>
-                        {e.type === "credit" ? "+" : "−"}{fmtMoney(e.amount, e.currency)}
+                        {e.type === "credit" ? "+" : "−"}{fmtMoney(e.amount ?? 0, e.currency || "USD")}
                       </td>
                     </tr>
                   ))}
