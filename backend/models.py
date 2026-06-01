@@ -168,6 +168,26 @@ class ProfileUpdate(BaseModel):
     logo_url: Optional[str] = None
     invoice_theme: Optional[str] = None
 
+    @field_validator("tax_id")
+    @classmethod
+    def _v_tax_id(cls, v):
+        return _validate_tax_id(v)
+
+    @field_validator("brand_color")
+    @classmethod
+    def _v_brand_color(cls, v):
+        return _validate_brand_color(v)
+
+    @field_validator("logo_url")
+    @classmethod
+    def _v_logo_url(cls, v):
+        return _validate_logo_url(v)
+
+    @field_validator("invoice_theme")
+    @classmethod
+    def _v_invoice_theme(cls, v):
+        return _validate_invoice_theme(v)
+
 
 class InvoiceCreate(BaseModel):
     client_name: str

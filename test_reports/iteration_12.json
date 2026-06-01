@@ -1,0 +1,42 @@
+{
+  "summary": "P0 monetization end-to-end validation. Backend: 15/15 PASS (branding validation incl. all 4 themes, hex color/logo size/MIME guards, 3-invoice free paywall, pro bypass, public endpoint exposes brand_color/logo_url/invoice_theme/subscription_tier/tax_id, PDF returns application/pdf for paid+unpaid x free+pro). Frontend public invoice (/pay/:id) renders all 4 themes (data-theme switches), wax seal visible on PAID, 'Drafted with Quill' watermark renders for free-tier creator, hidden for pro. CRITICAL FE BLOCKER: Settings.jsx defines branding state + saveBrand + THEMES but does NOT render any Branding card JSX — the entire P0 Branding UI is missing (no data-testid for brand-color/tax-id/logo/theme picker). PRD path /public/invoice/:id does not exist; the actual mounted route is /pay/:invoiceId (works but path mismatch needs alignment).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Settings.jsx", "issue": "Branding card UI is not rendered. State (brand, setBrand, THEMES, saveBrand, onLogoFile) exists at lines 15-152 but the JSX section is missing from the return block (lines 219-471). Users cannot edit Tax ID / Brand Color / Logo / Invoice Theme from the UI even though backend fully supports it.", "selector": "no [data-testid='brand-color-input' | 'tax-id-input' | 'logo-upload-input' | 'theme-card-*' | 'save-brand-btn'] on /settings", "priority": "CRITICAL"},
+      {"component": "Router / PRD path", "issue": "Review request specifies /public/invoice/:id but App.js only registers /pay/:invoiceId. Either add an alias route or update the PRD/spec. Current /public/invoice/:id 404s with 'No routes matched location'.", "selector": "/app/frontend/src/App.js line 47", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Public invoice auth probes", "issue": "PublicInvoice page (or shared layout) is firing authenticated requests that return 401 when viewed anonymously, surfacing console errors. Page still renders, but logs are noisy.", "affected_selectors": ["[data-testid='public-invoice-page']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_branding_paywall.py",
+    "/app/test_reports/pytest/iter12_branding.xml"
+  ],
+  "action_items": [
+    "Render the Branding card in Settings.jsx (Tax ID input, Business Name reuse OK, Brand Color picker, Logo upload <=500KB with preview, 4 theme cards mono/atelier/manuscript/modernist, Save button) with data-testids brand-color-input, tax-id-input, logo-upload-input, theme-card-{id}, save-brand-btn. State + handlers already exist.",
+    "Add a /public/invoice/:invoiceId route alias (or update spec to /pay/:invoiceId) so the documented monetization URL works.",
+    "Silence/guard the 401 console errors on the public invoice page (likely a /me or /billing-status call that should be skipped when no session).",
+    "Optional: surface a 'public-invoice-footer' or 'drafted-with-quill-footer' data-testid alongside the existing quill-watermark for cleaner assertions."
+  ],
+  "critical_code_review_comments": [
+    "Settings.jsx is 476 lines with dead branding logic — split branding state/handlers + render into a <BrandingCard /> component to avoid stale code drift.",
+    "ProfileUpdate validators look correct: HEX_COLOR_RE normalizes to upper-case, LOGO_MAX_BYTES decodes base64 and enforces <=500KB, invoice_theme constrained to ALLOWED_THEMES — verified via tests.",
+    "POST /api/invoices uses FREE_MAX_INVOICES_PER_MONTH = 3 (monthly window, not lifetime). Spec says '3 invoices'; confirm monthly was intended."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_branding_paywall.py (new)"
+  ],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "60% (public invoice themes/wax-seal/watermark all PASS; Settings Branding card entirely MISSING)"},
+  "test_credentials": "Seeded via mongosh. FREE: user_id=test-free-1780294386656 token=tok_free_1780294386656. PRO: user_id=test-pro-1780294386656 token=tok_pro_1780294386656 (subscription_current_period_end +30d). Both have user_sessions docs. Test invoices: FREE has 3 invoices (inv_c0f087e9ca first, inv_0bd5cbc7c3 second flipped to paid for free-paid scenario). PRO has 5 invoices, inv_5bb001b6a6 flipped to paid for wax-seal scenario.",
+  "seed_data_creation": "Inserted 2 users + 2 user_sessions + 8 invoices in DB_NAME=test_database. Prefixed test client names with TEST_ for cleanup.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend monetization is solid - reuse /app/backend/tests/test_branding_paywall.py (env vars: FREE_TOKEN, PRO_TOKEN, FREE_USER_ID, PRO_USER_ID, MONGO_URL, DB_NAME). PublicInvoice is reached at /pay/:invoiceId, NOT /public/invoice/:id. After main agent renders Branding card in Settings.jsx, retest with these data-testids: brand-color-input, tax-id-input, logo-upload-input, theme-card-{mono|atelier|manuscript|modernist}, save-brand-btn. Then verify changing theme via UI flows through to /pay/:id.",
+  "rca of the issue": "Branding card: previous fork agent wired the branding state and saveBrand handler into Settings.jsx but never wrote the JSX. Subsequent fork only fixed a duplicate `const save` declaration to make the build pass — they did not notice the render section was missing. Route mismatch: PRD/spec drift between /public/invoice/:id (documented) and /pay/:invoiceId (implemented in App.js line 47); the actual route works for all 4 themes + wax seal + watermark, so this is a doc/spec fix, not a code blocker. Reproduction: open /settings as the seeded free user — only Profile, Notifications, Identity, Subscription, Danger Zone sections appear; no Branding/Theme/Logo controls anywhere. Mitigation: add the <section> with Tax ID input, Brand Color picker, Logo file input (using existing onLogoFile handler), 4 theme cards mapped from THEMES const, and a Save button calling saveBrand."
+}

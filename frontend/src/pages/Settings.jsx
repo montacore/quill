@@ -104,19 +104,6 @@ const Settings = () => {
     }
   };
 
-  const save = async () => {
-    setBusy(true);
-    try {
-      await api.put("/profile", form);
-      await refresh();
-      toast.success("Profile saved");
-    } catch (e) {
-      toast.error("Failed to save");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   // ---- Branding (Pro/Team monetization) ----
   const isPaidTier = (user?.subscription_tier || "free") !== "free";
 
