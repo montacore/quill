@@ -205,6 +205,19 @@ further code change.
 ## Pending verification
 - **None — native crypto subscription flow validated end-to-end and ready for launch.**
 
+## Implemented (continued)
+- **2026-06-01 (public-route auth fetch fix):**
+  - `AuthProvider` (`context/AuthContext.jsx`) now skips the initial `/auth/me`
+    call when the current pathname starts with `/pay/` or `/public/invoice/`.
+    These routes are viewer-facing (shared invoice links) where no logged-in
+    user is expected, so the call was producing cosmetic 401s in the console
+    for every guest viewer.
+  - Verified via Playwright network capture: 0 calls to `/api/auth/me` and
+    0 calls to `/api/billing/status` when loading `/public/invoice/<any-id>`.
+  - Backend regression: 124/124 pytest still green (test_branding_paywall is
+    integration-env gated and was skipped — it requires `FREE_TOKEN` /
+    `PRO_TOKEN` env vars seeded externally).
+
 ## Backlog (continued)
 - **P2** — Branded invoice PDFs (business name + accent color + logo on header; Quill watermark for free tier).
 - **P2 (new)** — Tax ID / EIN field on creator profile, auto-rendered on web invoices + PDF header. (Half-finished and reverted in 2026-05-31 session per user request to ship now.)

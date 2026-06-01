@@ -21,6 +21,14 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    // Skip auth fetch on public-only viewer routes (no logged-in user expected there).
+    const path = typeof window !== "undefined" ? window.location.pathname : "";
+    const isPublicViewerRoute =
+      path.startsWith("/pay/") || path.startsWith("/public/invoice/");
+    if (isPublicViewerRoute) {
+      setLoading(false);
+      return;
+    }
     refresh();
   }, [refresh]);
 
