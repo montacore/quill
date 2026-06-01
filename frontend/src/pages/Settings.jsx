@@ -261,6 +261,201 @@ const Settings = () => {
           </div>
         </section>
 
+        <section
+          className="md:col-span-7 border border-[#262626] p-6"
+          data-testid="branding-section"
+        >
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-zinc-500">
+              <Palette size={12} /> Branding & Invoice Theme
+            </div>
+            {!isPaidTier && (
+              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.22em] text-amber-300/80">
+                <Lock size={11} /> Pro / Team
+              </div>
+            )}
+          </div>
+
+          <p className="text-xs text-zinc-500 mb-6 leading-relaxed">
+            Stamp every invoice and public payment page with your own mark — tax ID, logo,
+            accent color, and one of four hand-crafted invoice themes. Free invoices carry
+            a small <span className="text-zinc-300">Drafted with Quill</span> signature;
+            upgrade to remove it.
+          </p>
+
+          <fieldset
+            disabled={!isPaidTier}
+            className={!isPaidTier ? "opacity-60 pointer-events-none" : ""}
+          >
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              <label className="block">
+                <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">
+                  Tax ID / VAT
+                </div>
+                <input
+                  value={brand.tax_id}
+                  onChange={(e) => setBrand({ ...brand, tax_id: e.target.value })}
+                  placeholder="e.g. EU-VAT-123456789"
+                  data-testid="tax-id-input"
+                  className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white"
+                />
+              </label>
+              <label className="block">
+                <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">
+                  Brand color
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="color"
+                    value={HEX_RE.test(brand.brand_color) ? brand.brand_color : "#E8E8E8"}
+                    onChange={(e) =>
+                      setBrand({ ...brand, brand_color: e.target.value.toUpperCase() })
+                    }
+                    data-testid="brand-color-picker"
+                    aria-label="Brand color picker"
+                    className="w-10 h-10 bg-[#0A0A0A] border border-[#262626] cursor-pointer"
+                  />
+                  <input
+                    value={brand.brand_color}
+                    onChange={(e) =>
+                      setBrand({ ...brand, brand_color: e.target.value })
+                    }
+                    placeholder="#RRGGBB"
+                    data-testid="brand-color-input"
+                    className="flex-1 bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white"
+                  />
+                </div>
+              </label>
+            </div>
+
+            <div className="mb-6">
+              <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">
+                Logo
+              </div>
+              <div className="flex items-start gap-4">
+                <div
+                  className="w-20 h-20 border border-[#262626] bg-[#0A0A0A] flex items-center justify-center overflow-hidden shrink-0"
+                  data-testid="logo-preview"
+                >
+                  {brand.logo_url ? (
+                    <img
+                      src={brand.logo_url}
+                      alt="Brand logo preview"
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-[9px] uppercase tracking-[0.22em] text-zinc-600">
+                      No logo
+                    </span>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <label
+                    className="inline-flex items-center gap-2 border border-[#262626] hover:border-white text-zinc-300 hover:text-white text-xs px-3 py-2 rounded-md cursor-pointer"
+                    data-testid="logo-upload-label"
+                  >
+                    <Upload size={12} />
+                    {brand.logo_url ? "Replace logo" : "Upload logo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif"
+                      onChange={(e) => onLogoFile(e.target.files?.[0])}
+                      data-testid="logo-upload-input"
+                      className="hidden"
+                    />
+                  </label>
+                  {brand.logo_url && (
+                    <button
+                      type="button"
+                      onClick={() => setBrand({ ...brand, logo_url: "" })}
+                      data-testid="logo-remove-btn"
+                      className="ml-2 inline-flex items-center gap-1 text-[11px] text-zinc-500 hover:text-red-300"
+                    >
+                      <X size={11} /> Remove
+                    </button>
+                  )}
+                  <div className="text-[10px] text-zinc-500 mt-2">
+                    PNG, JPG, SVG, WEBP or GIF · max 500KB. Embedded as base64 on every invoice.
+                  </div>
+                  {logoErr && (
+                    <div
+                      data-testid="logo-error"
+                      className="text-[11px] text-red-300 mt-1"
+                    >
+                      {logoErr}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="mb-5">
+              <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">
+                Invoice theme
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {THEMES.map((t) => {
+                  const active = brand.invoice_theme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setBrand({ ...brand, invoice_theme: t.id })}
+                      data-testid={`theme-card-${t.id}`}
+                      aria-pressed={active}
+                      className={`text-left p-3 border transition-colors ${
+                        active
+                          ? "border-white bg-white/[0.03]"
+                          : "border-[#262626] hover:border-zinc-600"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="text-sm text-white">{t.label}</div>
+                        {active && (
+                          <div className="text-[9px] uppercase tracking-[0.22em] text-emerald-400">
+                            Selected
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 leading-relaxed">
+                        {t.blurb}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              onClick={saveBrand}
+              disabled={brandBusy || !isPaidTier}
+              data-testid="save-brand-btn"
+              className="bg-white text-black text-sm font-medium px-4 py-2.5 rounded-md hover:bg-zinc-200 disabled:opacity-50 inline-flex items-center gap-2"
+            >
+              {brandBusy && <Loader2 size={14} className="animate-spin" />}
+              {brandBusy ? "Saving…" : "Save branding"}
+            </button>
+          </fieldset>
+
+          {!isPaidTier && (
+            <div
+              className="mt-5 pt-5 border-t border-[#262626] flex items-center justify-between gap-4"
+              data-testid="branding-paywall-cta"
+            >
+              <div className="text-[11px] text-zinc-500 leading-relaxed">
+                Unlock branding, themes, unlimited invoices, and remove the Quill signature.
+              </div>
+              <a
+                href="/pricing"
+                data-testid="branding-upgrade-link"
+                className="bg-white text-black text-xs font-medium px-3 py-2 rounded-md hover:bg-zinc-200 inline-flex items-center gap-1.5 shrink-0"
+              >
+                Upgrade
+              </a>
+            </div>
+          )}
+        </section>
+
         <section className="md:col-span-7 border border-[#262626] p-6" data-testid="notifications-section">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-zinc-500">

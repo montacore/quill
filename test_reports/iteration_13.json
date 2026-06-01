@@ -1,0 +1,30 @@
+{
+  "summary": "Iter13 retest of Quill crypto-invoicing P0 monetization. Backend regression: 15/15 PASS (test_branding_paywall.py). Frontend Branding card now fully rendered in /settings with all required data-testids; pro user save round-trip + persistence works; theme card toggle works (aria-pressed + white border); free user fieldset properly disabled (HTMLFieldsetElement.disabled=true, opacity-60, pointer-events-none) with branding-paywall-cta + branding-upgrade-link visible. /public/invoice/:invoiceId alias resolves to the same PublicInvoice component as /pay/:invoiceId. Wax seal renders on PAID invoices; 'Drafted with Quill' visible on free-tier invoice and hidden on pro. All 4 themes (mono/atelier/manuscript/modernist) toggle live on /pay/:id via API update + reload (data-theme attribute confirmed). Regression sweep of /dashboard, /invoices, /splits, /wallet, /pricing as pro user shows no significant console errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_branding_paywall.py",
+    "/app/test_reports/pytest/iter13_branding.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Note (informational, not blocking): The iter12 seeded invoices (inv_c0f087e9ca / inv_0bd5cbc7c3 / inv_5bb001b6a6) no longer exist in MongoDB — they appear to have been cleaned up by an earlier test run. test_branding_paywall.py's TestPaywall + TestPublicInvoice fixtures correctly re-seed fresh invoices on every run, so backend tests are self-contained and PASS. Frontend tests in this iteration were retargeted to the latest seeded pro paid invoice (inv_9b91b395aa) and a free invoice promoted to status=sent (inv_1fc81b6132). If main agent or future testing agent needs the original iter12 IDs again, they will need to re-seed.",
+    "Settings.jsx branding section is well-instrumented with data-testids and aria-pressed on theme cards — good for testing. Save → PUT /api/profile returns 200 with persisted values; toast 'Branding saved — invoices will reflect this immediately.' shown.",
+    "PublicInvoice page emits 401s in console for authenticated probe endpoints (likely /api/auth/me or /api/billing/status fired by a shared layout/AuthProvider on the unauthenticated public route). Non-blocking but noisy. Consider guarding those calls when route is /pay or /public/invoice. Same observation existed in iter12."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "FREE: session_token=tok_free_1780294386656 user_id=test-free-1780294386656; PRO: session_token=tok_pro_1780294386656 user_id=test-pro-1780294386656. Mongo DB: test_database.",
+  "seed_data_creation": "Did NOT create new users. Restored pro user fields after testing (invoice_theme=mono, brand_color=#E8E8E8, tax_id='', logo_url=''). Promoted free invoice inv_1fc81b6132 status draft→sent for public page test (does not affect existing P0 logic).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Iter12 seeded invoices (inv_c0f087e9ca / inv_0bd5cbc7c3 / inv_5bb001b6a6) no longer exist. Current invoices live in DB: free user has 3 drafts (inv_1fc81b6132 promoted to sent), pro user has 4 drafts + 1 paid (inv_9b91b395aa). Backend regression uses test_branding_paywall.py which self-seeds. Frontend Branding card path: /settings → [data-testid='branding-section'] → all 11 expected testids present. PublicInvoice routes confirmed: /pay/:invoiceId and /public/invoice/:invoiceId both render same component. Theme switching uses data-theme attribute on root container. ALL P0 monetization features VERIFIED WORKING.",
+  "rca of the issue": "N/A — no issues. Main-agent fixes verified: (1) Branding card fully rendered in Settings.jsx with all data-testids, (2) /public/invoice/:invoiceId route alias added in App.js and resolves correctly, (3) ProfileUpdate @field_validator continues to PASS all backend validation tests."
+}

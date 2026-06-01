@@ -45,6 +45,7 @@ function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/auth/profile" element={<AuthCallback />} />
             <Route path="/pay/:invoiceId" element={<PublicInvoice />} />
+            <Route path="/public/invoice/:invoiceId" element={<PublicInvoice />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
