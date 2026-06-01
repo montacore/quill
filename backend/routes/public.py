@@ -27,6 +27,11 @@ async def public_invoice(invoice_id: str):
             "business_name": creator.get("business_name"),
             "crypto_address": creator.get("crypto_address") or "",
             "subscription_tier": creator.get("subscription_tier") or "free",
+            # Branding (rendered by themed public invoice + PDF)
+            "tax_id": creator.get("tax_id"),
+            "brand_color": creator.get("brand_color"),
+            "logo_url": creator.get("logo_url"),
+            "invoice_theme": creator.get("invoice_theme") or "mono",
         },
     }
 

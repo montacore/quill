@@ -4,13 +4,23 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import PageHeader from "@/components/PageHeader";
 import { Switch } from "@/components/ui/switch";
-import { ShieldCheck, Sparkles, Loader2, Bell, ExternalLink, Bitcoin, Copy, Trash2 } from "lucide-react";
+import { ShieldCheck, Sparkles, Loader2, Bell, ExternalLink, Bitcoin, Copy, Trash2, Upload, X, Palette, Lock } from "lucide-react";
 import { toast } from "sonner";
 
 const COUNTRIES = ["US", "CA", "GB", "DE", "FR", "IN", "AU", "BR", "JP", "SG", "NL"];
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD"];
 
 const TIER_LABEL = { free: "Free", pro: "Pro", team: "Team" };
+
+const THEMES = [
+  { id: "mono",       label: "Mono",       blurb: "Editorial. Razor-thin rules, restrained type." },
+  { id: "atelier",    label: "Atelier",    blurb: "Warm ivory, soft serifs, hand-finished feel." },
+  { id: "manuscript", label: "Manuscript", blurb: "Cream paper, copperplate accents, classical." },
+  { id: "modernist",  label: "Modernist",  blurb: "Bold grid, oversized numerals, swiss precision." },
+];
+
+const LOGO_MAX_BYTES = 500 * 1024; // matches backend cap
+const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 
 const formatExpiry = (iso) => {
   if (!iso) return null;
@@ -32,6 +42,14 @@ const Settings = () => {
     default_currency: user?.default_currency || "USD",
     crypto_address: user?.crypto_address || "",
   });
+  const [brand, setBrand] = useState({
+    tax_id: user?.tax_id || "",
+    brand_color: user?.brand_color || "#E8E8E8",
+    logo_url: user?.logo_url || "",
+    invoice_theme: user?.invoice_theme || "mono",
+  });
+  const [brandBusy, setBrandBusy] = useState(false);
+  const [logoErr, setLogoErr] = useState("");
   const [prefs, setPrefs] = useState({
     payment_received: user?.notification_prefs?.payment_received ?? true,
     client_receipts: user?.notification_prefs?.client_receipts ?? true,
@@ -83,6 +101,69 @@ const Settings = () => {
       toast.error("Failed to save");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.put("/profile", form);
+      await refresh();
+      toast.success("Profile saved");
+    } catch (e) {
+      toast.error("Failed to save");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // ---- Branding (Pro/Team monetization) ----
+  const isPaidTier = (user?.subscription_tier || "free") !== "free";
+
+  const onLogoFile = (file) => {
+    setLogoErr("");
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|svg\+xml|webp|gif)$/.test(file.type)) {
+      setLogoErr("Use PNG, JPG, SVG, WEBP or GIF.");
+      return;
+    }
+    if (file.size > LOGO_MAX_BYTES) {
+      setLogoErr(`Logo too large — ${Math.round(file.size / 1024)}KB, max 500KB.`);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      // Final length check against base64 expansion
+      if (dataUrl.length > LOGO_MAX_BYTES) {
+        setLogoErr("Encoded logo exceeds 500KB. Please compress and retry.");
+        return;
+      }
+      setBrand((b) => ({ ...b, logo_url: dataUrl }));
+    };
+    reader.onerror = () => setLogoErr("Couldn't read that file.");
+    reader.readAsDataURL(file);
+  };
+
+  const saveBrand = async () => {
+    if (brand.brand_color && !HEX_RE.test(brand.brand_color)) {
+      toast.error("Brand color must be a #RRGGBB hex value");
+      return;
+    }
+    setBrandBusy(true);
+    try {
+      await api.put("/profile", {
+        tax_id: brand.tax_id || null,
+        brand_color: brand.brand_color || null,
+        logo_url: brand.logo_url || null,
+        invoice_theme: brand.invoice_theme || "mono",
+      });
+      await refresh();
+      toast.success("Branding saved — invoices will reflect this immediately.");
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Couldn't save branding");
+    } finally {
+      setBrandBusy(false);
     }
   };
 
