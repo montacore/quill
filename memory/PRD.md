@@ -206,6 +206,17 @@ further code change.
 - **None — native crypto subscription flow validated end-to-end and ready for launch.**
 
 ## Implemented (continued)
+- **2026-06-01 (Dashboard chart warning fix):**
+  - Replaced Recharts `<ResponsiveContainer>` with a `ResizeObserver`-driven
+    explicit `width`/`height` `<AreaChart>` in `pages/Dashboard.jsx`. The
+    chart now only mounts once the parent `<div ref={chartRef}>` reports
+    real pixel dimensions (`chartSize.w > 0`).
+  - Eliminates the 4 console warnings of the form
+    `The width(-1) and height(-1) of chart should be greater than 0…`
+    that Recharts was emitting on first paint.
+  - Verified via Playwright console capture: 0 warnings, 5 recharts SVGs
+    rendered with real width attributes.
+
 - **2026-06-01 (public-route auth fetch fix):**
   - `AuthProvider` (`context/AuthContext.jsx`) now skips the initial `/auth/me`
     call when the current pathname starts with `/pay/` or `/public/invoice/`.

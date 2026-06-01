@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
@@ -6,7 +6,6 @@ import StatCard from "@/components/StatCard";
 import OnboardingChecklist from "@/components/OnboardingChecklist";
 import { Sparkles, ArrowUpRight, RefreshCw } from "lucide-react";
 import {
-  ResponsiveContainer,
   AreaChart,
   Area,
   XAxis,
@@ -24,6 +23,23 @@ const Dashboard = () => {
   const [data, setData] = useState(null);
   const [forecast, setForecast] = useState(null);
   const [forecastLoading, setForecastLoading] = useState(false);
+  const chartRef = useRef(null);
+  const [chartSize, setChartSize] = useState({ w: 0, h: 288 });
+
+  useEffect(() => {
+    if (!chartRef.current) return;
+    const el = chartRef.current;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        if (width > 0 && height > 0) {
+          setChartSize({ w: Math.floor(width), h: Math.floor(height) });
+        }
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [data]);
 
   const load = async () => {
     const r = await api.get("/dashboard");
@@ -118,9 +134,14 @@ const Dashboard = () => {
             <div className="font-display text-2xl tracking-tight mt-1">Last 6 months</div>
           </div>
         </div>
-        <div className="h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data.chart} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+        <div ref={chartRef} className="h-72 w-full min-w-0">
+          {chartSize.w > 0 && (
+            <AreaChart
+              width={chartSize.w}
+              height={chartSize.h}
+              data={data.chart}
+              margin={{ top: 10, right: 20, left: 0, bottom: 0 }}
+            >
               <defs>
                 {Object.entries(COLORS).map(([k, c]) => (
                   <linearGradient key={k} id={`g-${k}`} x1="0" y1="0" x2="0" y2="1">
@@ -141,7 +162,7 @@ const Dashboard = () => {
                 <Area key={key} type="monotone" dataKey={key} stackId="1" stroke={c} fill={`url(#g-${key})`} strokeWidth={1.5} />
               ))}
             </AreaChart>
-          </ResponsiveContainer>
+          )}
         </div>
       </div>
 
