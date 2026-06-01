@@ -36,6 +36,11 @@ class User(BaseModel):
     subscription_started_at: Optional[str] = None
     notification_prefs: NotificationPrefs = Field(default_factory=NotificationPrefs)
     onboarding_dismissed: bool = False
+    # --- Branding (Pro/Team monetization features) ---
+    tax_id: Optional[str] = None              # Free-form tax / EIN / VAT id rendered on invoices
+    brand_color: Optional[str] = None         # Hex accent color (#RRGGBB) for invoice + public page
+    logo_url: Optional[str] = None            # Base64 data URL, capped at 500KB raw
+    invoice_theme: str = "mono"               # mono | atelier | manuscript | modernist
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
