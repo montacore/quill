@@ -25,6 +25,21 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-06-01 (P0 Premium Monetization UI — Crypto-only — VERIFIED 100%):**
+  - 4 invoice themes (Mono / Atelier / Manuscript / Modernist) on PublicInvoice and PDF.
+  - SVG Wax Seal on paid/confirmed public invoices.
+  - "Drafted with Quill" signature footer on web invoice AND PDF for Free-tier creators
+    only (auto-removed on Pro/Team).
+  - Branding card in Settings: Tax ID, Brand Color (#RRGGBB picker + input), Base64 Logo
+    upload (≤500KB, png/jpg/svg/webp/gif), Theme picker (4 cards w/ aria-pressed).
+  - Free tier 3-invoice soft paywall enforced on `POST /api/invoices` and surfaced in
+    `Invoices.jsx`. Pro/Team unlimited.
+  - `ProfileUpdate` Pydantic model now has `@field_validator` decorators wired for
+    `tax_id`, `brand_color`, `logo_url`, `invoice_theme` — rejects bad input with 4xx.
+  - Route alias `/public/invoice/:invoiceId` added alongside `/pay/:invoiceId`.
+  - Backend regression: 15/15 tests PASS in `/app/backend/tests/test_branding_paywall.py`.
+  - Frontend regression: iter13 testing agent: 100% PASS, no console errors on main pages.
+
 - **2026-02 (P0 purge + payment oracle resilience):**
   - `DELETE /api/wallet/purge-legacy` removes seeded `*_revenue` rows from
     `wallet_entries` and the user's `platform_revenue` docs. Real
