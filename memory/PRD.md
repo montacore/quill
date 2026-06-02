@@ -25,6 +25,10 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-06-02 (Trust + Distribution polish — VERIFIED via screenshot):**
+  - Public Invoice now surfaces **X (Twitter) and LinkedIn** share buttons alongside WhatsApp / Telegram / PDF / Copy-link (`PublicInvoice.jsx`, testids `share-x-btn`, `share-linkedin-btn`).
+  - Settings → Tax ID field carries an **"EIN, VAT, ABN, GSTIN — any ID printed on your invoices"** hint so non-US sole proprietors immediately understand the field (`Settings.jsx`).
+  - Wallet page shows a **"Self-custody · Your keys, your funds"** non-custodial trust badge next to the receiving wallet pill (`Wallet.jsx`).
 - **2026-02-XX (Domain swap):** `quill.app` → `quillpay.org` across PDF footer, PublicInvoice footer, and legal/billing/privacy contact emails on Terms, Refunds, Privacy pages.
 - **2026-06-01 (P0 Premium Monetization UI — Crypto-only — VERIFIED 100%):**
   - 4 invoice themes (Mono / Atelier / Manuscript / Modernist) on PublicInvoice and PDF.
