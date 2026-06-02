@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { api, fmtMoney } from "@/lib/api";
 import { truncate } from "./themes";
 
-export const PayWalletSection = ({ invoice, address, theme, onPaymentMarked }) => {
+export const PayWalletSection = ({ invoice, address, theme, brand, onPaymentMarked }) => {
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showSentForm, setShowSentForm] = useState(false);
@@ -41,7 +41,7 @@ export const PayWalletSection = ({ invoice, address, theme, onPaymentMarked }) =
     }
   };
 
-  const accentStyle = theme.bgAccent ? {} : undefined;
+  const accentStyle = theme.bgAccent ? { borderColor: brand } : undefined;
 
   return (
     <motion.div
