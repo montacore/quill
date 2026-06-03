@@ -1,14 +1,19 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import PageHeader from "@/components/PageHeader";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Sparkles, Lock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD"];
 
 const InvoiceBuilder = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const tier = (user?.subscription_tier || "free").toLowerCase();
+  const isPro = tier === "pro" || tier === "team";
+
   const [form, setForm] = useState({
     client_name: "",
     client_email: "",
@@ -19,6 +24,8 @@ const InvoiceBuilder = () => {
   });
   const [items, setItems] = useState([{ _key: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0 }]);
   const [saving, setSaving] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
 
   const totals = useMemo(() => {
     const subtotal = items.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.unit_price || 0), 0);
@@ -29,6 +36,54 @@ const InvoiceBuilder = () => {
   const setItem = (i, k, v) => setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
   const addItem = () => setItems((p) => [...p, { _key: crypto.randomUUID(), description: "", quantity: 1, unit_price: 0 }]);
   const removeItem = (i) => setItems((p) => p.filter((_, idx) => idx !== i));
+
+  const generateWithAI = async () => {
+    if (!isPro) {
+      navigate("/pricing");
+      return;
+    }
+    const prompt = aiPrompt.trim();
+    if (prompt.length < 5) {
+      toast.error("Describe the work in a sentence or two.");
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const r = await api.post("/ai/invoice-draft", { prompt });
+      const d = r.data?.draft;
+      if (!d) throw new Error("Empty draft");
+      setForm((f) => ({
+        ...f,
+        client_name: d.client_name || f.client_name,
+        client_email: d.client_email || f.client_email,
+        currency: d.currency || f.currency,
+        tax_percent: d.tax_percent ?? f.tax_percent,
+        due_date: d.due_date || f.due_date,
+        notes: d.notes || f.notes,
+      }));
+      if (Array.isArray(d.items) && d.items.length) {
+        setItems(
+          d.items.map((it) => ({
+            _key: crypto.randomUUID(),
+            description: it.description || "",
+            quantity: Number(it.quantity) || 1,
+            unit_price: Number(it.unit_price) || 0,
+          }))
+        );
+      }
+      toast.success("Draft generated — review before sending.");
+    } catch (e) {
+      const detail = e?.response?.data?.detail;
+      if (e?.response?.status === 402) {
+        toast.error(detail || "Upgrade to Pro to use the AI Assistant.");
+        navigate("/pricing");
+      } else {
+        toast.error(detail || "AI draft failed. Try rephrasing.");
+      }
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const submit = async (sendNow) => {
     if (!form.client_name || !form.client_email) {
@@ -96,6 +151,89 @@ const InvoiceBuilder = () => {
 
       <div className="p-8 grid md:grid-cols-12 gap-8">
         <div className="md:col-span-8 space-y-8">
+          {/* AI Invoice Assistant */}
+          <section
+            data-testid="ai-assistant-section"
+            className="relative border border-[#262626] p-6 bg-gradient-to-br from-[#0E0E10] via-[#0A0A0A] to-[#0A0A0A] overflow-hidden"
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-amber-500/10 blur-3xl"
+            />
+            <div className="relative">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Sparkles size={14} className="text-amber-300" />
+                  <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-400">
+                    AI Invoice Assistant
+                  </div>
+                  {!isPro && (
+                    <span
+                      data-testid="ai-pro-badge"
+                      className="inline-flex items-center gap-1 text-[9px] uppercase tracking-[0.18em] text-amber-300/90 border border-amber-300/30 px-1.5 py-0.5"
+                    >
+                      <Lock size={9} /> Pro
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] text-zinc-500 hidden md:block">
+                  Powered by Claude Sonnet 4.5
+                </span>
+              </div>
+
+              <p className="text-sm text-zinc-400 mb-4 max-w-2xl">
+                Describe the work in plain English — Quill drafts the invoice for you.
+              </p>
+
+              <div className="grid grid-cols-12 gap-3">
+                <textarea
+                  data-testid="ai-prompt-input"
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  disabled={!isPro || aiLoading}
+                  placeholder={
+                    isPro
+                      ? 'e.g. "Invoice Acme Corp $2,500 for July retainer plus 4 hrs of editing at $120/hr, due August 15."'
+                      : "Unlock with Pro to draft invoices from a single sentence."
+                  }
+                  rows={3}
+                  className="col-span-12 md:col-span-9 bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm focus:outline-none focus:border-amber-300/60 disabled:opacity-60 disabled:cursor-not-allowed resize-none"
+                />
+                <button
+                  data-testid={isPro ? "ai-generate-btn" : "ai-upgrade-btn"}
+                  onClick={generateWithAI}
+                  disabled={aiLoading}
+                  className={
+                    "col-span-12 md:col-span-3 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-60 " +
+                    (isPro
+                      ? "bg-amber-300 text-black hover:bg-amber-200"
+                      : "bg-transparent text-amber-200 border border-amber-300/40 hover:border-amber-300")
+                  }
+                >
+                  {aiLoading ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" /> Drafting…
+                    </>
+                  ) : isPro ? (
+                    <>
+                      <Sparkles size={14} /> Generate draft
+                    </>
+                  ) : (
+                    <>
+                      <Lock size={14} /> Upgrade to Pro
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {!isPro && (
+                <div className="mt-3 text-[11px] text-zinc-500">
+                  Pro unlocks unlimited AI drafts, branded invoices, and custom themes.
+                </div>
+              )}
+            </div>
+          </section>
+
           {/* Client */}
           <section className="border border-[#262626] p-6">
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-5">Client</div>

@@ -1,8 +1,13 @@
-"""AI helpers — follow-up email drafts + revenue forecast (Claude Sonnet 4.5)."""
+"""AI helpers — follow-up email drafts + revenue forecast + invoice drafting (Claude Sonnet 4.5)."""
+import json
 import logging
+import re
+import uuid
+from datetime import datetime, timezone
 from typing import Dict
 
 from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 from config import EMERGENT_LLM_KEY
@@ -11,6 +16,30 @@ from deps import current_user
 
 logger = logging.getLogger("quill")
 router = APIRouter(prefix="/ai", tags=["ai"])
+
+
+class InvoiceDraftRequest(BaseModel):
+    prompt: str
+
+
+def _require_pro(user: dict) -> None:
+    """Soft paywall: AI Invoice Assistant is gated to Pro / Team subscribers."""
+    tier = (user.get("subscription_tier") or "free").lower()
+    if tier not in ("pro", "team"):
+        raise HTTPException(
+            status_code=402,
+            detail="AI Invoice Assistant is a Pro feature. Upgrade to unlock unlimited AI drafts.",
+        )
+
+
+def _strip_json_fence(text: str) -> str:
+    """Claude sometimes wraps JSON in ```json ... ``` fences — strip them."""
+    text = text.strip()
+    if text.startswith("```"):
+        # remove opening fence (``` or ```json) and trailing fence
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    return text.strip()
 
 
 @router.post("/followup/{invoice_id}")
@@ -80,3 +109,96 @@ async def ai_forecast(user=Depends(current_user)):
         logger.error(f"AI forecast failed: {e}")
         raise HTTPException(500, "AI service unavailable")
     return {"forecast": text}
+
+
+INVOICE_DRAFT_SYSTEM = """You are Quill's AI Invoice Assistant. You convert a creator's
+free-text description of work into a STRICTLY structured invoice draft.
+
+Rules:
+- Respond with ONLY a single JSON object — no prose, no markdown, no code fences.
+- Always include these keys (use empty string / empty list when unknown):
+  {
+    "client_name": string,
+    "client_email": string,
+    "currency": string (3-letter ISO, default "USD"),
+    "tax_percent": number (default 0),
+    "due_date": string ("YYYY-MM-DD" or ""),
+    "notes": string,
+    "items": [ { "description": string, "quantity": number, "unit_price": number } ]
+  }
+- Infer reasonable line items from the prompt. Split bundled work into separate items
+  when the user describes multiple deliverables. Use quantity=1 unless the user
+  explicitly says hours / units.
+- Currency: detect from symbols ($, €, £, ₹) or codes. Default to USD.
+- Dates: convert "next Friday", "in 30 days", "end of month" into an absolute
+  YYYY-MM-DD using TODAY as the reference date provided in the user message.
+- Do NOT invent client emails. Leave client_email empty if the user did not
+  give one.
+- Never include trailing commas or comments. Pure JSON only.
+"""
+
+
+def _coerce_item(raw: dict) -> dict:
+    return {
+        "description": str(raw.get("description") or "").strip(),
+        "quantity": float(raw.get("quantity") or 1),
+        "unit_price": float(raw.get("unit_price") or 0),
+    }
+
+
+def _coerce_draft(parsed: dict) -> dict:
+    items_raw = parsed.get("items") or []
+    if not isinstance(items_raw, list):
+        items_raw = []
+    items = [_coerce_item(i) for i in items_raw if isinstance(i, dict)]
+    if not items:
+        items = [{"description": "", "quantity": 1, "unit_price": 0}]
+    return {
+        "client_name": str(parsed.get("client_name") or "").strip(),
+        "client_email": str(parsed.get("client_email") or "").strip(),
+        "currency": (str(parsed.get("currency") or "USD").upper().strip())[:3] or "USD",
+        "tax_percent": float(parsed.get("tax_percent") or 0),
+        "due_date": str(parsed.get("due_date") or "").strip(),
+        "notes": str(parsed.get("notes") or "").strip(),
+        "items": items,
+    }
+
+
+@router.post("/invoice-draft")
+async def ai_invoice_draft(payload: InvoiceDraftRequest, user=Depends(current_user)):
+    """Pro/Team-only: turn a natural-language prompt into a structured invoice draft."""
+    _require_pro(user)
+
+    prompt = (payload.prompt or "").strip()
+    if len(prompt) < 5:
+        raise HTTPException(400, "Prompt too short — describe the work in a sentence or two.")
+    if len(prompt) > 2000:
+        raise HTTPException(400, "Prompt too long — keep it under 2000 characters.")
+
+    today = datetime.now(timezone.utc).date().isoformat()
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"invoice-draft-{user['user_id']}-{uuid.uuid4().hex[:8]}",
+        system_message=INVOICE_DRAFT_SYSTEM,
+    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+
+    msg = UserMessage(
+        text=f"TODAY: {today}\n\nCreator note:\n{prompt}\n\nReturn the JSON object now."
+    )
+
+    try:
+        raw = await chat.send_message(msg)
+    except Exception as e:
+        logger.error(f"AI invoice draft failed: {e}")
+        raise HTTPException(503, "AI service unavailable. Please try again in a moment.")
+
+    cleaned = _strip_json_fence(raw or "")
+    try:
+        parsed = json.loads(cleaned)
+        if not isinstance(parsed, dict):
+            raise ValueError("LLM returned non-object JSON")
+    except (json.JSONDecodeError, ValueError) as e:
+        logger.warning(f"AI invoice draft returned invalid JSON: {e!r} :: {cleaned[:300]!r}")
+        raise HTTPException(502, "AI returned an unreadable draft. Try rephrasing your prompt.")
+
+    return {"draft": _coerce_draft(parsed)}
