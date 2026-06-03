@@ -26,7 +26,7 @@ const Privacy = () => {
         <header className="mb-14">
           <div className="text-xs uppercase tracking-[0.3em] text-zinc-500 mb-3">Legal</div>
           <h1 className="text-4xl sm:text-5xl font-medium tracking-tight">Privacy Policy</h1>
-          <div className="mt-4 text-xs text-zinc-500 font-mono">Last updated: February 14, 2026</div>
+          <div className="mt-4 text-xs text-zinc-500 font-mono">Last updated: February 21, 2026</div>
         </header>
 
         <Section n={1} title="Overview">
@@ -156,14 +156,66 @@ const Privacy = () => {
           </p>
         </Section>
 
-        <Section n={13} title="Changes">
+        <Section n={13} title="GLBA financial privacy notice">
+          <p>
+            Quill is a non-custodial SaaS invoicing tool. We do not custody customer funds, do not
+            transmit money, do not lend, and do not broker financial transactions. Crypto invoice
+            payments flow wallet-to-wallet between the creator and their client; Quill never
+            touches the funds.
+          </p>
+          <p>
+            We do not believe Quill is a &quot;financial institution&quot; under the
+            U.S. Gramm-Leach-Bliley Act (15 U.S.C. §§ 6801–6809) or its implementing
+            regulations. Nonetheless, we voluntarily adopt the following GLBA-aligned
+            commitments regarding any nonpublic personal information (&quot;NPI&quot;) you provide
+            to us:
+          </p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>
+              <span className="text-white">We do not sell NPI.</span> We never sell, rent, or
+              license your nonpublic personal information to third parties for their marketing.
+            </li>
+            <li>
+              <span className="text-white">We do not share NPI with non-affiliates for their
+              marketing.</span> NPI is shared only with the service providers listed in
+              Section&nbsp;5 (authentication, transactional email, billing, hosting, public block
+              explorers), strictly to operate the Service.
+            </li>
+            <li>
+              <span className="text-white">No-opt-out promise.</span> Because we don&apos;t share
+              NPI with non-affiliates for their marketing in the first place, you have nothing to
+              opt out of. The protection is the default.
+            </li>
+            <li>
+              <span className="text-white">Safeguards.</span> We maintain administrative,
+              technical, and physical safeguards designed to protect the security and
+              confidentiality of your information (see Section&nbsp;10).
+            </li>
+            <li>
+              <span className="text-white">Former customers.</span> These same protections apply
+              to information about former customers as long as we retain it.
+            </li>
+          </ul>
+          <p>
+            If you have questions about this notice, email{" "}
+            <a
+              href="mailto:privacy@quillpay.org"
+              className="text-white underline underline-offset-4 decoration-zinc-700 hover:decoration-white"
+            >
+              privacy@quillpay.org
+            </a>
+            .
+          </p>
+        </Section>
+
+        <Section n={14} title="Changes">
           <p>
             We may update this Policy. Material changes will be communicated through the Service
             or by email. The &quot;Last updated&quot; date above shows the latest revision.
           </p>
         </Section>
 
-        <Section n={14} title="Contact">
+        <Section n={15} title="Contact">
           <p>
             For privacy questions, email{" "}
             <a
