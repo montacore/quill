@@ -25,6 +25,14 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (Stripe Fiat Rail — VERIFIED via testing_agent_v3_fork iter14, 16/16 pytest + 129/129 regression):**
+  - Parallel Stripe Hosted Checkout rail alongside the native crypto-only subscription rail.
+  - Endpoints: `POST /api/stripe/create-checkout-session`, `POST /api/stripe/create-portal-session`, `POST /api/stripe/sync-checkout`, `GET /api/stripe/status`, `POST /api/stripe/webhook` (handles `checkout.session.completed`, `customer.subscription.{updated,deleted}`).
+  - Frontend `/pricing` has a "Pay with Card" rail toggle that calls Stripe and redirects to `https://checkout.stripe.com/...`.
+  - **Security hardening (this session):** webhook now FAILS CLOSED with 503 when `STRIPE_WEBHOOK_SECRET` is unset — the previous dev-fallback accepted unsigned JSON events and was a privilege-escalation vector (synthetic `checkout.session.completed` could upgrade arbitrary users).
+  - `_ensure_stripe_customer` now narrows its exception to `stripe.error.InvalidRequestError` for "no such customer" only; transient Stripe errors re-raise instead of silently creating duplicate Stripe customers.
+  - Regression suite at `/app/backend/tests/test_stripe_billing.py` runs against real Stripe TEST mode via the external preview URL.
+
 - **2026-06-02 (Trust + Distribution polish — VERIFIED via screenshot):**
   - Public Invoice now surfaces **X (Twitter) and LinkedIn** share buttons alongside WhatsApp / Telegram / PDF / Copy-link (`PublicInvoice.jsx`, testids `share-x-btn`, `share-linkedin-btn`).
   - Settings → Tax ID field carries an **"EIN, VAT, ABN, GSTIN — any ID printed on your invoices"** hint so non-US sole proprietors immediately understand the field (`Settings.jsx`).

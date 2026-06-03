@@ -11,8 +11,6 @@ from __future__ import annotations
 import logging
 import os
 from datetime import datetime, timezone, timedelta
-from typing import Optional
-
 import stripe
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -72,9 +70,15 @@ async def _ensure_stripe_customer(user: dict) -> str:
             cust = await stripe.Customer.retrieve_async(cust_id)
             if not getattr(cust, "deleted", False):
                 return cust_id
-        except Exception as exc:  # noqa: BLE001
+        except stripe.error.InvalidRequestError as exc:
+            # "No such customer" — Stripe deleted it or DB is stale. Re-create.
             logger.warning("Stale stripe_customer_id %s for %s: %s",
                            cust_id, user["user_id"], exc)
+        except stripe.error.StripeError:
+            # Transient (rate limit, network, 5xx). Re-raise so the caller
+            # surfaces a clean 502 instead of silently creating duplicate
+            # Stripe customers on every retry.
+            raise
 
     cust = await stripe.Customer.create_async(
         email=user.get("email"),
@@ -275,27 +279,25 @@ async def stripe_webhook(request: Request):
     """Stripe webhook receiver.
 
     Handles `checkout.session.completed`, `customer.subscription.updated`,
-    `customer.subscription.deleted`. If STRIPE_WEBHOOK_SECRET is set we verify
-    the signature; otherwise we accept the parsed JSON body (dev/local).
+    `customer.subscription.deleted`. Signature verification is mandatory —
+    if STRIPE_WEBHOOK_SECRET is unset we fail closed (503) so an attacker
+    can't synthesize a `checkout.session.completed` and upgrade themselves
+    to a paid tier.
     """
     payload = await request.body()
     sig = request.headers.get("stripe-signature", "")
 
-    event: Optional[dict] = None
-    if STRIPE_WEBHOOK_SECRET:
-        try:
-            event = stripe.Webhook.construct_event(
-                payload, sig, STRIPE_WEBHOOK_SECRET
-            )
-        except Exception as exc:
-            logger.warning("Stripe webhook signature failed: %s", exc)
-            raise HTTPException(400, "Invalid Stripe signature") from exc
-    else:
-        try:
-            import json
-            event = json.loads(payload.decode("utf-8") or "{}")
-        except Exception as exc:
-            raise HTTPException(400, "Invalid JSON payload") from exc
+    if not STRIPE_WEBHOOK_SECRET:
+        logger.error("Stripe webhook received but STRIPE_WEBHOOK_SECRET is unset")
+        raise HTTPException(503, "Stripe webhook is not configured on this server")
+
+    try:
+        event = stripe.Webhook.construct_event(
+            payload, sig, STRIPE_WEBHOOK_SECRET
+        )
+    except Exception as exc:
+        logger.warning("Stripe webhook signature failed: %s", exc)
+        raise HTTPException(400, "Invalid Stripe signature") from exc
 
     etype = event.get("type") or ""
     obj = (event.get("data") or {}).get("object") or {}

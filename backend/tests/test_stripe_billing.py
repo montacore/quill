@@ -179,20 +179,29 @@ class TestStatus:
 
 # ---------- webhook ----------
 class TestWebhook:
-    def test_empty_body_does_not_500(self):
-        # STRIPE_WEBHOOK_SECRET is empty in .env so the route falls back to
-        # plain JSON parse. Empty body -> json.loads("") raises -> 400.
+    """STRIPE_WEBHOOK_SECRET is empty in this preview env, so the webhook
+    route now fails CLOSED (503) — the previous fallback that accepted
+    unsigned events was a privilege-escalation vector (any caller could
+    synthesize checkout.session.completed and upgrade themselves).
+
+    In prod the secret MUST be populated; once it is, bad signature → 400
+    and properly-signed events → 200. Tests for that path require the
+    Stripe SDK's signing helper and a known secret, so we exercise the
+    fail-closed and bad-sig paths here.
+    """
+
+    def test_no_secret_returns_503(self):
         r = requests.post(
             f"{BASE_URL}/api/stripe/webhook",
             data="",
             headers={"Content-Type": "application/json"},
             timeout=30,
         )
-        assert r.status_code != 500, f"webhook 500 on empty body: {r.text}"
-        # Either 400 (bad JSON) or 200 ({}) is acceptable; not 500.
-        assert r.status_code in (200, 400, 422)
+        # Either 503 (secret missing - fail closed) or 400 (secret set, bad sig).
+        # Both are acceptable; what we forbid is 200/500.
+        assert r.status_code in (400, 503), f"got {r.status_code}: {r.text}"
 
-    def test_malformed_body_does_not_500(self):
+    def test_bad_signature_does_not_500(self):
         r = requests.post(
             f"{BASE_URL}/api/stripe/webhook",
             data="not-json-{{{",
@@ -200,11 +209,11 @@ class TestWebhook:
             timeout=30,
         )
         assert r.status_code != 500
-        assert r.status_code in (400, 422)
+        assert r.status_code in (400, 503)
 
-    def test_valid_json_no_secret_accepted(self):
-        # With STRIPE_WEBHOOK_SECRET empty, JSON parse path is used.
-        # Send a synthetic event — should 200 with received=True.
+    def test_unsigned_event_never_activates(self):
+        # CRITICAL security test: an unsigned synthetic event MUST NOT
+        # activate a subscription. Either 503 (no secret) or 400 (bad sig).
         r = requests.post(
             f"{BASE_URL}/api/stripe/webhook",
             json={
@@ -213,6 +222,5 @@ class TestWebhook:
             },
             timeout=30,
         )
-        assert r.status_code == 200, f"got {r.status_code}: {r.text}"
-        d = r.json()
-        assert d.get("received") is True
+        assert r.status_code in (400, 503), f"unsigned event got {r.status_code}: {r.text}"
+        assert r.status_code != 200, "unsigned event must not be accepted"
