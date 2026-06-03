@@ -1,0 +1,31 @@
+{
+  "summary": "Frontend-only verification of /settings after Settings.jsx refactor (677 → 33 line orchestrator + 6 sub-components). All 7 sub-sections render and all wired flows persist via backend for both Pro and Free seeded users. No regressions detected.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/settings right column", "issues": ["NonCustodialCard re-uses the heading label 'Identity' even though the IdentityCard above it already uses 'Identity'. Two adjacent cards share the same overline header. This is pre-existing in IdentityCards.jsx (line 19/20). Consider renaming to 'Custody' or 'Non-custodial' for clarity. Not a refactor regression."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Cosmetic, optional) Rename the NonCustodialCard overline from 'Identity' to 'Custody' in /app/frontend/src/components/settings/IdentityCards.jsx to avoid two adjacent cards sharing the same header."
+  ],
+  "critical_code_review_comments": [
+    "Settings.jsx orchestrator is clean (33 lines) — good separation of concerns.",
+    "All 6 sub-components keep their own local state and own data-testids matching the original monolith; nothing leaked.",
+    "BrandingCard correctly gates writes via both fieldset[disabled] and disabled save button when subscription_tier === 'free'.",
+    "NotificationsCard auto-syncs from user.notification_prefs via useEffect — prevents stale state after refresh().",
+    "SubscriptionCard polls /api/billing/status only while a pending_invoice exists (good — no idle polling).",
+    "Minor: ProfileCard's save handler swallows the underlying API error message (generic 'Failed to save' toast). BrandingCard surfaces e.response.data.detail — consider parity."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only run)", "frontend": "100% (8/8 checklist items pass for both Pro and Free)"},
+  "test_credentials": "FREE tok_free_1780294386656 / PRO tok_pro_1780294386656 (from /app/memory/test_credentials.md). Injected via session_token cookie + cp_session_token localStorage on creator-hub-1294.preview.emergentagent.com.",
+  "seed_data_creation": "None — used pre-seeded P0 monetization users.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Settings refactor verified end-to-end. Pro user: ProfileCard PUT /api/profile=200 + 'Profile saved' toast; BrandingCard fieldset enabled, theme/color/tax-id save PUT=200; NotificationsCard switch PUT=200; SubscriptionCard shows 'Quill Pro' + 'Renews/expires Jul 1, 2026 · paid in ETH' + Change plan link + ETH/BTC platform wallets with copy buttons. DangerZone open→cancel→open→confirm flow → DELETE /api/wallet/purge-legacy=200. Free user: BrandingCard fieldset disabled (opacity-60 pointer-events-none) + branding-paywall-cta visible with /pricing upgrade link; SubscriptionCard shows 'Quill Free' + Upgrade link. All 7 data-testids (profile-section, branding-section, notifications-section, identity-card, subscription-card, non-custodial-card, danger-zone-card) render for both tiers. No page-level errors. Initial 401 in console is the pre-auth /api/auth/me hit before cookies attach on first render — expected, auto-recovers.",
+  "rca of the issue": "N/A — no defects found. Refactor is regression-free."
+}
