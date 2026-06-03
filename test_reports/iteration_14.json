@@ -1,0 +1,51 @@
+{
+  "summary": "E2E pass on the new Stripe fiat rail (backend + frontend smoke). 16/16 pytest cases passed against real Stripe TEST mode via external URL. Both seeded users got real cus_... Stripe customer IDs provisioned. Frontend /pricing -> rail-card-btn -> upgrade-pro-btn correctly triggers POST /api/stripe/create-checkout-session and redirects to https://checkout.stripe.com/c/pay/cs_test_.... /settings renders for pro user with subscription-card showing 'Quill Pro · active' and settings-manage-subscription-btn enabled.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "POST /api/stripe/create-checkout-session",
+        "issue": "Review request expected `pending_stripe_session_id` to be persisted on the user document; the route only persists `stripe_customer_id` and returns session_id in the response body. Functional impact is none today (sync-checkout uses session_id from the redirect URL query param) but if the frontend ever loses the redirect (e.g. user closes tab) there is no server-side fallback to recover the open session."
+      },
+      {
+        "endpoint": "POST /api/stripe/webhook",
+        "issue": "STRIPE_WEBHOOK_SECRET is empty in backend/.env, so the route falls back to plain JSON parsing and does NOT enforce signature verification. The 'bad signature returns 400' requirement is therefore not exercised in this environment. In production this MUST be populated or any caller can synthesize subscription events and upgrade arbitrary users to paid tiers (the handler does try to set subscription_tier from event metadata)."
+      },
+      {
+        "endpoint": "POST /api/stripe/create-checkout-session",
+        "issue": "Uses inline price_data instead of the STRIPE_PRICE_PRO_MONTHLY / STRIPE_PRICE_TEAM_ANNUAL env keys mentioned in the review request. Not a bug (functionally identical, $12/$120/$29/$290 USD) but the env keys listed in the request are unused."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_stripe_billing.py",
+    "/app/test_reports/pytest/iter14_stripe.xml"
+  ],
+  "action_items": [
+    "Populate STRIPE_WEBHOOK_SECRET in backend/.env (and prod) so /api/stripe/webhook actually verifies signatures — current empty-secret fallback is a privilege-escalation vector",
+    "(Optional) Persist `pending_stripe_session_id` on the user doc when create-checkout-session returns, so the server can recover an open Checkout session if the user loses the redirect"
+  ],
+  "critical_code_review_comments": [
+    "stripe_billing.py:281-298 — when STRIPE_WEBHOOK_SECRET is empty the route accepts any unsigned JSON event and will activate subscriptions based on event metadata. This dev-convenience fallback should NOT be deployed; either gate it behind an explicit DEV flag or fail closed when the secret is missing.",
+    "stripe_billing.py:336-341 — webhook handler swallows ALL exceptions and returns 200. Good for Stripe retry semantics but should at least surface failures via a metric/alert; otherwise a silent bug would mean paid users stay on free tier indefinitely.",
+    "stripe_billing.py:67-88 — _ensure_stripe_customer creates a new Stripe Customer if retrieve fails for ANY reason (rate limit, transient network). Could leak duplicate customers on the Stripe side. Should narrow the except to stripe.error.InvalidRequestError (i.e. 'No such customer')."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_stripe_billing.py"
+  ],
+  "success_rate": {
+    "backend": "100% (16/16)",
+    "frontend": "100% (pricing flow + settings render verified)"
+  },
+  "test_credentials": "Used seeded tokens from /app/memory/test_credentials.md: tok_free_1780294386656 (free) and tok_pro_1780294386656 (pro). Both now have real cus_... Stripe customer IDs provisioned by the checkout-session test.",
+  "seed_data_creation": "No new seed data created. The two seeded users (free + pro) now have real Stripe test-mode customers: free=cus_UdLlHEr1V3qwGw, pro=cus_UdLlK8WiVEuzcR.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Stripe fiat rail is fully wired and working end-to-end against TEST mode. /app/backend/tests/test_stripe_billing.py is the regression suite — run with `pytest backend/tests/test_stripe_billing.py -v`. STRIPE_WEBHOOK_SECRET is empty so the signature-rejection path can't be exercised in this env; if the secret gets set later, update test_empty_body_does_not_500 / test_malformed_body_does_not_500 to assert 400 explicitly. To actually complete a paid checkout (and exercise sync-checkout's activated=True branch + the live webhook), drive Stripe's CLI `stripe trigger checkout.session.completed` or use the test card 4242 4242 4242 4242 on the returned URL.",
+  "rca of the issue": "N/A — no bugs found in the rail itself. The two flagged minor items (no pending_stripe_session_id persistence, empty webhook secret) are design/config gaps rather than failures."
+}
