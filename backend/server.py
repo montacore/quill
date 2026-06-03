@@ -26,6 +26,7 @@ from routes import (
     splits,
     stripe_billing,
     tax,
+    tax_pack,
     wallet,
 )
 
@@ -57,6 +58,7 @@ api.include_router(tax.router)
 api.include_router(ai.router)
 api.include_router(billing.router)
 api.include_router(stripe_billing.router)
+api.include_router(tax_pack.router)
 
 app.include_router(api)
 

@@ -304,6 +304,12 @@ async def stripe_webhook(request: Request):
 
     try:
         if etype == "checkout.session.completed":
+            # Tax Season Pack pre-order (mode=payment, metadata.product=tax_pack)
+            if (obj.get("metadata") or {}).get("product") == "tax_pack":
+                from routes.tax_pack import apply_paid_preorder_from_webhook
+                await apply_paid_preorder_from_webhook(obj)
+                return {"received": True, "type": etype}
+
             meta_user = (obj.get("metadata") or {}).get("user_id")
             sub_id = obj.get("subscription")
             if meta_user and sub_id:
