@@ -83,6 +83,10 @@ class User(BaseModel):
     subscription_chain: Optional[str] = None  # btc | eth (the chain last paid on)
     subscription_current_period_end: Optional[str] = None
     subscription_started_at: Optional[str] = None
+    # Stripe rail (parallel with crypto). subscription_provider tells which rail paid.
+    subscription_provider: Optional[str] = None  # crypto | stripe | None
+    stripe_customer_id: Optional[str] = None
+    stripe_subscription_id: Optional[str] = None
     notification_prefs: NotificationPrefs = Field(default_factory=NotificationPrefs)
     onboarding_dismissed: bool = False
     # --- Branding (Pro/Team monetization features) ---

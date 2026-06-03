@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Check, Loader2, ArrowLeft, Bitcoin } from "lucide-react";
+import { Check, Loader2, ArrowLeft, Bitcoin, CreditCard } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -23,9 +23,10 @@ const Pricing = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [plans, setPlans] = useState(null);
-  const [busy, setBusy] = useState(null); // { tier, chain }
+  const [busy, setBusy] = useState(null); // { tier, rail }
   const [interval, setInterval] = useState("annual");
-  const [chain, setChain] = useState("eth"); // crypto rail
+  const [rail, setRail] = useState("card"); // card (Stripe) | crypto
+  const [chain, setChain] = useState("eth"); // crypto rail sub-option
 
   const currentTier = user ? (user?.subscription_tier || "free") : null;
 
@@ -38,8 +39,14 @@ const Pricing = () => {
       navigate("/");
       return;
     }
-    setBusy({ tier, chain });
+    setBusy({ tier, rail });
     try {
+      if (rail === "card") {
+        const r = await api.post("/stripe/create-checkout-session", { tier, interval });
+        // Hosted Stripe Checkout — full page redirect.
+        window.location.href = r.data.url;
+        return;
+      }
       const r = await api.post("/billing/subscribe", { tier, interval, chain });
       navigate(`/checkout/${r.data.sub_invoice_id}`);
     } catch (e) {
@@ -119,29 +126,62 @@ const Pricing = () => {
 
         <div
           role="tablist"
-          aria-label="Payment crypto"
+          aria-label="Payment rail"
           className="inline-flex border border-[#262626] rounded-md p-0.5 bg-[#0E0E0E]"
-          data-testid="chain-toggle"
+          data-testid="rail-toggle"
         >
           {[
-            { id: "eth", label: "Ethereum", Icon: EthGlyph },
-            { id: "btc", label: "Bitcoin", Icon: Bitcoin },
-          ].map(({ id, label, Icon }) => (
+            { id: "card", label: "Pay with Card", Icon: CreditCard, hint: "Stripe" },
+            { id: "crypto", label: "Pay with Crypto", Icon: Bitcoin, hint: null },
+          ].map(({ id, label, Icon, hint }) => (
             <button
               key={id}
               role="tab"
-              aria-selected={chain === id}
-              onClick={() => setChain(id)}
-              data-testid={`chain-${id}-btn`}
+              aria-selected={rail === id}
+              onClick={() => setRail(id)}
+              data-testid={`rail-${id}-btn`}
               className={`px-3 py-1.5 text-xs uppercase tracking-[0.22em] rounded inline-flex items-center gap-1.5 transition-colors ${
-                chain === id ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+                rail === id ? "bg-white text-black" : "text-zinc-400 hover:text-white"
               }`}
             >
               <Icon size={12} />
               {label}
+              {hint && (
+                <span className={`text-[9px] tracking-[0.18em] ${rail === id ? "text-zinc-600" : "text-zinc-500"}`}>
+                  · {hint}
+                </span>
+              )}
             </button>
           ))}
         </div>
+
+        {rail === "crypto" && (
+          <div
+            role="tablist"
+            aria-label="Payment crypto"
+            className="inline-flex border border-[#262626] rounded-md p-0.5 bg-[#0E0E0E]"
+            data-testid="chain-toggle"
+          >
+            {[
+              { id: "eth", label: "Ethereum", Icon: EthGlyph },
+              { id: "btc", label: "Bitcoin", Icon: Bitcoin },
+            ].map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={chain === id}
+                onClick={() => setChain(id)}
+                data-testid={`chain-${id}-btn`}
+                className={`px-3 py-1.5 text-xs uppercase tracking-[0.22em] rounded inline-flex items-center gap-1.5 transition-colors ${
+                  chain === id ? "bg-white text-black" : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Icon size={12} />
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="p-8 grid md:grid-cols-3 gap-6 max-w-6xl">
@@ -243,7 +283,9 @@ const Pricing = () => {
                   >
                     {isBusy && <Loader2 size={14} className="animate-spin" />}
                     {user
-                      ? `Upgrade to ${p.name} · pay in ${chain.toUpperCase()}`
+                      ? rail === "card"
+                        ? `Upgrade to ${p.name} · pay with card`
+                        : `Upgrade to ${p.name} · pay in ${chain.toUpperCase()}`
                       : "Sign in to upgrade"}
                   </button>
                 )}
@@ -253,12 +295,23 @@ const Pricing = () => {
         })}
       </div>
 
-      <div className="px-8 pb-16 max-w-3xl text-xs text-zinc-500 leading-relaxed">
-        Subscriptions are paid in <strong className="text-zinc-300">{chain.toUpperCase()}</strong> directly to the
-        Quill platform wallet — no card, no third-party processor. The crypto amount is locked at checkout for 1 hour.
-        Your plan unlocks strictly after <strong className="text-zinc-300">1 BTC</strong> or{" "}
-        <strong className="text-zinc-300">3 ETH</strong> on-chain confirmations. Your own client invoices
-        remain direct-wallet, non-custodial.
+      <div className="px-8 pb-16 max-w-3xl text-xs text-zinc-500 leading-relaxed" data-testid="pricing-footnote">
+        {rail === "card" ? (
+          <>
+            Card payments are processed by <strong className="text-zinc-300">Stripe</strong> — Quill never sees
+            your card. Cancel or update your card any time from Settings → Manage subscription. Your own client
+            invoices remain direct-wallet crypto, regardless of how you pay Quill.
+          </>
+        ) : (
+          <>
+            Crypto subscriptions are paid in <strong className="text-zinc-300">{chain.toUpperCase()}</strong>{" "}
+            directly to the Quill platform wallet — no card, no third-party processor. The crypto amount is
+            locked at checkout for 1 hour. Your plan unlocks strictly after{" "}
+            <strong className="text-zinc-300">1 BTC</strong> or{" "}
+            <strong className="text-zinc-300">3 ETH</strong> on-chain confirmations. Your own client invoices
+            remain direct-wallet, non-custodial.
+          </>
+        )}
       </div>
     </div>
   );
