@@ -4,7 +4,7 @@ import { api, fmtMoney } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
 import OnboardingChecklist from "@/components/OnboardingChecklist";
-import { Sparkles, ArrowUpRight, RefreshCw } from "lucide-react";
+import { Sparkles, ArrowUpRight, RefreshCw, FileText, X } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -25,6 +25,19 @@ const Dashboard = () => {
   const [forecastLoading, setForecastLoading] = useState(false);
   const chartRef = useRef(null);
   const [chartSize, setChartSize] = useState({ w: 0, h: 288 });
+  const [taxPackDismissed, setTaxPackDismissed] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem("quill_tax_pack_banner_dismissed") === "1";
+  });
+
+  const dismissTaxPack = () => {
+    setTaxPackDismissed(true);
+    try {
+      window.localStorage.setItem("quill_tax_pack_banner_dismissed", "1");
+    } catch {
+      /* localStorage unavailable */
+    }
+  };
 
   useEffect(() => {
     if (!chartRef.current) return;
@@ -66,6 +79,40 @@ const Dashboard = () => {
 
   return (
     <div data-testid="dashboard-page">
+      {!taxPackDismissed && (
+        <div
+          className="relative border border-[#1A1A1A] bg-[#0F0F0F] px-5 py-4 mb-6 flex items-center gap-4"
+          data-testid="tax-pack-banner"
+        >
+          <div className="hidden sm:flex h-9 w-9 items-center justify-center border border-[#262626] bg-[#0A0A0A] shrink-0">
+            <FileText size={14} className="text-amber-300/80" strokeWidth={2} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[10px] uppercase tracking-[0.22em] text-amber-300/80">
+              Tax Season Pack · 2025
+            </div>
+            <div className="text-sm text-zinc-200 mt-1 truncate">
+              Filing-ready IRS 8949 + CSV for every crypto invoice. Refundable $29 founder price.
+            </div>
+          </div>
+          <a
+            href="/tax-pack"
+            data-testid="tax-pack-banner-cta"
+            className="hidden sm:inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-white hover:text-amber-300 transition-colors"
+          >
+            Pre-order <ArrowUpRight size={12} />
+          </a>
+          <button
+            type="button"
+            onClick={dismissTaxPack}
+            aria-label="Dismiss"
+            data-testid="tax-pack-banner-dismiss"
+            className="ml-2 p-1 text-zinc-500 hover:text-white"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
       <PageHeader
         overline="Overview"
         title="Dashboard"

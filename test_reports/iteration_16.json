@@ -1,0 +1,33 @@
+{
+  "summary": "End-to-end testing of the Tax Season Pack feature (backend + frontend). All 4 backend endpoints pass (/stats, /waitlist, /preorder, /sync) including idempotency, invalid-email 4xx, Stripe TEST-mode session creation, and metadata.product gate on /sync. Stripe webhook routing confirmed regression-free (existing 16 stripe_billing tests all green). Frontend: /tax-pack renders publicly with NO /api/auth/me call, hero/form/price testids present, preorder flow navigates to a real checkout.stripe.com URL, waitlist flow shows success toast, dashboard banner renders for the PRO user with working CTA + dismiss + localStorage persistence across reload.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_tax_pack.py",
+    "/app/test_reports/pytest/iter16_tax_pack.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "routes/tax_pack.py is clean (255 lines) — proper async, EmailStr validation + regex backstop, idempotent /waitlist via early-return on existing email, /sync rejects non-cs_ prefix AND non-tax_pack metadata, mongodb writes exclude _id projection.",
+    "stripe_billing.py webhook (lines 306-311) correctly branches to apply_paid_preorder_from_webhook BEFORE the subscription handler — subscription path is fully preserved (verified by all 16 existing stripe_billing tests still passing).",
+    "TaxSeasonPack.jsx properly handles success (tp_session_id), cancel (tp_cancelled=1), and renders confirmed-state. Refundable copy and founder pricing rendered correctly.",
+    "AuthContext.jsx isPublicViewerRoute check correctly skips /auth/me for /tax-pack (verified: 0 calls during the test run on /tax-pack).",
+    "Dashboard.jsx banner uses lazy useState initializer reading localStorage — no flash-of-banner on dismissed reload; dismiss persists via key 'quill_tax_pack_banner_dismissed' = '1'.",
+    "Minor (non-blocking): /tax-pack/preorder inserts the pre-order doc AFTER Stripe session creation succeeds — if the user abandons checkout the pending doc is orphaned forever. Consider a TTL index on tax_pack_preorders { status: 'pending', created_at: ... } to garbage-collect abandoned sessions, OR move the insert before stripe with status='draft' and update to 'pending' after session create.",
+    "Minor: /tax-pack/sync does NOT check that the preorder doc belongs to the email currently in session/cookie (not applicable here since it's a public page, but worth a comment noting why no auth check)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_tax_pack.py (new — 7 test cases covering stats/waitlist/preorder/sync)"
+  ],
+  "success_rate": {"backend": "100% (7/7 new + 16/16 stripe_billing regression)", "frontend": "100% (5/5 flows: public load, no-auth-fetch, waitlist toast, preorder→Stripe URL, banner dismiss + reload persistence)"},
+  "test_credentials": "PRO user injected via cookie (session_token=tok_pro_1780294386656) + localStorage (cp_session_token) on creator-hub-1294.preview.emergentagent.com.",
+  "seed_data_creation": "Test-prefixed (TEST_*) emails written to tax_pack_preorders collection — safe to delete by prefix. No user docs created.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Tax Season Pack is fully tested and green. Backend tests live in /app/backend/tests/test_tax_pack.py (pytest). Frontend Playwright pattern: do NOT add an init script that removes 'quill_tax_pack_banner_dismissed' before reload — it runs on EVERY navigation and will wipe the dismiss flag (this was my first test bug; fixed in retest). Real Stripe TEST-mode keys are configured so the preorder flow actually creates a checkout.stripe.com session. /sync returns paid=false + payment_status='unpaid' because we cannot complete the payment in automated tests — this is the documented expected behavior.",
+  "rca of the issue": "No defects found. One initial test failure (banner reappearing after reload) was a test-script bug — the Playwright add_init_script was clearing the localStorage dismiss flag on every navigation including reload. After removing that line and re-running, banner persistence works correctly. The Dashboard.jsx lazy useState initializer reads localStorage at mount time and respects the persisted flag."
+}

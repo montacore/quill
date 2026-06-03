@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => {
     // Skip auth fetch on public-only viewer routes (no logged-in user expected there).
     const path = typeof window !== "undefined" ? window.location.pathname : "";
     const isPublicViewerRoute =
-      path.startsWith("/pay/") || path.startsWith("/public/invoice/");
+      path.startsWith("/pay/") || path.startsWith("/public/invoice/") || path.startsWith("/tax-pack");
     if (isPublicViewerRoute) {
       setLoading(false);
       return;

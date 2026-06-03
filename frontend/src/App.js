@@ -19,6 +19,7 @@ import CryptoCheckout from "@/pages/CryptoCheckout";
 import Terms from "@/pages/Terms";
 import Privacy from "@/pages/Privacy";
 import Refunds from "@/pages/Refunds";
+import TaxSeasonPack from "@/pages/TaxSeasonPack";
 import AppLayout from "@/components/AppLayout";
 import ErrorBoundary from "@/components/ErrorBoundary";
 
@@ -50,6 +51,7 @@ function App() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/refunds" element={<Refunds />} />
+            <Route path="/tax-pack" element={<TaxSeasonPack />} />
 
             <Route element={<Protected><AppLayout /></Protected>}>
               <Route path="/dashboard" element={<Dashboard />} />
