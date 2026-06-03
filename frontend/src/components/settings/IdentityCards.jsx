@@ -17,7 +17,7 @@ export const IdentityCard = () => {
 
 export const NonCustodialCard = () => (
   <div className="border border-[#262626] p-6" data-testid="non-custodial-card">
-    <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">Identity</div>
+    <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-3">Custody</div>
     <p className="text-[11px] text-zinc-500 leading-relaxed mb-3">
       Quill is non-custodial — funds flow straight from your client to your wallet,
       so you don't need to hand us any KYC documents to get paid.
