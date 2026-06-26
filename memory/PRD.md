@@ -25,6 +25,13 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (Horizontal-Scroll Showcase on Landing — iter18 VERIFIED 10/10 frontend):**
+  - New component `/app/frontend/src/components/landing/HorizontalShowcase.jsx` — Stripe/Linear style pinned section between Features and How-it-works. 4 product panels (Invoice Builder, Revenue Splits, Wallet, Tax Season Pack) pan horizontally as the user scrolls vertically. Pin distance = full track width; uses `scrub: 0.6` for buttery feel; `invalidateOnRefresh` so resize works.
+  - Each panel renders a stylized in-house mock (no external assets): MockInvoice (line items + faux QR), MockSplits (animated percentage bars), MockWallet (BTC/ETH/USDC ledger), MockTax (12-month bar chart). All mocks animate on `isActive` for an extra "wow" beat.
+  - Sub-elements: top counter chrome ('01 / 04'), bottom scaleX progress rail.
+  - Mobile (`max-width: 768px`) and `prefers-reduced-motion` bypass the pin and render panels as a vertical stack.
+  - Testing: `/app/test_reports/iteration_18.json` — 10/10 pass, pin verified (section.top stable at 0 across scrolls, track x: 0 → -5760), zero JS errors, no regressions on /pricing /terms /privacy /refunds /tax-pack.
+
 - **2026-02-XX (Awwwards-style scroll animations on Landing — iter17 VERIFIED 12/12 frontend):**
   - Added GSAP + ScrollTrigger (`gsap@3.15.0`). Scoped strictly to public Landing page `/`.
   - New components under `/app/frontend/src/components/landing/`:
