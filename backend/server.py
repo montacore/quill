@@ -78,6 +78,9 @@ async def ensure_indexes():
     from db import db
     await db.user_sessions.create_index("expires_at", expireAfterSeconds=0)
     await db.user_sessions.create_index("session_token", unique=True)
+    # Tax Pack: reap abandoned-checkout pre-order docs once their expires_at
+    # passes. Paid pre-orders $unset this field so they are retained forever.
+    await db.tax_pack_preorders.create_index("expires_at", expireAfterSeconds=0)
 
 
 @app.on_event("startup")

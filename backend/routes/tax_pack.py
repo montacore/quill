@@ -19,6 +19,7 @@ import logging
 import os
 import re
 import secrets
+from datetime import timedelta
 from typing import Optional
 
 import stripe
@@ -27,6 +28,9 @@ from pydantic import BaseModel, EmailStr
 
 from db import db
 from utils import iso, now_utc
+
+# Abandoned-checkout pre-orders are reaped after this window (BSON Date TTL).
+PENDING_TTL_HOURS = 24
 
 router = APIRouter(prefix="/tax-pack", tags=["tax-pack"])
 logger = logging.getLogger("quill.tax_pack")
@@ -104,6 +108,9 @@ async def preorder(body: PreorderRequest):
         "stripe_session_id": None,
         "created_at": iso(now_utc()),
         "paid_at": None,
+        # BSON Date — used by the TTL index to reap abandoned-checkout docs.
+        # Cleared via $unset on payment in /sync and apply_paid_preorder_from_webhook.
+        "expires_at": now_utc() + timedelta(hours=PENDING_TTL_HOURS),
     }
 
     try:
@@ -194,6 +201,12 @@ async def sync(body: SyncRequest):
     Idempotent — safe to call repeatedly. Marks the pre-order `paid` once
     Stripe confirms the session was completed. The Stripe webhook is the
     authoritative path; this endpoint is for instant UX feedback.
+
+    NOTE: intentionally unauthenticated. `/tax-pack` is a public top-of-funnel
+    landing page (anyone can pre-order without a Quill account). The Stripe
+    `session_id` itself is the capability token — it is only delivered to the
+    paying browser via Stripe's `success_url` redirect and is validated against
+    `metadata.product == 'tax_pack'` before any DB write.
     """
     if not stripe.api_key:
         raise HTTPException(503, "Payments are not configured on this server")
@@ -220,10 +233,16 @@ async def sync(body: SyncRequest):
         "stripe_session_id": session.id,
         "stripe_payment_intent": session.get("payment_intent"),
     }
+    unset: dict = {}
     if paid:
         update["status"] = "paid"
         update["paid_at"] = iso(now_utc())
-    await db.tax_pack_preorders.update_one({"id": pre_id}, {"$set": update})
+        # Stop the TTL reaper from deleting this doc.
+        unset["expires_at"] = ""
+    mongo_update: dict = {"$set": update}
+    if unset:
+        mongo_update["$unset"] = unset
+    await db.tax_pack_preorders.update_one({"id": pre_id}, mongo_update)
 
     return {
         "preorder_id": pre_id,
@@ -249,6 +268,8 @@ async def apply_paid_preorder_from_webhook(session_obj: dict) -> None:
                 "paid_at": iso(now_utc()),
                 "stripe_session_id": session_obj.get("id"),
                 "stripe_payment_intent": session_obj.get("payment_intent"),
-            }
+            },
+            # Stop the TTL reaper from deleting this paid doc.
+            "$unset": {"expires_at": ""},
         },
     )

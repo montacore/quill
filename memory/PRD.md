@@ -25,6 +25,12 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (Tax Season Pack polish — iter17, VERIFIED via 147/147 backend pytest):**
+  - Added BSON Date `expires_at` field (24h) on every freshly created `tax_pack_preorders` doc, plus a TTL index `expires_at_1` (`expireAfterSeconds=0`) registered on backend startup. Abandoned-checkout pre-orders are now auto-reaped after 24h.
+  - On successful payment (both `/api/tax-pack/sync` and Stripe webhook `apply_paid_preorder_from_webhook`), `expires_at` is `$unset` so paid pre-orders are retained indefinitely.
+  - Added inline docstring on `/api/tax-pack/sync` documenting why it is intentionally unauthenticated (public top-of-funnel; Stripe `session_id` is the capability token, and `metadata.product == 'tax_pack'` is validated before any DB write).
+  - Refreshed expired seeded test sessions (`tok_free_*`, `tok_pro_*`) for ~30 days; documented refresh procedure in `/app/memory/test_credentials.md`.
+
 - **2026-02-XX (Stripe Fiat Rail — VERIFIED via testing_agent_v3_fork iter14, 16/16 pytest + 129/129 regression):**
   - Parallel Stripe Hosted Checkout rail alongside the native crypto-only subscription rail.
   - Endpoints: `POST /api/stripe/create-checkout-session`, `POST /api/stripe/create-portal-session`, `POST /api/stripe/sync-checkout`, `GET /api/stripe/status`, `POST /api/stripe/webhook` (handles `checkout.session.completed`, `customer.subscription.{updated,deleted}`).
