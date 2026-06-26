@@ -1,0 +1,26 @@
+{
+  "summary": "Frontend-only testing of the Awwwards-style scroll-animated Landing page at '/'. All 12 specified test items PASSED. No JS exceptions, no broken integrations, no regressions on /pricing, /terms, /privacy, /refunds, /tax-pack. Reduced-motion path correctly skips animations while keeping all text content rendered.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_17.json", "/app/test_reports/landing_main.png"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "CustomCursor MutationObserver re-attaches mouseenter/mouseleave on EVERY DOM mutation (childList/subtree on body). On a heavy GSAP-animated page this can cause significant churn and unbounded listener thrash. Consider debouncing or scoping the observer, or using event delegation on document with a closest('a, button, [data-cursor-hover]') check.",
+    "Landing.jsx is now 593 lines — borderline. Consider extracting Hero, Features, HowItWorks, CTA into separate files under /pages/landing/ to keep under the 700-line guideline.",
+    "ScrollProgress and SplitWords both call gsap.registerPlugin(ScrollTrigger) at module top — fine, but redundant since Landing.jsx and CountUp.jsx do the same. Centralise once.",
+    "Two console 401 errors observed on page load — they come from an auth /me probe firing for anonymous visitors. Expected behaviour but adds noise; consider suppressing for the public landing route.",
+    "SplitWords renders a non-breaking-space-style trailing ' ' via JS but also wraps each word in inline-block spans with whiteSpace:'pre'. Works, but text-selection of the heading copies extra blank tokens — minor UX nit."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "not used — anonymous visitor test only",
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Verified items: (1) landing-brand visible, (2) scroll-progress-bar fixed at top and scaleX grows from 0 → 0.29 after one wheel down (scrub works), (3) hero-earnings-stat CountUp ends exactly at '$48,320.41' after ~2.5s, (4) custom-cursor-dot + custom-cursor-ring DOM-mounted, (5) scroll-ledger-path SVG path present on 1920px viewport, (6) features-heading text == 'A complete payment stack — without the patchwork.', (7) features-grid has 6 cards with titles Smart invoicing / Crypto-native payouts / Revenue splits / Unified ledger / Tax-ready / AI co-pilot — all reach opacity:1 after scrolling past the pinned +=140% range, (8) how-heading text == 'Four steps. One ledger.', (9) cta-heading text == 'Your money. All of it. In one place.', (10) hero-cta-btn / header-login-btn / footer-cta-btn all present and click without throwing, (11) footer-terms-link present, (12) /pricing /terms /privacy /refunds /tax-pack all return 200 with non-empty body and no pageerrors. Reduced-motion context (chromium browser.new_context(reduced_motion='reduce')): earnings shows '$48,320.41' immediately, SplitWords headings render full text, all 6 feature cards have computed opacity 1 (GSAP early-returns correctly).",
+  "rca of the issue": "No bugs found."
+}

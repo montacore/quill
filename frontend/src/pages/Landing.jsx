@@ -1,8 +1,16 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, Zap, Globe, GitBranch, ShieldCheck, Sparkles, Wallet } from "lucide-react";
 import { SiYoutube, SiTwitch, SiPatreon, SiTiktok, SiSpotify } from "react-icons/si";
 import { useAuth } from "@/context/AuthContext";
+import CustomCursor from "@/components/landing/CustomCursor";
+import ScrollProgress from "@/components/landing/ScrollProgress";
+import SplitWords from "@/components/landing/SplitWords";
+import CountUp from "@/components/landing/CountUp";
+
+gsap.registerPlugin(ScrollTrigger);
 
 // Motion variants ------------------------------------------------------------
 const ease = [0.22, 0.61, 0.36, 1];
@@ -31,6 +39,140 @@ const Landing = () => {
   const { login, user } = useAuth();
   const reduce = useReducedMotion();
 
+  // Refs for GSAP scroll-driven effects
+  const heroGlowARef = useRef(null);
+  const heroGlowBRef = useRef(null);
+  const heroCardRef = useRef(null);
+  const heroSectionRef = useRef(null);
+  const featuresSectionRef = useRef(null);
+  const featuresGridRef = useRef(null);
+  const ledgerPathRef = useRef(null);
+  const ctaSectionRef = useRef(null);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isTouch = window.matchMedia("(pointer: coarse)").matches;
+    if (!reduceMotion && !isTouch) {
+      document.body.classList.add("landing-cursor");
+    }
+    return () => document.body.classList.remove("landing-cursor");
+  }, []);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) return;
+
+    const ctx = gsap.context(() => {
+      // ── Hero parallax: ambient glows move slower than scroll, card lifts faster
+      if (heroGlowARef.current) {
+        gsap.to(heroGlowARef.current, {
+          yPercent: 40,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroSectionRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+      }
+      if (heroGlowBRef.current) {
+        gsap.to(heroGlowBRef.current, {
+          yPercent: -30,
+          xPercent: -10,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroSectionRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+      }
+      if (heroCardRef.current) {
+        gsap.to(heroCardRef.current, {
+          yPercent: -12,
+          rotateX: 4,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroSectionRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+      }
+
+      // ── Scroll-drawn ledger SVG path: stroke draws as user scrolls page
+      if (ledgerPathRef.current) {
+        const path = ledgerPathRef.current;
+        const length = path.getTotalLength();
+        gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
+        gsap.to(path, {
+          strokeDashoffset: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: document.documentElement,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.4,
+          },
+        });
+      }
+
+      // ── Pinned features section: pin while user scrolls, reveal cards in 3D stagger
+      if (featuresSectionRef.current && featuresGridRef.current) {
+        const cards = featuresGridRef.current.querySelectorAll("[data-feature-card]");
+        gsap.set(cards, { opacity: 0, y: 60, rotateX: -10, transformPerspective: 800 });
+        gsap
+          .timeline({
+            scrollTrigger: {
+              trigger: featuresSectionRef.current,
+              start: "top top",
+              end: "+=140%",
+              scrub: 0.6,
+              pin: true,
+              anticipatePin: 1,
+            },
+          })
+          .to(cards, {
+            opacity: 1,
+            y: 0,
+            rotateX: 0,
+            stagger: 0.12,
+            ease: "power3.out",
+          });
+      }
+
+      // ── CTA section subtle scale + blur reveal
+      if (ctaSectionRef.current) {
+        gsap.fromTo(
+          ctaSectionRef.current,
+          { scale: 0.96, filter: "blur(6px)" },
+          {
+            scale: 1,
+            filter: "blur(0px)",
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: ctaSectionRef.current,
+              start: "top 85%",
+              end: "top 50%",
+              scrub: 0.5,
+            },
+          }
+        );
+      }
+    });
+
+    // Refresh after fonts/images load to avoid wrong measurements
+    const refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 400);
+
+    return () => {
+      clearTimeout(refreshTimer);
+      ctx.revert();
+    };
+  }, []);
+
   const onCTA = () => {
     if (user) {
       window.location.href = "/dashboard";
@@ -44,6 +186,28 @@ const Landing = () => {
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-white">
+      {/* Awwwards-style overlays */}
+      <CustomCursor />
+      <ScrollProgress />
+
+      {/* Scroll-drawn ledger SVG: vertical hairline that draws as page scrolls */}
+      <svg
+        aria-hidden
+        className="hidden md:block pointer-events-none fixed top-0 left-6 h-screen w-8 z-20"
+        viewBox="0 0 32 100"
+        preserveAspectRatio="none"
+      >
+        <path
+          ref={ledgerPathRef}
+          d="M 16 0 L 16 22 L 6 32 L 16 42 L 26 52 L 16 62 L 16 100"
+          stroke="rgba(255,255,255,0.22)"
+          strokeWidth="0.4"
+          fill="none"
+          vectorEffect="non-scaling-stroke"
+          data-testid="scroll-ledger-path"
+        />
+      </svg>
+
       {/* Header */}
       <motion.header
         initial={{ y: -24, opacity: 0 }}
@@ -86,10 +250,11 @@ const Landing = () => {
       </motion.header>
 
       {/* Hero */}
-      <section className="grain border-b border-[#262626] relative overflow-hidden">
+      <section ref={heroSectionRef} className="grain border-b border-[#262626] relative overflow-hidden">
         <div className="grid-line absolute inset-0 opacity-50 pointer-events-none" />
         {/* soft ambient glow */}
         <motion.div
+          ref={heroGlowARef}
           aria-hidden
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -97,6 +262,7 @@ const Landing = () => {
           className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-white/[0.03] blur-3xl pointer-events-none"
         />
         <motion.div
+          ref={heroGlowBRef}
           aria-hidden
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -173,6 +339,7 @@ const Landing = () => {
 
             {/* Right preview card */}
             <motion.div
+              ref={heroCardRef}
               initial={{ opacity: 0, y: 24, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.9, delay: 0.25, ease }}
@@ -189,8 +356,9 @@ const Landing = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: 0.5, ease }}
                   className="font-mono text-4xl tracking-tight"
+                  data-testid="hero-earnings-stat"
                 >
-                  $48,320.41
+                  <CountUp value={48320.41} prefix="$" decimals={2} />
                 </motion.div>
                 <motion.div
                   variants={v || stagger}
@@ -267,7 +435,7 @@ const Landing = () => {
       </motion.section>
 
       {/* Features grid */}
-      <section id="features" className="border-b border-[#262626]">
+      <section ref={featuresSectionRef} id="features" className="border-b border-[#262626]">
         <div className="max-w-7xl mx-auto px-6 py-24">
           <motion.div
             variants={v || stagger}
@@ -278,9 +446,13 @@ const Landing = () => {
           >
             <motion.div variants={v || rise} className="md:col-span-5">
               <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4">What you get</div>
-              <h2 className="font-display text-4xl md:text-5xl tracking-tighter">
+              <SplitWords
+                as="h2"
+                className="font-display text-4xl md:text-5xl tracking-tighter"
+                data-testid="features-heading"
+              >
                 A complete payment stack — without the patchwork.
-              </h2>
+              </SplitWords>
             </motion.div>
             <motion.p variants={v || rise} className="md:col-span-6 md:col-start-7 text-zinc-400 text-base leading-relaxed">
               Stop juggling card processors, Wise, a crypto wallet, and a spreadsheet. Quill
@@ -289,11 +461,9 @@ const Landing = () => {
             </motion.p>
           </motion.div>
 
-          <motion.div
-            variants={v || stagger}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, amount: 0.15 }}
+          <div
+            ref={featuresGridRef}
+            data-testid="features-grid"
             className="grid md:grid-cols-3 border-l border-t border-[#262626]"
           >
             {[
@@ -304,11 +474,9 @@ const Landing = () => {
               { icon: ShieldCheck, t: "Tax-ready", d: "Live tax summaries by year and chain. Export to CSV in one click." },
               { icon: Sparkles, t: "AI co-pilot", d: "Forecast revenue and draft client follow-ups with Claude built-in." },
             ].map(({ icon: Icon, t, d }) => (
-              <motion.div
+              <div
                 key={t}
-                variants={v || rise}
-                whileHover={{ y: -3 }}
-                transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                data-feature-card
                 className="group p-8 border-r border-b border-[#262626] hover:bg-[#121212] transition-colors"
               >
                 <Icon
@@ -318,9 +486,9 @@ const Landing = () => {
                 />
                 <div className="mt-6 font-display text-xl tracking-tight">{t}</div>
                 <p className="text-zinc-400 text-sm mt-3 leading-relaxed">{d}</p>
-              </motion.div>
+              </div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -334,7 +502,13 @@ const Landing = () => {
             transition={{ duration: 0.6, ease }}
           >
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4">How it works</div>
-            <h2 className="font-display text-4xl md:text-5xl tracking-tighter mb-12">Four steps. One ledger.</h2>
+            <SplitWords
+              as="h2"
+              className="font-display text-4xl md:text-5xl tracking-tighter mb-12"
+              data-testid="how-heading"
+            >
+              Four steps. One ledger.
+            </SplitWords>
           </motion.div>
           <motion.div
             variants={v || stagger}
@@ -366,6 +540,7 @@ const Landing = () => {
 
       {/* CTA */}
       <motion.section
+        ref={ctaSectionRef}
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.4 }}
@@ -374,9 +549,13 @@ const Landing = () => {
         variants={v || fadeIn}
       >
         <div className="max-w-7xl mx-auto px-6 py-24 text-center">
-          <h2 className="font-display text-4xl md:text-6xl tracking-tighter">
-            Your money. <span className="text-zinc-500">All of it.</span> In one place.
-          </h2>
+          <SplitWords
+            as="h2"
+            className="font-display text-4xl md:text-6xl tracking-tighter"
+            data-testid="cta-heading"
+          >
+            Your money. All of it. In one place.
+          </SplitWords>
           <motion.button
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}

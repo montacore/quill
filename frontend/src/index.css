@@ -154,3 +154,10 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     outline: 2px solid #ffffff;
     outline-offset: 2px;
 }
+
+/* Awwwards-style cursor: hide default on fine-pointer devices when overlay cursor is active */
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    body.landing-cursor, body.landing-cursor * {
+        cursor: none !important;
+    }
+}
