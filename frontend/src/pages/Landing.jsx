@@ -9,6 +9,7 @@ import CustomCursor from "@/components/landing/CustomCursor";
 import ScrollProgress from "@/components/landing/ScrollProgress";
 import SplitWords from "@/components/landing/SplitWords";
 import CountUp from "@/components/landing/CountUp";
+import HorizontalShowcase from "@/components/landing/HorizontalShowcase";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -491,6 +492,9 @@ const Landing = () => {
           </div>
         </div>
       </section>
+
+      {/* Pinned horizontal-scroll product showcase (Stripe / Linear style) */}
+      <HorizontalShowcase />
 
       {/* How it works */}
       <section id="how" className="border-b border-[#262626]">

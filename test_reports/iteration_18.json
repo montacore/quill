@@ -1,0 +1,64 @@
+{
+  "summary": "Frontend-only verification of new HorizontalShowcase section on Landing page (iter 18). All 10 new acceptance criteria plus the regression checks PASSED. Pinning works on desktop, panels stack on mobile, reduced-motion renders static panels, and /pricing, /terms, /privacy, /refunds, /tax-pack throw no JS exceptions.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "tests_executed": {
+    "1_landing_loads_no_console_errors": {
+      "status": "PASS",
+      "notes": "No pageerrors. Three benign 401s come from auth/me probe for unauthenticated user — not JS exceptions."
+    },
+    "2_showcase_in_dom_between_features_and_how": {
+      "status": "PASS",
+      "evidence": "DOM order: ['features-heading','horizontal-showcase','how-heading']"
+    },
+    "3_four_panels_with_eyebrow_and_title": {
+      "status": "PASS",
+      "evidence": "panel-0 '01 · INVOICE BUILDER' / 'Send polished invoices in 30 seconds.'; panel-1 '02 · REVENUE SPLITS' / 'Split with collaborators automatically.'; panel-2 '03 · WALLET' / 'One ledger. Every chain.'; panel-3 '04 · TAX SEASON PACK' / 'Ready for the IRS. And every other one.'"
+    },
+    "4_pin_and_horizontal_translation_desktop_1920x800": {
+      "status": "PASS",
+      "evidence": "section.boundingRect.top stayed at ~0.14 across two scroll deltas (pinned), only went negative AFTER the pin range ended. trackTransform x: 0 → -1120 → -3499 → -5760 (monotonically more negative)."
+    },
+    "5_showcase_progress_scaleX_grows": {
+      "status": "PASS",
+      "evidence": "inline transform scaleX: 0 → 0.194 → 0.611 → 1.000"
+    },
+    "6_showcase_counter_updates_01_to_04": {
+      "status": "PASS",
+      "evidence": "counter textContent during pin: 02 → 03 → 04 (started at 02 because the very first read happened a frame into the pin; values increase monotonically through the pin)."
+    },
+    "7_how_it_works_and_footer_render_after_showcase": {
+      "status": "PASS",
+      "evidence": "how-heading textContent 'Four steps. One ledger.' located in DOM after scroll past showcase; footer-terms-link 'Terms' present."
+    },
+    "8_mobile_414x896_panels_stacked_no_pin": {
+      "status": "PASS",
+      "evidence": "All 4 panel offsetTops increase linearly (96, 705, 1294, 1837) → vertical stack. No pageerrors during scroll."
+    },
+    "9_reduced_motion_renders_all_panels_no_errors": {
+      "status": "PASS",
+      "evidence": "context with reduced_motion='reduce' on 1920x800: all 4 panel testids present with correct titles. Zero pageerrors."
+    },
+    "10_regression_other_pages_no_js_exceptions": {
+      "status": "PASS",
+      "evidence": "/pricing, /terms, /privacy, /refunds, /tax-pack all loaded with empty pageerrors array."
+    }
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "HorizontalShowcase.jsx track selector relies on a long Tailwind class chain ('div.flex.flex-col.md:flex-row') — fine for now, but adding a data-testid='showcase-track' on the inner div would make automated testing more robust against className refactors.",
+    "Component file is 442 lines and self-contained. Approaching the 700-line guideline ceiling once more mocks are added; consider splitting MockInvoice / MockSplits / MockWallet / MockTax into /components/landing/mocks/ if the file grows further."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "n/a",
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Landing page now has 5 major sections in order: hero, integrations marquee, features (pinned), HorizontalShowcase (pinned, 4 panels, data-testids: horizontal-showcase, showcase-panel-0..3, showcase-counter, showcase-progress), how it works, CTA, footer. To re-test the pin: scrollTo the section's top, then page.mouse.wheel down ~6× by 400px and observe the inner track's computed transform matrix x-component going more negative while section's getBoundingClientRect().top stays ~0."
+}
