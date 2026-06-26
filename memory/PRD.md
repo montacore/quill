@@ -25,6 +25,19 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (Awwwards-style scroll animations on Landing — iter17 VERIFIED 12/12 frontend):**
+  - Added GSAP + ScrollTrigger (`gsap@3.15.0`). Scoped strictly to public Landing page `/`.
+  - New components under `/app/frontend/src/components/landing/`:
+    - `CustomCursor.jsx` — minimal dot+ring overlay with smooth `quickTo` interpolation and hover-grow on interactive elements. Uses event delegation on `document` (no MutationObserver churn). Auto-hidden on `pointer: coarse` and `prefers-reduced-motion`.
+    - `ScrollProgress.jsx` — thin top progress bar driven by ScrollTrigger scrub (0 → full width).
+    - `SplitWords.jsx` — splits a string into per-word inline spans and reveals via vertical-mask `expo.out` on scroll into view; respects `prefers-reduced-motion`.
+    - `CountUp.jsx` — animated number that runs once when in view (used on hero `$48,320.41` stat).
+  - Landing.jsx wires GSAP `useEffect` for: (1) hero parallax on ambient glows (yPercent +40 / -30) + hero preview card (yPercent -12, rotateX 4), (2) page-long scroll-drawn SVG ledger path on the left rail (`vector-effect=non-scaling-stroke`, fixed h-screen w-8), (3) pinned features section (`pin: true, end: +=140%`) with 3D-staggered (rotateX -10° → 0°) card reveal, (4) CTA scale + blur reveal on scroll.
+  - Headings on Features/How-it-works/CTA swapped to `<SplitWords as="h2">` for word-by-word reveal.
+  - `index.css` adds `body.landing-cursor` rule to hide native cursor on fine-pointer non-reduced-motion devices; class toggled by Landing's mount effect (scoped, not global).
+  - All effects gated by `prefers-reduced-motion: reduce` — falls back to static content.
+  - Testing: `/app/test_reports/iteration_17.json` — 100% pass, no JS errors, no regressions on /pricing /terms /privacy /refunds /tax-pack.
+
 - **2026-02-XX (Tax Season Pack polish — iter17, VERIFIED via 147/147 backend pytest):**
   - Added BSON Date `expires_at` field (24h) on every freshly created `tax_pack_preorders` doc, plus a TTL index `expires_at_1` (`expireAfterSeconds=0`) registered on backend startup. Abandoned-checkout pre-orders are now auto-reaped after 24h.
   - On successful payment (both `/api/tax-pack/sync` and Stripe webhook `apply_paid_preorder_from_webhook`), `expires_at` is `$unset` so paid pre-orders are retained indefinitely.

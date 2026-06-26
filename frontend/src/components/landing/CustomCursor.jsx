@@ -40,37 +40,27 @@ const CustomCursor = () => {
       gsap.to(dot, { scale: 1, duration: 0.2, ease: "power2.out" });
     };
 
-    const attachHovers = () => {
-      const els = document.querySelectorAll("a, button, [data-cursor-hover]");
-      els.forEach((el) => {
-        el.addEventListener("mouseenter", grow);
-        el.addEventListener("mouseleave", shrink);
-      });
-      return els;
+    // Event delegation on document — single pair of listeners, robust to DOM churn
+    const HOVER_SELECTOR = "a, button, [data-cursor-hover]";
+    const onOver = (e) => {
+      if (e.target.closest && e.target.closest(HOVER_SELECTOR)) grow();
+    };
+    const onOut = (e) => {
+      const to = e.relatedTarget;
+      if (!to || !(to.closest && to.closest(HOVER_SELECTOR))) shrink();
     };
 
     window.addEventListener("mousemove", onMove);
-    // Initial attach + re-attach on DOM mutations (catches lazy mounts)
-    let attached = attachHovers();
-    const mo = new MutationObserver(() => {
-      attached.forEach((el) => {
-        el.removeEventListener("mouseenter", grow);
-        el.removeEventListener("mouseleave", shrink);
-      });
-      attached = attachHovers();
-    });
-    mo.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("mouseover", onOver);
+    document.addEventListener("mouseout", onOut);
 
     // show cursors only after mount (avoid flash at 0,0)
     gsap.set([dot, ring], { opacity: 1 });
 
     return () => {
       window.removeEventListener("mousemove", onMove);
-      attached.forEach((el) => {
-        el.removeEventListener("mouseenter", grow);
-        el.removeEventListener("mouseleave", shrink);
-      });
-      mo.disconnect();
+      document.removeEventListener("mouseover", onOver);
+      document.removeEventListener("mouseout", onOut);
     };
   }, []);
 
