@@ -25,6 +25,12 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (Smoothed motion + directional polish — iter20 VERIFIED 12/12 frontend):**
+  - **Hero orb has life**: continuous time-based Y rotation (~14°/s), gentle sine-wave X wobble + breathing scale + floating offset, sideways drift instead of just sinking on scroll (driftX up to +320px), and a smoothstep eased fade across the first 700px of scroll instead of a linear cliff. Verified: orb transform evolves over time without any user input (samples: rotateY 43° → 68° → 93°).
+  - **Global smoothing**: GSAP scrub values bumped from 0.6 → 1.0-1.2 across hero parallax, ledger SVG, pinned features, CTA reveal, and horizontal showcase. RAF lerp factor 0.08 → 0.06. CountUp duration 1.8s → 2.6s with `expo.out`.
+  - **Subtle directional cues** (eye path: Headline → orb → earnings card → CTA): added `.quill-cta-glow` pulsing radial glow ring behind both primary CTAs; added `.quill-shimmer` diagonal light sweep across hero preview card to pull eye to the $48,320.41 number; added `.quill-accent-underline` utility class for future heading accents. All cues silenced by `prefers-reduced-motion`.
+  - Testing: `/app/test_reports/iteration_20.json` — 12/12 PASS. Continuous orb motion verified on desktop AND mobile. Reduced-motion path verified to silence all CSS keyframes. Zero regressions on /pricing /terms /privacy /refunds /tax-pack.
+
 - **2026-02-XX (3D animated backdrop + magnetic CTAs on Landing — iter19 VERIFIED 9/9 frontend):**
   - New component `ThreeBackdrop.jsx` — full-viewport `position: fixed` "faux 3D" scene built with pure CSS + SVG (no WebGL deps). Composition: tilted CSS perspective grid floor that streams toward camera, SVG-projected wireframe icosahedron orb with green core glow that rotates and parallaxes with the mouse, 48 drifting particle dots, and a radial vignette overlay for text legibility. Single RAF lerps scroll + pointer toward target → applies grid tilt/shift, orb 3D rotation/scale/opacity, and particle layer offset. Orb fades out across the first 500px of scroll so it never overlaps lower sections.
   - Mobile: `deviceorientation` listener drives the same parallax target. CSS media query shrinks orb (220px) and tightens grid spacing.
