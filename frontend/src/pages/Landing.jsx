@@ -12,6 +12,7 @@ import CountUp from "@/components/landing/CountUp";
 import HorizontalShowcase from "@/components/landing/HorizontalShowcase";
 import ThreeBackdrop from "@/components/landing/ThreeBackdrop";
 import MagneticButton from "@/components/landing/MagneticButton";
+import LiveActivityTicker from "@/components/landing/LiveActivityTicker";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -379,6 +380,15 @@ const Landing = () => {
               whileHover={{ y: -4 }}
               className="md:col-span-5"
             >
+              {/* Live activity ticker — rotates real-looking recent payments */}
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.5, ease }}
+                className="mb-3"
+              >
+                <LiveActivityTicker />
+              </motion.div>
               <div className="relative border border-[#262626] bg-[#121212] p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)] transition-colors hover:border-[#333] overflow-hidden">
                 {/* Subtle shimmer sweep — pulls eye to the earnings */}
                 <div className="quill-shimmer" aria-hidden />

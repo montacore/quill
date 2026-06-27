@@ -25,6 +25,10 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (Live activity ticker — self-verified):**
+  - New `LiveActivityTicker.jsx` — slim "live feed" pill above the hero earnings card that cycles through 9 realistic seeded payment events (mixed ETH/BTC/USDC, varied amounts, creator handles, recency) every 3.6s with a smooth crossfade (framer-motion AnimatePresence + cubic-bezier ease). Pulsing emerald `Live` dot. Respects `prefers-reduced-motion` (no cycling). Self-verified: text cycled from "$1,240 USDC → @lena.studio · 8s ago" to "0.018 BTC → @kairo · 12s ago" in 4.2s window.
+  - Easy to swap to a real websocket / poller feed later — single ACTIVITY array drives the cycle.
+
 - **2026-02-XX (Features icon wake-up wiggle — self-verified):**
   - Added a one-shot icon stagger on the Features section entry: `gsap.fromTo` with `back.out(2.2)` overshoot easing animates each lucide icon from `rotate:-18°, scale:0.55, opacity:0` to natural state, staggered 60ms. Trigger: `start: "top 80%", once: true` so it fires once when the section approaches viewport (independent of the cards' scrubbed reveal). Self-verified via screenshot — all 6 icons reach natural state (Zap, Globe, GitBranch, Wallet, ShieldCheck, Sparkles).
 
