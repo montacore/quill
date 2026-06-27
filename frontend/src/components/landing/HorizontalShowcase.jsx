@@ -109,7 +109,7 @@ const HorizontalShowcase = () => {
   return (
     <section
       ref={sectionRef}
-      className="border-b border-[#262626] relative overflow-hidden bg-[#0A0A0A]"
+      className="border-b border-[#262626] relative overflow-hidden"
       data-testid="horizontal-showcase"
     >
       {/* Pinned chrome (visible only on desktop while pinned) */}

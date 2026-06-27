@@ -1,0 +1,31 @@
+{
+  "summary": "Iteration 19 frontend-only testing for the new ThreeBackdrop (CSS+SVG faux-3D scene) and MagneticButton CTA wrappers on the Landing page. All 9 requested checks PASS (10/10 including sub-checks). Backdrop mounts at position:fixed, orb transforms react to mouse movement, orb opacity fades from 1 at scrollY=0 to 0 at scrollY>=500 (verified at 600 and 900), MagneticButton CTAs remain clickable, mobile viewport (414x896) still renders the backdrop with correct mobile orb width (220px) and all hero elements visible, reduced-motion mode swaps in the static fallback and hides the full backdrop, and the full Landing regression (hero $48,320.41 count-up, features/how/cta headings, 4 horizontal-showcase panels with showcase-progress growing from scaleX(0) to scaleX(0.79)) is intact. /pricing, /terms, /privacy, /refunds, /tax-pack all load. No non-auth console errors. The only console errors observed are pre-existing 401s from authenticated /api endpoints fired by the unauthenticated visit (unchanged from prior iterations).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Landing — MagneticButton wrapper", "issues": ["MagneticButton sets style={{display:'inline-block'}} on its outer wrapper, but getComputedStyle reports display:'block' on that wrapper. The inner <span> correctly has display:'inline-block' so the magnetic translate animation still works and CTAs are clickable. Functionally fine; cosmetically the outer Tag is not behaving as declared. Likely a global CSS rule on plain <div> children, or Tailwind preflight on a sibling, is overriding it. Worth confirming by passing an explicit className with `inline-block` or using `as='span'`. NOT blocking."]}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_19.json"],
+  "action_items": [
+    "Optional: confirm MagneticButton outer wrapper actually renders inline-block (computed display is currently block). Consider rendering with `as=\"span\"` or appending an explicit `inline-block` className. Animation still works because the inner span is inline-block.",
+    "Pre-existing (not introduced this iteration): unauthenticated landing visit fires authenticated /api requests that respond with 401, polluting the console. Consider gating those calls behind an auth check on / when no token is present."
+  ],
+  "critical_code_review_comments": [
+    "ThreeBackdrop.jsx (323 lines) is fine size-wise; no DRY violations, no async/MongoDB concerns (pure client component).",
+    "MagneticButton.jsx correctly no-ops on (pointer:coarse) and prefers-reduced-motion devices — verified on mobile and reduced-motion contexts (no JS errors and CTAs remain clickable).",
+    "ThreeBackdrop correctly removes window listeners and cancels RAF on unmount.",
+    "Orb fade-out formula `max(0, 1 - scrollY/500)` matches spec: 1 at y=0, 0 by y>=500. Verified on 1920x800.",
+    "Reduced-motion fallback renders a fixed-position gradient with data-testid='three-backdrop-fallback' — correctly mounts and hides the animated backdrop. Verified via page.emulate_media(reduced_motion='reduce')."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100%"},
+  "test_credentials": "n/a — public landing page only",
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "ThreeBackdrop + MagneticButton verified passing 9/9 test groups. Test selectors used: [data-testid='three-backdrop'], [data-testid='three-backdrop-orb'], [data-testid='three-backdrop-fallback'], [data-testid='hero-cta-btn'], [data-testid='footer-cta-btn'], [data-testid='landing-brand'], [data-testid='hero-earnings-stat'], [data-testid='features-heading'], [data-testid='how-heading'], [data-testid='cta-heading'], [data-testid^='showcase-panel-'], [data-testid='showcase-progress']. Reduced-motion mode tested via page.emulate_media(reduced_motion='reduce'). Mobile mode tested via set_viewport_size(414x896); note that without true touch emulation the MagneticButton still binds mousemove on mobile viewport, but this didn't break anything in this run. If future tests want strict touch behavior, use a new browser context with has_touch=True and is_mobile=True.",
+  "rca of the issue": "n/a — no issues found requiring RCA. Minor cosmetic note on MagneticButton outer wrapper computed display documented above for the main agent."
+}

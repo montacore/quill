@@ -10,6 +10,8 @@ import ScrollProgress from "@/components/landing/ScrollProgress";
 import SplitWords from "@/components/landing/SplitWords";
 import CountUp from "@/components/landing/CountUp";
 import HorizontalShowcase from "@/components/landing/HorizontalShowcase";
+import ThreeBackdrop from "@/components/landing/ThreeBackdrop";
+import MagneticButton from "@/components/landing/MagneticButton";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -186,7 +188,12 @@ const Landing = () => {
   const v = reduce ? { hidden: { opacity: 1 }, show: { opacity: 1 } } : undefined;
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white">
+    <div className="min-h-screen bg-[#0A0A0A] text-white relative">
+      {/* 3D scroll-reactive backdrop */}
+      <ThreeBackdrop />
+
+      {/* All content sits above the fixed 3D scene */}
+      <div className="relative z-10">
       {/* Awwwards-style overlays */}
       <CustomCursor />
       <ScrollProgress />
@@ -302,21 +309,23 @@ const Landing = () => {
                 with collaborators, and keep a clean on-chain ledger of every payment — in one place.
               </motion.p>
               <motion.div variants={v || rise} className="mt-10 flex items-center gap-3 flex-wrap">
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ type: "spring", stiffness: 380, damping: 26 }}
-                  onClick={onCTA}
-                  data-testid="hero-cta-btn"
-                  className="group bg-white text-black px-6 py-3 rounded-md text-sm font-medium hover:bg-zinc-200 transition-colors inline-flex items-center gap-2"
-                >
-                  {user ? "Open dashboard" : "Continue with Google"}
-                  <ArrowRight
-                    size={14}
-                    strokeWidth={2.5}
-                    className="transition-transform duration-300 ease-out group-hover:translate-x-1"
-                  />
-                </motion.button>
+                <MagneticButton strength={0.3}>
+                  <motion.button
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ type: "spring", stiffness: 380, damping: 26 }}
+                    onClick={onCTA}
+                    data-testid="hero-cta-btn"
+                    className="group bg-white text-black px-6 py-3 rounded-md text-sm font-medium hover:bg-zinc-200 transition-colors inline-flex items-center gap-2"
+                  >
+                    {user ? "Open dashboard" : "Continue with Google"}
+                    <ArrowRight
+                      size={14}
+                      strokeWidth={2.5}
+                      className="transition-transform duration-300 ease-out group-hover:translate-x-1"
+                    />
+                  </motion.button>
+                </MagneticButton>
                 <motion.a
                   whileHover={{ y: -1 }}
                   href="#features"
@@ -560,21 +569,23 @@ const Landing = () => {
           >
             Your money. All of it. In one place.
           </SplitWords>
-          <motion.button
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ type: "spring", stiffness: 380, damping: 26 }}
-            onClick={onCTA}
-            data-testid="footer-cta-btn"
-            className="group mt-10 bg-white text-black px-8 py-3.5 rounded-md text-sm font-medium hover:bg-zinc-200 inline-flex items-center gap-2"
-          >
-            {user ? "Open dashboard" : "Start with Google"}
-            <ArrowRight
-              size={14}
-              strokeWidth={2.5}
-              className="transition-transform duration-300 ease-out group-hover:translate-x-1"
-            />
-          </motion.button>
+          <MagneticButton strength={0.35}>
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: "spring", stiffness: 380, damping: 26 }}
+              onClick={onCTA}
+              data-testid="footer-cta-btn"
+              className="group mt-10 bg-white text-black px-8 py-3.5 rounded-md text-sm font-medium hover:bg-zinc-200 inline-flex items-center gap-2"
+            >
+              {user ? "Open dashboard" : "Start with Google"}
+              <ArrowRight
+                size={14}
+                strokeWidth={2.5}
+                className="transition-transform duration-300 ease-out group-hover:translate-x-1"
+              />
+            </motion.button>
+          </MagneticButton>
           <div className="mt-6 text-xs text-zinc-500 uppercase tracking-[0.2em]">No credit card. Self-custody. Live on mainnet.</div>
         </div>
       </motion.section>
@@ -590,6 +601,7 @@ const Landing = () => {
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 };
