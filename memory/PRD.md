@@ -25,6 +25,14 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-27 (Real Google/YouTube OAuth — live):**
+  - New `/app/backend/routes/oauth.py` implements server-side OAuth 2.0 with the official endpoints (`accounts.google.com/o/oauth2/v2/auth` → `oauth2.googleapis.com/token`). Scopes: `openid email profile youtube.readonly`. Uses `access_type=offline` + `prompt=consent` so we always get a `refresh_token`. State stored in `oauth_states` collection (10-min TTL, one-shot — deleted after exchange to prevent replay).
+  - Callback: exchanges code → tokens → fetches `userinfo` + `youtube/v3/channels?mine=true` (channel title, subs, views, video count) → upserts `platform_connections.youtube` doc → 302 back to `/platforms?connected=youtube`.
+  - Tokens (`access_token`, `refresh_token`, `token_expires_at`) stay server-side only. `GET /api/platforms` now strips those fields before returning to frontend.
+  - Frontend `Platforms.jsx` rebuilt: live YouTube card with "Connect with Google" CTA → after OAuth, shows channel name + subs/views/videos stat grid + Disconnect button. Toast on success/error from URL params. Twitch + Patreon remain on roadmap.
+  - Env: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` added to `/app/backend/.env`. Redirect URI: `{APP_BASE_URL}/api/oauth/google/callback`.
+  - Verified: `/api/oauth/google/start` (authed) returns proper Google consent URL with all 4 scopes + signed state. `/api/platforms` confirmed to never leak tokens.
+
 - **2026-02-27 (Hero playground — self-verified):**
   - New `HeroPlayground.jsx` + wired into `Landing.jsx`. Three live toggles above the hero card:
     - **Persona tabs** (Solo / Studio / Agency) with a `layoutId` springy active pill — morphs earnings ($48k → $184k → $613k), delta (+24.6% → +38.2% → +52.1%), invoices/platforms/splits totals, recent rows, and the live activity ticker contents.

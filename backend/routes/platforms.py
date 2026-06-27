@@ -31,11 +31,16 @@ SYNC_TEMPLATES = {
 }
 
 
+_TOKEN_FIELDS = {"access_token", "refresh_token", "token_expires_at"}
+
+
 @router.get("")
 async def list_platforms(user=Depends(current_user)):
     conns = await db.platform_connections.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(20)
+    # Never expose stored OAuth tokens to the frontend
+    safe_conns = [{k: v for k, v in c.items() if k not in _TOKEN_FIELDS} for c in conns]
     revenue = await db.platform_revenue.find({"user_id": user["user_id"]}, {"_id": 0}).sort("period", 1).to_list(1000)
-    return {"connections": [serialize_doc(c) for c in conns], "revenue": [serialize_doc(r) for r in revenue]}
+    return {"connections": [serialize_doc(c) for c in safe_conns], "revenue": [serialize_doc(r) for r in revenue]}
 
 
 @router.post("/connect")

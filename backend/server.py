@@ -19,6 +19,7 @@ from routes import (
     dashboard,
     health,
     invoices,
+    oauth,
     payouts,
     platforms,
     profile,
@@ -52,6 +53,7 @@ api.include_router(public.router)
 api.include_router(splits.router)
 api.include_router(payouts.router)
 api.include_router(platforms.router)
+api.include_router(oauth.router)
 api.include_router(wallet.router)
 api.include_router(dashboard.router)
 api.include_router(tax.router)
