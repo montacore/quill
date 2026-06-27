@@ -25,6 +25,9 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (Features icon wake-up wiggle — self-verified):**
+  - Added a one-shot icon stagger on the Features section entry: `gsap.fromTo` with `back.out(2.2)` overshoot easing animates each lucide icon from `rotate:-18°, scale:0.55, opacity:0` to natural state, staggered 60ms. Trigger: `start: "top 80%", once: true` so it fires once when the section approaches viewport (independent of the cards' scrubbed reveal). Self-verified via screenshot — all 6 icons reach natural state (Zap, Globe, GitBranch, Wallet, ShieldCheck, Sparkles).
+
 - **2026-02-XX (Smoothed motion + directional polish — iter20 VERIFIED 12/12 frontend):**
   - **Hero orb has life**: continuous time-based Y rotation (~14°/s), gentle sine-wave X wobble + breathing scale + floating offset, sideways drift instead of just sinking on scroll (driftX up to +320px), and a smoothstep eased fade across the first 700px of scroll instead of a linear cliff. Verified: orb transform evolves over time without any user input (samples: rotateY 43° → 68° → 93°).
   - **Global smoothing**: GSAP scrub values bumped from 0.6 → 1.0-1.2 across hero parallax, ledger SVG, pinned features, CTA reveal, and horizontal showcase. RAF lerp factor 0.08 → 0.06. CountUp duration 1.8s → 2.6s with `expo.out`.

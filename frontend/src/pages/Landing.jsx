@@ -126,6 +126,7 @@ const Landing = () => {
       // ── Pinned features section: pin while user scrolls, reveal cards in 3D stagger
       if (featuresSectionRef.current && featuresGridRef.current) {
         const cards = featuresGridRef.current.querySelectorAll("[data-feature-card]");
+        const icons = featuresGridRef.current.querySelectorAll("[data-feature-card] svg");
         gsap.set(cards, { opacity: 0, y: 60, rotateX: -10, transformPerspective: 800 });
         gsap
           .timeline({
@@ -145,6 +146,25 @@ const Landing = () => {
             stagger: 0.12,
             ease: "power2.out",
           });
+
+        // Icon "wake up" wiggle — non-scrub, staggered 60ms with overshoot
+        gsap.fromTo(
+          icons,
+          { rotate: -18, scale: 0.55, opacity: 0 },
+          {
+            rotate: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.7,
+            stagger: 0.06,
+            ease: "back.out(2.2)",
+            scrollTrigger: {
+              trigger: featuresSectionRef.current,
+              start: "top 80%",
+              once: true,
+            },
+          }
+        );
       }
 
       // ── CTA section subtle scale + blur reveal
