@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -13,6 +13,8 @@ import HorizontalShowcase from "@/components/landing/HorizontalShowcase";
 import ThreeBackdrop from "@/components/landing/ThreeBackdrop";
 import MagneticButton from "@/components/landing/MagneticButton";
 import LiveActivityTicker from "@/components/landing/LiveActivityTicker";
+import HeroPlayground from "@/components/landing/HeroPlayground";
+import { CURRENCIES, PERSONAS, ACCENTS, formatMoney } from "@/components/landing/playgroundData";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -42,6 +44,34 @@ const fadeIn = {
 const Landing = () => {
   const { login, user } = useAuth();
   const reduce = useReducedMotion();
+
+  // Hero playground state — persona morphs data, currency reformats values,
+  // accent paints CSS variable used across the hero
+  const [persona, setPersona] = useState(PERSONAS[0]);
+  const [currency, setCurrency] = useState(CURRENCIES[0]);
+  const [accent, setAccent] = useState(() => {
+    if (typeof window === "undefined") return ACCENTS[0];
+    const saved = window.localStorage.getItem("quill-accent");
+    return ACCENTS.find((a) => a.id === saved) || ACCENTS[0];
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("quill-accent", accent.id);
+    } catch (_) {
+      /* ignore quota / private-mode errors */
+    }
+  }, [accent]);
+
+  // Recompute persona-driven hero card values in the chosen currency
+  const heroStats = useMemo(
+    () => [
+      { label: "Invoices",   v: formatMoney(persona.invoices.total,  currency), c: "text-white" },
+      { label: "Platforms",  v: formatMoney(persona.platforms.total, currency), c: "text-white" },
+      { label: "Splits paid",v: formatMoney(persona.splits.total,    currency), c: "text-zinc-400" },
+    ],
+    [persona, currency]
+  );
 
   // Refs for GSAP scroll-driven effects
   const heroGlowARef = useRef(null);
@@ -209,7 +239,10 @@ const Landing = () => {
   const v = reduce ? { hidden: { opacity: 1 }, show: { opacity: 1 } } : undefined;
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white relative">
+    <div
+      className="min-h-screen bg-[#0A0A0A] text-white relative"
+      style={{ "--quill-accent": accent.hsl }}
+    >
       {/* 3D scroll-reactive backdrop */}
       <ThreeBackdrop />
 
@@ -363,7 +396,10 @@ const Landing = () => {
                 className="mt-10 flex items-center gap-6 text-zinc-500 text-xs uppercase tracking-[0.2em]"
               >
                 <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 pulse-dot" />
+                  <span
+                    className="w-2 h-2 rounded-full pulse-dot"
+                    style={{ backgroundColor: "hsl(var(--quill-accent))" }}
+                  />
                   Live now
                 </span>
                 <span>No platform fee · non-custodial</span>
@@ -380,6 +416,16 @@ const Landing = () => {
               whileHover={{ y: -4 }}
               className="md:col-span-5"
             >
+              {/* Interactive playground — persona / currency / accent */}
+              <HeroPlayground
+                persona={persona}
+                onPersona={setPersona}
+                currency={currency}
+                onCurrency={setCurrency}
+                accent={accent}
+                onAccent={setAccent}
+              />
+
               {/* Live activity ticker — rotates real-looking recent payments */}
               <motion.div
                 initial={{ opacity: 0, y: -8 }}
@@ -387,35 +433,43 @@ const Landing = () => {
                 transition={{ duration: 0.7, delay: 0.5, ease }}
                 className="mb-3"
               >
-                <LiveActivityTicker />
+                <LiveActivityTicker items={persona.ticker} />
               </motion.div>
               <div className="relative border border-[#262626] bg-[#121212] p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)] transition-colors hover:border-[#333] overflow-hidden">
                 {/* Subtle shimmer sweep — pulls eye to the earnings */}
                 <div className="quill-shimmer" aria-hidden />
                 <div className="flex items-center justify-between mb-6 relative">
                   <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Earnings · 30d</div>
-                  <div className="text-[10px] uppercase tracking-[0.22em] text-emerald-400">+24.6%</div>
+                  <div
+                    className="text-[10px] uppercase tracking-[0.22em]"
+                    style={{ color: "hsl(var(--quill-accent))" }}
+                    data-testid="hero-earnings-delta"
+                  >
+                    {persona.delta}
+                  </div>
                 </div>
                 <motion.div
-                  initial={{ opacity: 0, y: 6 }}
+                  key={`${persona.id}-${currency.code}`}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.5, ease }}
+                  transition={{ duration: 0.5, ease }}
                   className="font-mono text-4xl tracking-tight"
                   data-testid="hero-earnings-stat"
                 >
-                  <CountUp value={48320.41} prefix="$" decimals={2} />
+                  <CountUp
+                    value={persona.earnings * currency.rate}
+                    prefix={currency.symbol}
+                    decimals={currency.code === "JPY" ? 0 : 2}
+                  />
                 </motion.div>
                 <motion.div
+                  key={`stats-${persona.id}-${currency.code}`}
                   variants={v || stagger}
                   initial="hidden"
                   animate="show"
                   className="grid grid-cols-3 gap-px bg-[#262626] mt-6 border border-[#262626]"
                 >
-                  {[
-                    { label: "Invoices", v: "$12,400", c: "text-white" },
-                    { label: "Platforms", v: "$31,920", c: "text-white" },
-                    { label: "Splits paid", v: "$4,000", c: "text-zinc-400" },
-                  ].map((s) => (
+                  {heroStats.map((s) => (
                     <motion.div key={s.label} variants={v || riseSmall} className="bg-[#121212] p-4">
                       <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">{s.label}</div>
                       <div className={`font-mono text-sm mt-2 ${s.c}`}>{s.v}</div>
@@ -423,26 +477,26 @@ const Landing = () => {
                   ))}
                 </motion.div>
                 <motion.div
+                  key={`recent-${persona.id}-${currency.code}`}
                   variants={v || stagger}
                   initial="hidden"
                   animate="show"
                   className="mt-6 space-y-3"
                 >
-                  {[
-                    { name: "YouTube AdSense", val: "+$9,432.10", state: "Settled" },
-                    { name: "Acme Co. — USDC", val: "+$2,500.00", state: "Paid" },
-                    { name: "USDC payout", val: "−$5,000.00", state: "Processing" },
-                  ].map((r) => (
+                  {persona.recent.map((r) => (
                     <motion.div
-                      key={r.name}
+                      key={r.title}
                       variants={v || riseSmall}
                       className="flex items-center justify-between text-sm"
                     >
                       <div>
-                        <div className="text-white">{r.name}</div>
-                        <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500 mt-0.5">{r.state}</div>
+                        <div className="text-white">{r.title}</div>
+                        <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500 mt-0.5">{r.sub}</div>
                       </div>
-                      <div className="font-mono text-zinc-300">{r.val}</div>
+                      <div className="font-mono text-zinc-300">
+                        {r.sign}
+                        {formatMoney(r.amt, currency)}
+                      </div>
                     </motion.div>
                   ))}
                 </motion.div>

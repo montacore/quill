@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
  * Pure presentational — no backend wiring yet. Easy to swap to a real
  * websocket / poller later.
  */
-const ACTIVITY = [
+const DEFAULT_ACTIVITY = [
   { amt: "0.042 ETH",  to: "@nikolai.eth",     ago: "2s",  chain: "ETH"  },
   { amt: "$1,240 USDC", to: "@lena.studio",    ago: "8s",  chain: "USDC" },
   { amt: "0.018 BTC",  to: "@kairo",           ago: "12s", chain: "BTC"  },
@@ -22,21 +22,28 @@ const ACTIVITY = [
   { amt: "0.12 ETH",   to: "@reza.audio",      ago: "2m",  chain: "ETH"  },
 ];
 
-const LiveActivityTicker = () => {
+const LiveActivityTicker = ({ items }) => {
+  const activity = items && items.length ? items : DEFAULT_ACTIVITY;
   const [i, setI] = useState(0);
   const iRef = useRef(0);
+
+  // Reset index when items change (persona switch) so we don't index OOB
+  useEffect(() => {
+    iRef.current = 0;
+    setI(0);
+  }, [activity]);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) return;
     const id = setInterval(() => {
-      iRef.current = (iRef.current + 1) % ACTIVITY.length;
+      iRef.current = (iRef.current + 1) % activity.length;
       setI(iRef.current);
     }, 3600);
     return () => clearInterval(id);
-  }, []);
+  }, [activity]);
 
-  const item = ACTIVITY[i];
+  const item = activity[i];
 
   return (
     <div
@@ -45,10 +52,19 @@ const LiveActivityTicker = () => {
     >
       {/* Pulsing live dot */}
       <span className="relative inline-flex w-2 h-2" aria-hidden>
-        <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-60" />
-        <span className="absolute inset-0 rounded-full bg-emerald-400" />
+        <span
+          className="absolute inset-0 rounded-full animate-ping opacity-60"
+          style={{ backgroundColor: "hsl(var(--quill-accent, 152 76% 64%))" }}
+        />
+        <span
+          className="absolute inset-0 rounded-full"
+          style={{ backgroundColor: "hsl(var(--quill-accent, 152 76% 64%))" }}
+        />
       </span>
-      <span className="text-[10px] uppercase tracking-[0.22em] text-emerald-400 font-mono">
+      <span
+        className="text-[10px] uppercase tracking-[0.22em] font-mono"
+        style={{ color: "hsl(var(--quill-accent, 152 76% 64%))" }}
+      >
         Live
       </span>
       <span className="text-zinc-600">·</span>
