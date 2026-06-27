@@ -10,7 +10,7 @@ const MagneticButton = ({
   children,
   strength = 0.25,
   className = "",
-  as: Tag = "div",
+  as: Tag = "span",
   ...rest
 }) => {
   const wrapRef = useRef(null);
@@ -53,8 +53,7 @@ const MagneticButton = ({
   return (
     <Tag
       ref={wrapRef}
-      className={className}
-      style={{ display: "inline-block" }}
+      className={`inline-block ${className}`}
       {...rest}
     >
       <span

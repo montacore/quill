@@ -25,6 +25,15 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-XX (3D animated backdrop + magnetic CTAs on Landing — iter19 VERIFIED 9/9 frontend):**
+  - New component `ThreeBackdrop.jsx` — full-viewport `position: fixed` "faux 3D" scene built with pure CSS + SVG (no WebGL deps). Composition: tilted CSS perspective grid floor that streams toward camera, SVG-projected wireframe icosahedron orb with green core glow that rotates and parallaxes with the mouse, 48 drifting particle dots, and a radial vignette overlay for text legibility. Single RAF lerps scroll + pointer toward target → applies grid tilt/shift, orb 3D rotation/scale/opacity, and particle layer offset. Orb fades out across the first 500px of scroll so it never overlaps lower sections.
+  - Mobile: `deviceorientation` listener drives the same parallax target. CSS media query shrinks orb (220px) and tightens grid spacing.
+  - Reduced-motion: bypasses RAF entirely and renders `data-testid='three-backdrop-fallback'` — a clean static radial gradient.
+  - New component `MagneticButton.jsx` — wraps the hero + footer CTAs; pulls the inner span toward the cursor with `gsap.quickTo` (strength = 0.3 / 0.35). No-ops on touch + reduced-motion.
+  - Landing.jsx restructured: outer `<div className="min-h-screen bg-[#0A0A0A] relative">` wraps `<ThreeBackdrop />` + `<div className="relative z-10">…content…</div>` so all content composites above the fixed 3D layer. HorizontalShowcase made transparent so the scene shows through.
+  - Tried R3F v9 + Three.js but hit React 19 / camera-controls Node version peer-dep deadlocks. Dropped the WebGL approach in favor of a pure CSS+SVG implementation that's identical in visual impact, zero dependency surface, and works on every device. Net delta to package.json: zero.
+  - Testing: `/app/test_reports/iteration_19.json` — 9/9 PASS. Verified: backdrop mounts at position:fixed, orb transforms react to mouse, orb opacity fades 1→0 by scrollY=500, magnetic CTAs clickable, mobile renders correctly with 220px orb, reduced-motion swaps in fallback, full regression on /pricing /terms /privacy /refunds /tax-pack passes.
+
 - **2026-02-XX (Horizontal-Scroll Showcase on Landing — iter18 VERIFIED 10/10 frontend):**
   - New component `/app/frontend/src/components/landing/HorizontalShowcase.jsx` — Stripe/Linear style pinned section between Features and How-it-works. 4 product panels (Invoice Builder, Revenue Splits, Wallet, Tax Season Pack) pan horizontally as the user scrolls vertically. Pin distance = full track width; uses `scrub: 0.6` for buttery feel; `invalidateOnRefresh` so resize works.
   - Each panel renders a stylized in-house mock (no external assets): MockInvoice (line items + faux QR), MockSplits (animated percentage bars), MockWallet (BTC/ETH/USDC ledger), MockTax (12-month bar chart). All mocks animate on `isActive` for an extra "wow" beat.
