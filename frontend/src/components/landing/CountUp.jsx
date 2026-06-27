@@ -14,7 +14,7 @@ const CountUp = ({
   prefix = "",
   suffix = "",
   decimals = 0,
-  duration = 1.8,
+  duration = 2.6,
   className = "",
   ...rest
 }) => {
@@ -33,7 +33,7 @@ const CountUp = ({
     const tween = gsap.to(obj, {
       n: value,
       duration,
-      ease: "power3.out",
+      ease: "expo.out",
       onUpdate: () => setDisplay(format(obj.n, prefix, suffix, decimals)),
       scrollTrigger: {
         trigger: el,

@@ -24,6 +24,7 @@ const ThreeBackdrop = () => {
   const target = useRef({ x: 0, y: 0, s: 0 });
   const current = useRef({ x: 0, y: 0, s: 0 });
   const rafRef = useRef(null);
+  const startTimeRef = useRef(0);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -54,11 +55,14 @@ const ThreeBackdrop = () => {
       window.addEventListener("deviceorientation", onOrient, true);
     }
 
-    const tick = () => {
-      // Lerp toward target
-      current.current.x += (target.current.x - current.current.x) * 0.08;
-      current.current.y += (target.current.y - current.current.y) * 0.08;
-      current.current.s += (target.current.s - current.current.s) * 0.1;
+    const tick = (now) => {
+      if (!startTimeRef.current) startTimeRef.current = now;
+      const t = (now - startTimeRef.current) / 1000; // seconds since mount
+
+      // Smoother lerp toward target (0.06 for buttery feel)
+      current.current.x += (target.current.x - current.current.x) * 0.06;
+      current.current.y += (target.current.y - current.current.y) * 0.06;
+      current.current.s += (target.current.s - current.current.s) * 0.07;
 
       const { x, y, s } = current.current;
 
@@ -69,21 +73,42 @@ const ThreeBackdrop = () => {
         gridRef.current.style.transform = `perspective(800px) rotateX(${tilt}deg) translateY(${ty}px) translateX(${x * 30}px)`;
       }
 
-      // Orb: visible mostly in hero; fades out and shrinks quickly past hero
+      // Orb: continuous life — always rotating, gently breathing, drifting sideways
+      // as the user scrolls past, instead of just sinking & disappearing.
       if (orbRef.current) {
-        // Fade across first 500px of scroll regardless of total page height
         const rawY = window.scrollY;
-        const fade = Math.max(0, 1 - rawY / 500);
-        const rotY = s * 280 + x * 20;
-        const rotX = -10 + y * 18 + s * 30;
-        const scale = fade * (1 + y * 0.04);
-        orbRef.current.style.transform = `translate3d(${x * 30}px, ${-y * 25 - rawY * 0.3}px, 0) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${Math.max(0, scale)})`;
+        // Eased fade across first 700px (cubic ease-in-out)
+        const p = Math.min(1, rawY / 700);
+        const fade = 1 - p * p * (3 - 2 * p); // smoothstep
+        // Always-on motion: continuous rotation + sine breathing
+        const baseRotY = t * 14; // slow constant Y rotation (deg/s)
+        const baseRotX = -8 + Math.sin(t * 0.5) * 6; // gentle X wobble
+        const breathScale = 1 + Math.sin(t * 0.7) * 0.04;
+        const floatY = Math.sin(t * 0.6) * 18;
+        const floatX = Math.cos(t * 0.45) * 14;
+
+        // Scroll-reactive: drift sideways and tilt away (don't just shrink)
+        const driftX = p * 320;          // px right
+        const driftY = p * 80;           // px down
+        const tiltAway = p * 35;         // extra tilt as it leaves
+
+        // Mouse parallax
+        const mouseX = x * 36;
+        const mouseY = -y * 28;
+
+        const finalX = floatX + mouseX + driftX;
+        const finalY = floatY + mouseY + driftY;
+        const finalRotY = baseRotY + x * 18;
+        const finalRotX = baseRotX + y * 14 - tiltAway;
+        const finalScale = breathScale * (1 - p * 0.25);
+
+        orbRef.current.style.transform = `translate3d(${finalX}px, ${finalY}px, 0) rotateX(${finalRotX}deg) rotateY(${finalRotY}deg) scale(${finalScale})`;
         orbRef.current.style.opacity = String(fade);
       }
 
-      // Particle layer parallax
+      // Particle layer parallax + drift over time
       if (particlesRef.current) {
-        particlesRef.current.style.transform = `translate3d(${x * 20}px, ${y * 14 - s * 80}px, 0)`;
+        particlesRef.current.style.transform = `translate3d(${x * 24 + Math.sin(t * 0.3) * 6}px, ${y * 18 - s * 80 + Math.cos(t * 0.25) * 4}px, 0)`;
       }
 
       rafRef.current = requestAnimationFrame(tick);

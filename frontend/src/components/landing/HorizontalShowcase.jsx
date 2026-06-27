@@ -80,7 +80,7 @@ const HorizontalShowcase = () => {
           trigger: section,
           start: "top top",
           end: () => `+=${distance()}`,
-          scrub: 0.6,
+          scrub: 1.2,
           pin: true,
           anticipatePin: 1,
           invalidateOnRefresh: true,

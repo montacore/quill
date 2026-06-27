@@ -161,3 +161,80 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
         cursor: none !important;
     }
 }
+
+/* ── Subtle "where to look" attention cues (Landing) ────────────────── */
+
+/* 1) Soft pulsing ring behind primary CTAs — pulls eye to action */
+@keyframes quill-cta-pulse {
+    0%, 100% { opacity: 0.55; transform: scale(1); }
+    50%      { opacity: 0.9;  transform: scale(1.06); }
+}
+.quill-cta-glow {
+    position: absolute;
+    inset: -8px;
+    border-radius: 14px;
+    background: radial-gradient(ellipse at center, rgba(255,255,255,0.35), transparent 70%);
+    filter: blur(14px);
+    z-index: -1;
+    pointer-events: none;
+    animation: quill-cta-pulse 3.2s ease-in-out infinite;
+}
+
+/* 2) Shimmer sweep across hero preview card — draws eye to earnings */
+@keyframes quill-shimmer {
+    0%   { transform: translateX(-120%) skewX(-12deg); }
+    100% { transform: translateX(220%)  skewX(-12deg); }
+}
+.quill-shimmer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: inherit;
+}
+.quill-shimmer::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 35%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.06) 40%,
+        rgba(255, 255, 255, 0.14) 50%,
+        rgba(255, 255, 255, 0.06) 60%,
+        transparent 100%
+    );
+    animation: quill-shimmer 6s ease-in-out infinite;
+    animation-delay: 1.4s;
+}
+
+/* 3) Soft underline accent for section headlines (subtle attention) */
+@keyframes quill-underline-draw {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+}
+.quill-accent-underline {
+    position: relative;
+}
+.quill-accent-underline::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -10px;
+    width: 56px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.85), rgba(255,255,255,0));
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: quill-underline-draw 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation-delay: 0.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quill-cta-glow,
+    .quill-shimmer::after,
+    .quill-accent-underline::after { animation: none !important; }
+}
