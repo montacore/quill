@@ -25,6 +25,14 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-27 (Code-quality refactor pass — testing_agent verified 100%):**
+  - Wrapped `load` / `loadBilling` / `loadStats` in `useCallback` and added them to `useEffect` deps in `Dashboard.jsx`, `Invoices.jsx`, `Wallet.jsx`, `TaxSeasonPack.jsx`. Eliminates stale-closure risk on background refresh.
+  - Replaced 4 silent empty `catch {}` blocks with `console.error/warn` + (where appropriate) user-facing `toast` in Dashboard, Invoices, Wallet, TaxSeasonPack. Production issues are now discoverable.
+  - Replaced index-as-key React antipatterns with stable compound keys (`line-${li}-${slice}`, `word-${li}-${wi}-${word}`, `qr-cell-${i}`, `bar-${i}-${m}`) in `SplitWords.jsx` and `HorizontalShowcase.jsx`.
+  - Extracted `_resolve_user_id_from_event(obj)` helper from `routes/stripe_billing.py::stripe_webhook` — drops nesting depth from 6 → 3 levels on the subscription branch, makes the user-resolution path independently testable.
+  - **Testing agent (iter21): 11/11 backend + 6/6 frontend routes pass; zero console errors/warnings across all routes; hero playground morphing still works ($48,265 USD → $163,111 USD → €169,515 EUR confirmed). New regression smoke suite shipped at `/app/backend/tests/test_iter21_regression.py`.**
+  - Findings explicitly skipped (false positives / out-of-scope churn): `utils.py is None` checks (canonical Python idiom), `tests/test_stripe_billing.py` "secrets" (seeded session tokens, not API keys), localStorage→httpOnly migration (architectural, out of scope), Landing.jsx/Invoices.jsx component splitting (640/492 lines — too risky without functional benefit), `services/pdf.py::invoice_html` refactor (deferred to P3 backlog), `routes/dashboard.py::dashboard()` refactor (deferred).
+
 - **2026-02-27 (Premium pass — aurora + gradient text + 3D tilt — 120fps locked):**
   - New `AuroraMesh.jsx` — three huge drifting color blobs (emerald/cyan/violet) behind the hero with `mix-blend-mode: screen`. First blob reads `--quill-accent` so the accent picker repaints the entire atmosphere. Static SVG grain + radial vignette baked on top.
   - **120fps performance contract**: each blob is on its own GPU compositor layer via `.quill-aurora-blob { will-change: transform; transform: translate3d(0,0,0); backface-visibility: hidden; contain: layout paint; isolation: isolate }`. Heavy blurs (60-80px) are rasterized exactly once on layer creation — subsequent frames are pure GPU translates. No layout-triggering properties animated.
