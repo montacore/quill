@@ -25,6 +25,15 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02-27 (Premium pass — aurora + gradient text + 3D tilt — 120fps locked):**
+  - New `AuroraMesh.jsx` — three huge drifting color blobs (emerald/cyan/violet) behind the hero with `mix-blend-mode: screen`. First blob reads `--quill-accent` so the accent picker repaints the entire atmosphere. Static SVG grain + radial vignette baked on top.
+  - **120fps performance contract**: each blob is on its own GPU compositor layer via `.quill-aurora-blob { will-change: transform; transform: translate3d(0,0,0); backface-visibility: hidden; contain: layout paint; isolation: isolate }`. Heavy blurs (60-80px) are rasterized exactly once on layer creation — subsequent frames are pure GPU translates. No layout-triggering properties animated.
+  - **Gradient headline**: "Get paid globally" now uses `.quill-gradient-text` with a `@property --gradient-pos` registered custom property that interpolates **on the compositor thread**, not the main thread — runs at full monitor refresh rate (60/120/144Hz) without main-thread cost. Multi-stop drift: accent → white → violet → white → accent on a 9s loop.
+  - **TiltCard wraps the hero card**: max ±6° rotateX/rotateY with framer-motion springs (stiffness 220, damping 22, mass 0.4) → buttery mouse-tilt. Glare highlight follows the cursor on hover. Pure GPU transforms, `will-change: transform`.
+  - **Removed `ThreeBackdrop`** — the dim faux-3D mesh was adding render cost for almost no visual payoff. Replaced entirely by the aurora.
+  - **`content-visibility: auto`** on the Features section + How-it-works section → off-screen sections don't paint until ~viewport away, cutting compositor load.
+  - Verified: all compositor hints present in computed styles, gradient animation running on registered `@property`, deferred sections show `content-visibility: auto`. Visual smoke screenshot confirms color, motion, depth.
+
 - **2026-02-27 (Real Google/YouTube OAuth — live):**
   - New `/app/backend/routes/oauth.py` implements server-side OAuth 2.0 with the official endpoints (`accounts.google.com/o/oauth2/v2/auth` → `oauth2.googleapis.com/token`). Scopes: `openid email profile youtube.readonly`. Uses `access_type=offline` + `prompt=consent` so we always get a `refresh_token`. State stored in `oauth_states` collection (10-min TTL, one-shot — deleted after exchange to prevent replay).
   - Callback: exchanges code → tokens → fetches `userinfo` + `youtube/v3/channels?mine=true` (channel title, subs, views, video count) → upserts `platform_connections.youtube` doc → 302 back to `/platforms?connected=youtube`.

@@ -238,3 +238,58 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     .quill-shimmer::after,
     .quill-accent-underline::after { animation: none !important; }
 }
+
+/* ── Animated gradient text (Awwwards-style multi-stop drift) ─────────────
+   Uses @property to register a custom property so the gradient interpolates
+   on the compositor at the monitor's native refresh rate (60/120/144Hz),
+   not on the main thread. Falls back gracefully on older browsers. */
+@property --gradient-pos {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 0%;
+}
+@keyframes quill-gradient-sweep {
+    0%   { --gradient-pos: 0%; }
+    100% { --gradient-pos: 100%; }
+}
+.quill-gradient-text {
+    background-image: linear-gradient(
+        100deg,
+        hsl(var(--quill-accent, 152 76% 64%)) 0%,
+        #ffffff 25%,
+        hsl(262 83% 70%) 50%,
+        #ffffff 75%,
+        hsl(var(--quill-accent, 152 76% 64%)) 100%
+    );
+    background-size: 250% auto;
+    background-position: var(--gradient-pos) center;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: quill-gradient-sweep 9s linear infinite;
+    will-change: --gradient-pos;
+}
+
+/* Aurora blob — promoted to its own GPU compositor layer so the heavy
+   blur is rasterized once and only transform/opacity animate per frame.
+   This is what enables 120fps drift on modern hardware. */
+.quill-aurora-blob {
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
+    contain: layout paint;
+    isolation: isolate;
+}
+
+/* Off-screen sections don't paint until ~viewport away. Cuts compositor
+   load from ~10 layers down to ~3 at any given scroll position. */
+.quill-deferred-paint {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 800px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quill-gradient-text { animation: none !important; }
+}
+

@@ -10,7 +10,8 @@ import ScrollProgress from "@/components/landing/ScrollProgress";
 import SplitWords from "@/components/landing/SplitWords";
 import CountUp from "@/components/landing/CountUp";
 import HorizontalShowcase from "@/components/landing/HorizontalShowcase";
-import ThreeBackdrop from "@/components/landing/ThreeBackdrop";
+import AuroraMesh from "@/components/landing/AuroraMesh";
+import TiltCard from "@/components/landing/TiltCard";
 import MagneticButton from "@/components/landing/MagneticButton";
 import LiveActivityTicker from "@/components/landing/LiveActivityTicker";
 import HeroPlayground from "@/components/landing/HeroPlayground";
@@ -243,10 +244,7 @@ const Landing = () => {
       className="min-h-screen bg-[#0A0A0A] text-white relative"
       style={{ "--quill-accent": accent.hsl }}
     >
-      {/* 3D scroll-reactive backdrop */}
-      <ThreeBackdrop />
-
-      {/* All content sits above the fixed 3D scene */}
+      {/* All content sits above the static background */}
       <div className="relative z-10">
       {/* Awwwards-style overlays */}
       <CustomCursor />
@@ -313,24 +311,9 @@ const Landing = () => {
 
       {/* Hero */}
       <section ref={heroSectionRef} className="grain border-b border-[#262626] relative overflow-hidden">
-        <div className="grid-line absolute inset-0 opacity-50 pointer-events-none" />
-        {/* soft ambient glow */}
-        <motion.div
-          ref={heroGlowARef}
-          aria-hidden
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.4, ease }}
-          className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-white/[0.03] blur-3xl pointer-events-none"
-        />
-        <motion.div
-          ref={heroGlowBRef}
-          aria-hidden
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.6, delay: 0.2, ease }}
-          className="absolute bottom-0 right-0 w-[420px] h-[420px] rounded-full bg-emerald-500/[0.04] blur-3xl pointer-events-none"
-        />
+        {/* Aurora gradient mesh — color, motion, atmosphere. 120fps on GPU. */}
+        <AuroraMesh />
+        <div className="grid-line absolute inset-0 opacity-30 pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-6 py-24 md:py-32 relative">
           <div className="grid md:grid-cols-12 gap-12 items-end">
@@ -351,7 +334,7 @@ const Landing = () => {
                 className="font-display text-5xl md:text-7xl tracking-tighter leading-[0.95]"
               >
                 Invoice clients.<br />
-                <span className="text-zinc-500">Get paid globally.</span><br />
+                <span className="quill-gradient-text">Get paid globally.</span><br />
                 Split with anyone.
               </motion.h1>
               <motion.p
@@ -435,7 +418,8 @@ const Landing = () => {
               >
                 <LiveActivityTicker items={persona.ticker} />
               </motion.div>
-              <div className="relative border border-[#262626] bg-[#121212] p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)] transition-colors hover:border-[#333] overflow-hidden">
+              <TiltCard max={6}>
+              <div className="relative border border-[#262626] bg-[#121212]/90 backdrop-blur-md p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)] transition-colors hover:border-[#333] overflow-hidden">
                 {/* Subtle shimmer sweep — pulls eye to the earnings */}
                 <div className="quill-shimmer" aria-hidden />
                 <div className="flex items-center justify-between mb-6 relative">
@@ -501,6 +485,7 @@ const Landing = () => {
                   ))}
                 </motion.div>
               </div>
+              </TiltCard>
             </motion.div>
           </div>
         </div>
@@ -534,7 +519,7 @@ const Landing = () => {
       </motion.section>
 
       {/* Features grid */}
-      <section ref={featuresSectionRef} id="features" className="border-b border-[#262626]">
+      <section ref={featuresSectionRef} id="features" className="border-b border-[#262626] quill-deferred-paint">
         <div className="max-w-7xl mx-auto px-6 py-24">
           <motion.div
             variants={v || stagger}
@@ -595,7 +580,7 @@ const Landing = () => {
       <HorizontalShowcase />
 
       {/* How it works */}
-      <section id="how" className="border-b border-[#262626]">
+      <section id="how" className="border-b border-[#262626] quill-deferred-paint">
         <div className="max-w-7xl mx-auto px-6 py-24">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
