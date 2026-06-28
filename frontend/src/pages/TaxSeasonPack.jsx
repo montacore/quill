@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
@@ -21,11 +21,14 @@ const TaxSeasonPack = () => {
   const [waitlisting, setWaitlisting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
-  const loadStats = async () => {
+  const loadStats = useCallback(async () => {
     try {
       const r = await api.get("/tax-pack/stats");
       setStats(r.data);
-    } catch {
+    } catch (e) {
+      // Fall back to baseline numbers so the page still renders.
+      // We log so prod stats-endpoint failures are still discoverable.
+      console.warn("Tax pack stats unavailable, using defaults:", e);
       setStats({
         paid_count: 0,
         waitlist_count: 0,
@@ -34,11 +37,11 @@ const TaxSeasonPack = () => {
         list_price_usd: 99,
       });
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadStats();
-  }, []);
+  }, [loadStats]);
 
   // Post-redirect sync (?tp_session_id=cs_...)
   useEffect(() => {
@@ -52,11 +55,12 @@ const TaxSeasonPack = () => {
           toast.success("Pre-order confirmed. We'll email you in March.");
           loadStats();
         }
-      } catch {
-        // swallow — webhook is authoritative
+      } catch (e) {
+        // Webhook is authoritative — log only for prod observability.
+        console.warn("Tax pack session sync failed (webhook will reconcile):", e);
       }
     })();
-  }, [params]);
+  }, [params, loadStats]);
 
   const cancelled = params.get("tp_cancelled") === "1";
   useEffect(() => {

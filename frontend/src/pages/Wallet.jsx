@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 import { NotebookPen, ShieldCheck, Info, ExternalLink } from "lucide-react";
@@ -20,7 +20,7 @@ const Wallet = () => {
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setLoadError(null);
       const [w, p] = await Promise.all([api.get("/wallet"), api.get("/payouts")]);
@@ -32,11 +32,12 @@ const Wallet = () => {
       setPayouts(Array.isArray(p.data) ? p.data : []);
     } catch (e) {
       const msg = e?.response?.data?.detail || e?.message || "Failed to load wallet";
+      console.error("Failed to load wallet:", e);
       setLoadError(msg);
       toast.error(msg);
     }
-  };
-  useEffect(() => { load(); }, []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const rail = RAILS.find((r) => r.id === form.rail);
 

@@ -274,7 +274,7 @@ const MockInvoice = ({ active }) => (
       >
         {Array.from({ length: 25 }).map((_, i) => (
           <div
-            key={i}
+            key={`qr-cell-${i}`}
             className="bg-white"
             style={{ opacity: (i * 7 + 3) % 3 === 0 ? 0.85 : 0.12 }}
           />
@@ -411,7 +411,7 @@ const MockTax = ({ active, accent }) => {
       <div className="grid grid-cols-12 gap-2 items-end h-32 mb-4">
         {months.map((m, i) => (
           <div
-            key={i}
+            key={`bar-${i}-${m}`}
             className="bg-white/80 transition-all ease-out"
             style={{
               height: active ? `${(m / max) * 100}%` : "0%",

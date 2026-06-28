@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney, fmtDate } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
@@ -65,17 +65,26 @@ const Invoices = () => {
   const [confirming, setConfirming] = useState(false);
   const [billing, setBilling] = useState(null); // {tier, limits:{max_invoices_per_month, watermark}}
 
-  const load = async () => {
-    const r = await api.get("/invoices");
-    setList(r.data);
-  };
-  const loadBilling = async () => {
+  const load = useCallback(async () => {
+    try {
+      const r = await api.get("/invoices");
+      setList(r.data);
+    } catch (e) {
+      console.error("Failed to load invoices:", e);
+      toast.error("Could not load invoices");
+    }
+  }, []);
+  const loadBilling = useCallback(async () => {
     try {
       const r = await api.get("/billing/status");
       setBilling(r.data);
-    } catch { /* ignore — quota UI just hides */ }
-  };
-  useEffect(() => { load(); loadBilling(); }, []);
+    } catch (e) {
+      // Quota UI just hides when this fails — log only so prod issues
+      // are still discoverable in the console without nagging the user.
+      console.warn("Billing status unavailable; quota UI will hide:", e);
+    }
+  }, []);
+  useEffect(() => { load(); loadBilling(); }, [load, loadBilling]);
 
   // --- Quota math (free tier only) ---
   const tier = billing?.tier || "free";

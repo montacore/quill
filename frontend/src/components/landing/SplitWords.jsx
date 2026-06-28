@@ -57,12 +57,12 @@ const SplitWords = ({
     <Tag ref={ref} className={className} {...rest}>
       {lines.map((line, li) => (
         <span
-          key={li}
+          key={`line-${li}-${line.slice(0, 8)}`}
           style={{ display: "block", overflow: "hidden", paddingBottom: "0.05em" }}
         >
           {line.split(" ").map((word, wi) => (
             <span
-              key={wi}
+              key={`word-${li}-${wi}-${word}`}
               data-word
               style={{
                 display: "inline-block",

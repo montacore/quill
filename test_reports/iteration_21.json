@@ -1,0 +1,52 @@
+{
+  "summary": "Iteration 21 regression-safety pass for code-quality refactor (useCallback wrapping in Dashboard/Invoices/Wallet/TaxSeasonPack, console.error+toast in catch blocks, stable React keys, _resolve_user_id_from_event extraction in stripe_billing.py). Backend: 11/11 pytest pass. Frontend: 6/6 routes render correctly, hero playground still morphs on persona+currency toggle, zero page errors and zero console warnings/errors across all routes. NO regressions introduced.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "detailed_results": {
+    "backend": {
+      "auth_me_pro": "PASS — 200, subscription_tier=pro",
+      "dashboard": "PASS — 200, has kpis/onboarding/chart/recent_invoices",
+      "invoices_list": "PASS — 200, list/dict shape",
+      "billing_status_pro": "PASS — 200, tier=pro",
+      "billing_status_free": "PASS — 200, tier=free",
+      "wallet": "PASS — 200",
+      "payouts": "PASS — 200",
+      "tax_pack_stats": "PASS — 200, has paid_count/waitlist_count/target/deposit_usd",
+      "stripe_status": "PASS — 200, has configured:bool (stripe_billing.py refactor loads cleanly)",
+      "platforms_no_token_leak": "PASS — 200, connections array contains no access_token/refresh_token/token_expires_at",
+      "oauth_google_start": "PASS — 200, url contains accounts.google.com"
+    },
+    "frontend": {
+      "dashboard": "PASS — [data-testid='dashboard-page'] + all 4 KPI cards visible, no console errors, no infinite-render warnings",
+      "invoices": "PASS — [data-testid='invoices-page'] visible, table rendered (pro has invoices)",
+      "wallet": "PASS — [data-testid='wallet-page'] + [data-testid='non-custodial-banner'] visible",
+      "tax_pack": "PASS — page/form-card/counter all visible, counter shows '0 / 100'",
+      "platforms": "PASS — [data-testid='youtube-connect-btn'] visible (OAuth handshake start path intact)",
+      "landing_hero_playground": "PASS — hero-playground + aurora-mesh visible. Earnings stat morphed: $48,265.05 (solo/USD) → $163,111.21 (studio/USD) → €169,515.27 (studio/EUR)",
+      "console_errors": "0 page errors, 0 console error/warning across all 6 routes"
+    }
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter21_regression.py",
+    "/app/test_reports/pytest/iter21_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Refactor was clean — no regressions observed in any of the 17 verification checks (11 backend + 6 frontend routes).",
+    "Recommend keeping the test_iter21_regression.py file as a permanent smoke regression suite for future refactors; it covers dashboard/invoices/billing/wallet/payouts/tax/stripe/platforms/oauth in 0.94s."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter21_regression.py (new — regression smoke suite)"
+  ],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100% (6/6 routes + hero interaction)"},
+  "test_credentials": "PRO=tok_pro_1780294386656, FREE=tok_free_1780294386656 (still valid)",
+  "seed_data_creation": "None — used existing seeded pro/free users.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "iter21 regression suite at /app/backend/tests/test_iter21_regression.py covers the 11 backend endpoints touched/adjacent to the recent refactor. Frontend Playwright pattern: seed cookie (session_token, domain=creator-hub-1294.preview.emergentagent.com) + localStorage.cp_session_token, then navigate. data-testids confirmed working: dashboard-page, kpi-{total-earnings|pending|platforms|next-payout}, invoices-page, invoices-empty, wallet-page, non-custodial-banner, tax-pack-{page|form-card|counter}, youtube-connect-btn, hero-playground, aurora-mesh, persona-tab-{solo|studio|agency}, currency-{USD|EUR|GBP|JPY}, hero-earnings-stat.",
+  "rca of the issue": "n/a — no defects found."
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtMoney } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
@@ -54,11 +54,16 @@ const Dashboard = () => {
     return () => ro.disconnect();
   }, [data]);
 
-  const load = async () => {
-    const r = await api.get("/dashboard");
-    setData(r.data);
-  };
-  useEffect(() => { load(); }, []);
+  const load = useCallback(async () => {
+    try {
+      const r = await api.get("/dashboard");
+      setData(r.data);
+    } catch (e) {
+      console.error("Failed to load dashboard:", e);
+      toast.error("Could not load dashboard");
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const runForecast = async () => {
     setForecastLoading(true);

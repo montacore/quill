@@ -274,6 +274,25 @@ async def sync_checkout(body: StripeSyncRequest, user=Depends(current_user)):
     }
 
 
+async def _resolve_user_id_from_event(obj: dict) -> str | None:
+    """Find the Quill user_id this Stripe event belongs to.
+
+    Order of resolution:
+      1. event.metadata.user_id (set by our `create_checkout_session`)
+      2. fallback: lookup by event.customer in the users collection
+    """
+    meta_user = (obj.get("metadata") or {}).get("user_id")
+    if meta_user:
+        return meta_user
+    cust = obj.get("customer")
+    if not cust:
+        return None
+    u = await db.users.find_one(
+        {"stripe_customer_id": cust}, {"user_id": 1, "_id": 0}
+    )
+    return u and u.get("user_id")
+
+
 @router.post("/webhook")
 async def stripe_webhook(request: Request):
     """Stripe webhook receiver.
@@ -318,29 +337,14 @@ async def stripe_webhook(request: Request):
 
         elif etype in ("customer.subscription.updated",
                        "customer.subscription.created"):
-            meta_user = (obj.get("metadata") or {}).get("user_id")
-            if not meta_user:
-                # Fall back via customer lookup
-                cust = obj.get("customer")
-                if cust:
-                    u = await db.users.find_one(
-                        {"stripe_customer_id": cust}, {"user_id": 1, "_id": 0}
-                    )
-                    meta_user = u and u.get("user_id")
-            if meta_user:
-                await _activate_from_subscription(meta_user, obj)
+            user_id = await _resolve_user_id_from_event(obj)
+            if user_id:
+                await _activate_from_subscription(user_id, obj)
 
         elif etype == "customer.subscription.deleted":
-            meta_user = (obj.get("metadata") or {}).get("user_id")
-            if not meta_user:
-                cust = obj.get("customer")
-                if cust:
-                    u = await db.users.find_one(
-                        {"stripe_customer_id": cust}, {"user_id": 1, "_id": 0}
-                    )
-                    meta_user = u and u.get("user_id")
-            if meta_user:
-                await _cancel_subscription_on_user(meta_user, obj)
+            user_id = await _resolve_user_id_from_event(obj)
+            if user_id:
+                await _cancel_subscription_on_user(user_id, obj)
     except Exception as exc:
         # Always 200 to Stripe so it doesn't endlessly retry on app bugs;
         # we log loudly so we can investigate.
