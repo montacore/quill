@@ -1,685 +1,348 @@
-import React, { useEffect, useRef, useState, useMemo } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, Zap, Globe, GitBranch, ShieldCheck, Sparkles, Wallet } from "lucide-react";
-import { SiYoutube, SiTwitch, SiPatreon, SiTiktok, SiSpotify } from "react-icons/si";
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
-import CustomCursor from "@/components/landing/CustomCursor";
-import ScrollProgress from "@/components/landing/ScrollProgress";
-import SplitWords from "@/components/landing/SplitWords";
-import CountUp from "@/components/landing/CountUp";
-import HorizontalShowcase from "@/components/landing/HorizontalShowcase";
-import AuroraMesh from "@/components/landing/AuroraMesh";
-import TiltCard from "@/components/landing/TiltCard";
-import MagneticButton from "@/components/landing/MagneticButton";
-import LiveActivityTicker from "@/components/landing/LiveActivityTicker";
-import HeroPlayground from "@/components/landing/HeroPlayground";
-import { CURRENCIES, PERSONAS, ACCENTS, formatMoney } from "@/components/landing/playgroundData";
+import LandingLoader from "@/components/landing-v2/LandingLoader";
+import HeroScene from "@/components/landing-v2/HeroScene";
 
-gsap.registerPlugin(ScrollTrigger);
+/**
+ * Landing v2 — Luni/Omada-inspired pastel diorama.
+ *
+ *   1. Boot loader (counts $0 → $2,847,302 settled, ~3.2s, then fades out)
+ *   2. Hero: pastel sky + 3D creator-money diorama (invoice, coins, bill, chips)
+ *   3. "Discover Quill" CTA pill
+ *   4. Pricing pillows
+ *   5. Footer
+ *
+ * Mobile-first: clamp() typography, smaller perspective, reduced chip count,
+ * pill CTAs that meet 48px tap target.
+ */
 
-// Motion variants ------------------------------------------------------------
-const ease = [0.22, 0.61, 0.36, 1];
+const FEATURES = [
+  {
+    title: "Invoice in minutes",
+    body: "Wax-sealed, branded PDFs your clients actually like opening.",
+    bg: "var(--l2-mint)",
+  },
+  {
+    title: "Get paid in crypto or fiat",
+    body: "Stripe for cards. Direct ETH/BTC to your non-custodial wallet.",
+    bg: "var(--l2-peach)",
+  },
+  {
+    title: "Pull verified earnings",
+    body: "YouTube, Twitch, Patreon — one ledger, one tax pack.",
+    bg: "var(--l2-pink)",
+  },
+];
 
-const stagger = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
-};
-
-const rise = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.7, ease } },
-};
-
-const riseSmall = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease } },
-};
-
-const fadeIn = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { duration: 0.8, ease } },
-};
+const TIERS = [
+  {
+    name: "Free",
+    price: "$0",
+    sub: "per month",
+    perks: ["3 invoices / month", "Wallet + payouts", "Drafted with Quill"],
+    accent: "var(--l2-cream-2)",
+    cta: "Start free",
+  },
+  {
+    name: "Pro",
+    price: "$12",
+    sub: "per month",
+    perks: ["Unlimited invoices", "Custom branding + Tax ID", "AI Invoice Assistant"],
+    accent: "var(--l2-mint)",
+    cta: "Go Pro",
+    featured: true,
+  },
+  {
+    name: "Team",
+    price: "$29",
+    sub: "per month",
+    perks: ["Everything in Pro", "Auto-splits to teammates", "Priority support"],
+    accent: "var(--l2-peach)",
+    cta: "Start Team",
+  },
+];
 
 const Landing = () => {
   const { login, user } = useAuth();
-  const reduce = useReducedMotion();
+  const [bootDone, setBootDone] = useState(false);
 
-  // Hero playground state — persona morphs data, currency reformats values,
-  // accent paints CSS variable used across the hero
-  const [persona, setPersona] = useState(PERSONAS[0]);
-  const [currency, setCurrency] = useState(CURRENCIES[0]);
-  const [accent, setAccent] = useState(() => {
-    if (typeof window === "undefined") return ACCENTS[0];
-    const saved = window.localStorage.getItem("quill-accent");
-    return ACCENTS.find((a) => a.id === saved) || ACCENTS[0];
-  });
-
+  // Show loader only on first hit per session
   useEffect(() => {
     try {
-      window.localStorage.setItem("quill-accent", accent.id);
-    } catch (_) {
-      /* ignore quota / private-mode errors */
-    }
-  }, [accent]);
-
-  // Recompute persona-driven hero card values in the chosen currency
-  const heroStats = useMemo(
-    () => [
-      { label: "Invoices",   v: formatMoney(persona.invoices.total,  currency), c: "text-white" },
-      { label: "Platforms",  v: formatMoney(persona.platforms.total, currency), c: "text-white" },
-      { label: "Splits paid",v: formatMoney(persona.splits.total,    currency), c: "text-zinc-400" },
-    ],
-    [persona, currency]
-  );
-
-  // Refs for GSAP scroll-driven effects
-  const heroGlowARef = useRef(null);
-  const heroGlowBRef = useRef(null);
-  const heroCardRef = useRef(null);
-  const heroSectionRef = useRef(null);
-  const featuresSectionRef = useRef(null);
-  const featuresGridRef = useRef(null);
-  const ledgerPathRef = useRef(null);
-  const ctaSectionRef = useRef(null);
-
-  useEffect(() => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isTouch = window.matchMedia("(pointer: coarse)").matches;
-    if (!reduceMotion && !isTouch) {
-      document.body.classList.add("landing-cursor");
-    }
-    return () => document.body.classList.remove("landing-cursor");
+      if (sessionStorage.getItem("quill-boot-done") === "1") {
+        setBootDone(true);
+      }
+    } catch (_) { /* private mode — show loader anyway */ }
   }, []);
 
-  useEffect(() => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) return;
-
-    const ctx = gsap.context(() => {
-      // ── Hero parallax: ambient glows move slower than scroll, card lifts faster
-      if (heroGlowARef.current) {
-        gsap.to(heroGlowARef.current, {
-          yPercent: 40,
-          ease: "none",
-          scrollTrigger: {
-            trigger: heroSectionRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: 1.2,
-          },
-        });
-      }
-      if (heroGlowBRef.current) {
-        gsap.to(heroGlowBRef.current, {
-          yPercent: -30,
-          xPercent: -10,
-          ease: "none",
-          scrollTrigger: {
-            trigger: heroSectionRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: 1.2,
-          },
-        });
-      }
-      if (heroCardRef.current) {
-        gsap.to(heroCardRef.current, {
-          yPercent: -12,
-          rotateX: 4,
-          ease: "none",
-          scrollTrigger: {
-            trigger: heroSectionRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: 1.2,
-          },
-        });
-      }
-
-      // ── Scroll-drawn ledger SVG path: stroke draws as user scrolls page
-      if (ledgerPathRef.current) {
-        const path = ledgerPathRef.current;
-        const length = path.getTotalLength();
-        gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
-        gsap.to(path, {
-          strokeDashoffset: 0,
-          ease: "none",
-          scrollTrigger: {
-            trigger: document.documentElement,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 1.0,
-          },
-        });
-      }
-
-      // ── Pinned features section: pin while user scrolls, reveal cards in 3D stagger
-      if (featuresSectionRef.current && featuresGridRef.current) {
-        const cards = featuresGridRef.current.querySelectorAll("[data-feature-card]");
-        const icons = featuresGridRef.current.querySelectorAll("[data-feature-card] svg");
-        gsap.set(cards, { opacity: 0, y: 60, rotateX: -10, transformPerspective: 800 });
-        gsap
-          .timeline({
-            scrollTrigger: {
-              trigger: featuresSectionRef.current,
-              start: "top top",
-              end: "+=140%",
-              scrub: 1.2,
-              pin: true,
-              anticipatePin: 1,
-            },
-          })
-          .to(cards, {
-            opacity: 1,
-            y: 0,
-            rotateX: 0,
-            stagger: 0.12,
-            ease: "power2.out",
-          });
-
-        // Icon "wake up" wiggle — non-scrub, staggered 60ms with overshoot
-        gsap.fromTo(
-          icons,
-          { rotate: -18, scale: 0.55, opacity: 0 },
-          {
-            rotate: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.7,
-            stagger: 0.06,
-            ease: "back.out(2.2)",
-            scrollTrigger: {
-              trigger: featuresSectionRef.current,
-              start: "top 80%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      // ── CTA section subtle scale + blur reveal
-      if (ctaSectionRef.current) {
-        gsap.fromTo(
-          ctaSectionRef.current,
-          { scale: 0.96, filter: "blur(6px)" },
-          {
-            scale: 1,
-            filter: "blur(0px)",
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: ctaSectionRef.current,
-              start: "top 85%",
-              end: "top 50%",
-              scrub: 1.2,
-            },
-          }
-        );
-      }
-    });
-
-    // Refresh after fonts/images load to avoid wrong measurements
-    const refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 400);
-
-    return () => {
-      clearTimeout(refreshTimer);
-      ctx.revert();
-    };
-  }, []);
-
-  const onCTA = () => {
-    if (user) {
-      window.location.href = "/dashboard";
-    } else {
-      login();
-    }
+  const onBootDone = () => {
+    setBootDone(true);
+    try { sessionStorage.setItem("quill-boot-done", "1"); } catch (_) { /* noop */ }
   };
 
-  // disable motion entirely for prefers-reduced-motion
-  const v = reduce ? { hidden: { opacity: 1 }, show: { opacity: 1 } } : undefined;
+  const onCTA = () => (user ? (window.location.href = "/dashboard") : login());
 
   return (
-    <div
-      className="min-h-screen bg-[#0A0A0A] text-white relative"
-      style={{ "--quill-accent": accent.hsl }}
-    >
-      {/* All content sits above the static background */}
-      <div className="relative z-10">
-      {/* Awwwards-style overlays */}
-      <CustomCursor />
-      <ScrollProgress />
+    <>
+      {!bootDone && <LandingLoader onDone={onBootDone} />}
 
-      {/* Scroll-drawn ledger SVG: vertical hairline that draws as page scrolls */}
-      <svg
-        aria-hidden
-        className="hidden md:block pointer-events-none fixed top-0 left-6 h-screen w-8 z-20"
-        viewBox="0 0 32 100"
-        preserveAspectRatio="none"
-      >
-        <path
-          ref={ledgerPathRef}
-          d="M 16 0 L 16 22 L 6 32 L 16 42 L 26 52 L 16 62 L 16 100"
-          stroke="rgba(255,255,255,0.22)"
-          strokeWidth="0.4"
-          fill="none"
-          vectorEffect="non-scaling-stroke"
-          data-testid="scroll-ledger-path"
-        />
-      </svg>
-
-      {/* Header */}
-      <motion.header
-        initial={{ y: -24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease }}
-        className="border-b border-[#262626] sticky top-0 z-30 bg-[#0A0A0A]/80 backdrop-blur-md"
-      >
-        <div className="max-w-7xl mx-auto h-16 px-6 flex items-center justify-between">
-          <motion.div
-            whileHover={{ letterSpacing: "-0.01em" }}
-            transition={{ duration: 0.3 }}
-            className="font-display text-lg tracking-tight"
-            data-testid="landing-brand"
-          >
-            Quill<span className="text-zinc-500">.</span>
-          </motion.div>
-          <nav className="hidden md:flex items-center gap-8 text-sm text-zinc-400">
-            {[
-              { href: "#features", label: "Features" },
-              { href: "#how", label: "How it works" },
-              { href: "#integrations", label: "Integrations" },
-              { href: "/pricing", label: "Pricing" },
-            ].map((l) => (
-              <a key={l.href} href={l.href} className="relative group hover:text-white transition-colors">
-                {l.label}
-                <span className="absolute -bottom-1 left-0 h-px w-0 bg-white transition-all duration-300 ease-out group-hover:w-full" />
-              </a>
-            ))}
+      <div className="landing-v2 min-h-screen" data-testid="landing-v2">
+        {/* ── Nav */}
+        <header className="relative z-10 max-w-7xl mx-auto px-5 md:px-10 py-5 md:py-6 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div
+              className="w-7 h-7 rounded-md flex items-center justify-center l2-display text-base"
+              style={{ background: "var(--l2-ink)", color: "var(--l2-cream)" }}
+            >
+              Q
+            </div>
+            <span className="l2-display text-base md:text-lg">Quill</span>
+          </div>
+          <nav className="hidden md:flex items-center gap-7 l2-mono text-[13px]">
+            <a href="#features" className="hover:opacity-70 transition-opacity">Features</a>
+            <a href="#pricing"  className="hover:opacity-70 transition-opacity">Pricing</a>
+            <a href="/tax-pack" className="hover:opacity-70 transition-opacity">Tax Pack</a>
           </nav>
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+          <button
             onClick={onCTA}
-            data-testid="header-login-btn"
-            className="bg-white text-black text-sm font-medium px-4 py-2 rounded-md hover:bg-zinc-200 transition-colors"
+            data-testid="nav-cta-btn"
+            className="l2-cta l2-pill l2-pill-dark cursor-pointer transition-transform hover:-translate-y-0.5"
           >
-            {user ? "Open app" : "Sign in"}
-          </motion.button>
-        </div>
-      </motion.header>
+            {user ? "Dashboard" : "Sign in"}
+          </button>
+        </header>
 
-      {/* Hero */}
-      <section ref={heroSectionRef} className="grain border-b border-[#262626] relative overflow-hidden">
-        {/* Aurora gradient mesh — color, motion, atmosphere. 120fps on GPU. */}
-        <AuroraMesh />
-        <div className="grid-line absolute inset-0 opacity-30 pointer-events-none" />
+        {/* ── Hero */}
+        <section className="relative max-w-7xl mx-auto px-5 md:px-10 pt-4 md:pt-8 pb-16 md:pb-24">
+          {/* Tagline — tiny, bottom-left of the diorama (Luni style) */}
+          <div className="hidden md:block absolute left-10 bottom-12 max-w-xs z-20">
+            <div className="l2-mono text-[11px] uppercase tracking-[0.18em]" style={{ color: "var(--l2-ink-2)" }}>
+              Quill — money for creators
+            </div>
+            <div className="l2-display text-[28px] leading-tight mt-2" style={{ color: "var(--l2-ink)" }}>
+              Get paid like an artist.<br />Settle like a bank.
+            </div>
+          </div>
 
-        <div className="max-w-7xl mx-auto px-6 py-24 md:py-32 relative">
-          <div className="grid md:grid-cols-12 gap-12 items-end">
-            <motion.div
-              variants={v || stagger}
-              initial="hidden"
-              animate="show"
-              className="md:col-span-7"
+          {/* The diorama */}
+          <HeroScene />
+
+          {/* Mobile tagline (below scene) */}
+          <div className="md:hidden mt-2 px-2">
+            <div className="l2-mono text-[10px] uppercase tracking-[0.18em]" style={{ color: "var(--l2-ink-2)" }}>
+              Quill — money for creators
+            </div>
+            <div className="l2-display text-[28px] leading-tight mt-2" style={{ color: "var(--l2-ink)" }}>
+              Get paid like an artist.<br />Settle like a bank.
+            </div>
+          </div>
+
+          {/* Discover CTA — bottom-right pill, Luni style */}
+          <div className="relative z-20 mt-8 md:mt-0 md:absolute md:right-10 md:bottom-12 flex items-center gap-3">
+            <button
+              onClick={onCTA}
+              data-testid="hero-cta-btn"
+              className="l2-cta l2-pill cursor-pointer transition-transform hover:-translate-y-0.5"
+              style={{ paddingLeft: "1.25rem", paddingRight: "1.25rem" }}
             >
-              <motion.div
-                variants={v || riseSmall}
-                className="text-[10px] uppercase tracking-[0.28em] text-zinc-500 mb-6"
-              >
-                Financial OS · For Creators
-              </motion.div>
-              <motion.h1
-                variants={v || rise}
-                className="font-display text-5xl md:text-7xl tracking-tighter leading-[0.95]"
-              >
-                Invoice clients.<br />
-                <span className="quill-gradient-text">Get paid globally.</span><br />
-                Split with anyone.
-              </motion.h1>
-              <motion.p
-                variants={v || rise}
-                className="text-zinc-400 mt-8 max-w-lg text-base leading-relaxed"
-              >
-                Quill is the crypto-native invoicing hub for modern creators. Bill clients in
-                any currency, accept BTC or ETH directly to your own wallet, auto-split revenue
-                with collaborators, and keep a clean on-chain ledger of every payment — in one place.
-              </motion.p>
-              <motion.div variants={v || rise} className="mt-10 flex items-center gap-3 flex-wrap">
-                <MagneticButton strength={0.3}>
-                  <span className="relative inline-block">
-                    <span className="quill-cta-glow" aria-hidden />
-                    <motion.button
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
-                      transition={{ type: "spring", stiffness: 380, damping: 26 }}
-                      onClick={onCTA}
-                      data-testid="hero-cta-btn"
-                      className="relative group bg-white text-black px-6 py-3 rounded-md text-sm font-medium hover:bg-zinc-200 transition-colors inline-flex items-center gap-2"
-                    >
-                      {user ? "Open dashboard" : "Continue with Google"}
-                      <ArrowRight
-                        size={14}
-                        strokeWidth={2.5}
-                        className="transition-transform duration-300 ease-out group-hover:translate-x-1"
-                      />
-                    </motion.button>
-                  </span>
-                </MagneticButton>
-                <motion.a
-                  whileHover={{ y: -1 }}
-                  href="#features"
-                  className="px-6 py-3 rounded-md text-sm border border-[#262626] hover:border-zinc-500 transition-colors"
-                >
-                  See how it works
-                </motion.a>
-              </motion.div>
-              <motion.div
-                variants={v || riseSmall}
-                className="mt-10 flex items-center gap-6 text-zinc-500 text-xs uppercase tracking-[0.2em]"
-              >
-                <span className="flex items-center gap-2">
-                  <span
-                    className="w-2 h-2 rounded-full pulse-dot"
-                    style={{ backgroundColor: "hsl(var(--quill-accent))" }}
-                  />
-                  Live now
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+              <span className="ml-1">
+                <span className="block l2-mono text-[10px] uppercase tracking-[0.18em]" style={{ color: "var(--l2-ink-2)" }}>
+                  Discover
                 </span>
-                <span>No platform fee · non-custodial</span>
-                <span>BTC · ETH</span>
-              </motion.div>
-            </motion.div>
+                <span className="block l2-display text-[15px] -mt-0.5">Quill</span>
+              </span>
+            </button>
+          </div>
+        </section>
 
-            {/* Right preview card */}
-            <motion.div
-              ref={heroCardRef}
-              initial={{ opacity: 0, y: 24, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.9, delay: 0.25, ease }}
-              whileHover={{ y: -4 }}
-              className="md:col-span-5"
-            >
-              {/* Interactive playground — persona / currency / accent */}
-              <HeroPlayground
-                persona={persona}
-                onPersona={setPersona}
-                currency={currency}
-                onCurrency={setCurrency}
-                accent={accent}
-                onAccent={setAccent}
-              />
+        {/* ── Features */}
+        <section
+          id="features"
+          className="relative max-w-7xl mx-auto px-5 md:px-10 py-12 md:py-20"
+        >
+          <div className="l2-mono text-[11px] uppercase tracking-[0.18em] mb-2" style={{ color: "var(--l2-ink-2)" }}>
+            Features
+          </div>
+          <h2
+            className="l2-display"
+            style={{
+              fontSize: "clamp(36px, 6vw, 72px)",
+              color: "var(--l2-ink)",
+              maxWidth: "12ch",
+            }}
+          >
+            A studio in your back pocket.
+          </h2>
 
-              {/* Live activity ticker — rotates real-looking recent payments */}
+          <div className="mt-8 md:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            {FEATURES.map((f, i) => (
               <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.5, ease }}
-                className="mb-3"
+                key={f.title}
+                data-testid={`feature-card-${i}`}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-80px" }}
+                transition={{ duration: 0.6, delay: i * 0.1, ease: [0.22, 0.61, 0.36, 1] }}
+                whileHover={{ y: -6, rotateZ: i % 2 === 0 ? -1 : 1 }}
+                className="relative rounded-[24px] p-6 md:p-8 cursor-default"
+                style={{
+                  background: f.bg,
+                  boxShadow: "0 20px 40px -16px rgba(31, 27, 23, 0.18)",
+                  minHeight: "240px",
+                }}
               >
-                <LiveActivityTicker items={persona.ticker} />
-              </motion.div>
-              <TiltCard max={6}>
-              <div className="relative border border-[#262626] bg-[#121212]/90 backdrop-blur-md p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.6)] transition-colors hover:border-[#333] overflow-hidden">
-                {/* Subtle shimmer sweep — pulls eye to the earnings */}
-                <div className="quill-shimmer" aria-hidden />
-                <div className="flex items-center justify-between mb-6 relative">
-                  <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Earnings · 30d</div>
-                  <div
-                    className="text-[10px] uppercase tracking-[0.22em]"
-                    style={{ color: "hsl(var(--quill-accent))" }}
-                    data-testid="hero-earnings-delta"
-                  >
-                    {persona.delta}
-                  </div>
+                <div
+                  className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center l2-display text-sm"
+                  style={{ background: "var(--l2-ink)", color: "var(--l2-cream)" }}
+                >
+                  {i + 1}
                 </div>
-                <motion.div
-                  key={`${persona.id}-${currency.code}`}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, ease }}
-                  className="font-mono text-4xl tracking-tight"
-                  data-testid="hero-earnings-stat"
+                <div className="h-12" />
+                <div
+                  className="l2-display"
+                  style={{ fontSize: "clamp(22px, 2.4vw, 30px)", color: "var(--l2-ink)" }}
                 >
-                  <CountUp
-                    value={persona.earnings * currency.rate}
-                    prefix={currency.symbol}
-                    decimals={currency.code === "JPY" ? 0 : 2}
-                  />
-                </motion.div>
-                <motion.div
-                  key={`stats-${persona.id}-${currency.code}`}
-                  variants={v || stagger}
-                  initial="hidden"
-                  animate="show"
-                  className="grid grid-cols-3 gap-px bg-[#262626] mt-6 border border-[#262626]"
+                  {f.title}
+                </div>
+                <p
+                  className="mt-3 text-[14px] md:text-[15px] leading-relaxed"
+                  style={{ color: "var(--l2-ink-2)" }}
                 >
-                  {heroStats.map((s) => (
-                    <motion.div key={s.label} variants={v || riseSmall} className="bg-[#121212] p-4">
-                      <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">{s.label}</div>
-                      <div className={`font-mono text-sm mt-2 ${s.c}`}>{s.v}</div>
-                    </motion.div>
-                  ))}
-                </motion.div>
-                <motion.div
-                  key={`recent-${persona.id}-${currency.code}`}
-                  variants={v || stagger}
-                  initial="hidden"
-                  animate="show"
-                  className="mt-6 space-y-3"
-                >
-                  {persona.recent.map((r) => (
-                    <motion.div
-                      key={r.title}
-                      variants={v || riseSmall}
-                      className="flex items-center justify-between text-sm"
-                    >
-                      <div>
-                        <div className="text-white">{r.title}</div>
-                        <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500 mt-0.5">{r.sub}</div>
-                      </div>
-                      <div className="font-mono text-zinc-300">
-                        {r.sign}
-                        {formatMoney(r.amt, currency)}
-                      </div>
-                    </motion.div>
-                  ))}
-                </motion.div>
-              </div>
-              </TiltCard>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Integrations marquee */}
-      <motion.section
-        id="integrations"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.7, ease }}
-        className="border-b border-[#262626] py-10 overflow-hidden"
-      >
-        <div className="max-w-7xl mx-auto px-6 mb-6">
-          <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">
-            Plug into every revenue source
-          </div>
-        </div>
-        <div className="overflow-hidden">
-          <div className="marquee-track flex gap-16 whitespace-nowrap px-6">
-            {[...Array(2)].flatMap((_, i) => [
-              <SiYoutube key={`yt${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
-              <SiTwitch key={`tw${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
-              <SiPatreon key={`pt${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
-              <SiTiktok key={`tt${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
-              <SiSpotify key={`sp${i}`} size={36} className="text-zinc-500 hover:text-white transition-colors duration-300" />,
-            ])}
-          </div>
-        </div>
-      </motion.section>
-
-      {/* Features grid */}
-      <section ref={featuresSectionRef} id="features" className="border-b border-[#262626] quill-deferred-paint">
-        <div className="max-w-7xl mx-auto px-6 py-24">
-          <motion.div
-            variants={v || stagger}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, amount: 0.25 }}
-            className="grid md:grid-cols-12 gap-8 mb-16"
-          >
-            <motion.div variants={v || rise} className="md:col-span-5">
-              <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4">What you get</div>
-              <SplitWords
-                as="h2"
-                className="font-display text-4xl md:text-5xl tracking-tighter"
-                data-testid="features-heading"
-              >
-                A complete payment stack — without the patchwork.
-              </SplitWords>
-            </motion.div>
-            <motion.p variants={v || rise} className="md:col-span-6 md:col-start-7 text-zinc-400 text-base leading-relaxed">
-              Stop juggling card processors, Wise, a crypto wallet, and a spreadsheet. Quill
-              unifies invoicing, payouts, splits, and analytics into a single, clean ledger built
-              for the way creators actually earn.
-            </motion.p>
-          </motion.div>
-
-          <div
-            ref={featuresGridRef}
-            data-testid="features-grid"
-            className="grid md:grid-cols-3 border-l border-t border-[#262626]"
-          >
-            {[
-              { icon: Zap, t: "Smart invoicing", d: "Branded invoices in any currency. Clients pay directly to your wallet — no KYC, no card fees. Plus AI follow-ups." },
-              { icon: Globe, t: "Crypto-native payouts", d: "BTC and ETH straight to your own wallet. No middleman, no spread, no platform fee." },
-              { icon: GitBranch, t: "Revenue splits", d: "Auto-distribute earnings to collaborators by percentage. Every cent tracked." },
-              { icon: Wallet, t: "Unified ledger", d: "Every invoice and on-chain payment in one clean statement, ready for tax season." },
-              { icon: ShieldCheck, t: "Tax-ready", d: "Live tax summaries by year and chain. Export to CSV in one click." },
-              { icon: Sparkles, t: "AI co-pilot", d: "Forecast revenue and draft client follow-ups with Claude built-in." },
-            ].map(({ icon: Icon, t, d }) => (
-              <div
-                key={t}
-                data-feature-card
-                className="group p-8 border-r border-b border-[#262626] hover:bg-[#121212] transition-colors"
-              >
-                <Icon
-                  size={20}
-                  strokeWidth={1.5}
-                  className="text-white transition-transform duration-300 ease-out group-hover:scale-110 group-hover:rotate-[-4deg]"
-                />
-                <div className="mt-6 font-display text-xl tracking-tight">{t}</div>
-                <p className="text-zinc-400 text-sm mt-3 leading-relaxed">{d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Pinned horizontal-scroll product showcase (Stripe / Linear style) */}
-      <HorizontalShowcase />
-
-      {/* How it works */}
-      <section id="how" className="border-b border-[#262626] quill-deferred-paint">
-        <div className="max-w-7xl mx-auto px-6 py-24">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.6, ease }}
-          >
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-4">How it works</div>
-            <SplitWords
-              as="h2"
-              className="font-display text-4xl md:text-5xl tracking-tighter mb-12"
-              data-testid="how-heading"
-            >
-              Four steps. One ledger.
-            </SplitWords>
-          </motion.div>
-          <motion.div
-            variants={v || stagger}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, amount: 0.2 }}
-            className="grid md:grid-cols-4 gap-px bg-[#262626] border border-[#262626]"
-          >
-            {[
-              { n: "01", t: "Sign in", d: "Sign in with Google. No bank info, no card on file." },
-              { n: "02", t: "Invoice", d: "Build, send, and let clients pay direct to your wallet." },
-              { n: "03", t: "Split", d: "Set percentages once. Collaborators get paid automatically." },
-              { n: "04", t: "Settle on-chain", d: "BTC and ETH land in your wallet — non-custodial, no withdrawal step." },
-            ].map((s) => (
-              <motion.div
-                key={s.n}
-                variants={v || rise}
-                whileHover={{ backgroundColor: "#0f0f0f" }}
-                className="bg-[#0A0A0A] p-8 transition-colors"
-              >
-                <div className="font-mono text-xs text-zinc-500">{s.n}</div>
-                <div className="font-display text-xl mt-4 tracking-tight">{s.t}</div>
-                <p className="text-zinc-400 text-sm mt-3">{s.d}</p>
+                  {f.body}
+                </p>
               </motion.div>
             ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <motion.section
-        ref={ctaSectionRef}
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 0.7, ease }}
-        className="border-b border-[#262626]"
-        variants={v || fadeIn}
-      >
-        <div className="max-w-7xl mx-auto px-6 py-24 text-center">
-          <SplitWords
-            as="h2"
-            className="font-display text-4xl md:text-6xl tracking-tighter"
-            data-testid="cta-heading"
-          >
-            Your money. All of it. In one place.
-          </SplitWords>
-          <MagneticButton strength={0.35}>
-            <span className="relative inline-block mt-10">
-              <span className="quill-cta-glow" aria-hidden />
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: "spring", stiffness: 380, damping: 26 }}
-                onClick={onCTA}
-                data-testid="footer-cta-btn"
-                className="relative group bg-white text-black px-8 py-3.5 rounded-md text-sm font-medium hover:bg-zinc-200 inline-flex items-center gap-2"
-              >
-                {user ? "Open dashboard" : "Start with Google"}
-                <ArrowRight
-                  size={14}
-                  strokeWidth={2.5}
-                  className="transition-transform duration-300 ease-out group-hover:translate-x-1"
-                />
-              </motion.button>
-            </span>
-          </MagneticButton>
-          <div className="mt-6 text-xs text-zinc-500 uppercase tracking-[0.2em]">No credit card. Self-custody. Live on mainnet.</div>
-        </div>
-      </motion.section>
-
-      <footer className="py-10">
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between text-xs text-zinc-500">
-          <div>© 2026 Quill</div>
-          <div className="flex items-center gap-5">
-            <a href="/terms" data-testid="footer-terms-link" className="hover:text-white transition-colors">Terms</a>
-            <a href="/privacy" data-testid="footer-privacy-link" className="hover:text-white transition-colors">Privacy</a>
-            <a href="/refunds" data-testid="footer-refunds-link" className="hover:text-white transition-colors">Refunds</a>
-            <div className="font-mono">v0.1.0</div>
           </div>
-        </div>
-      </footer>
+        </section>
+
+        {/* ── Pricing */}
+        <section
+          id="pricing"
+          className="relative max-w-7xl mx-auto px-5 md:px-10 py-12 md:py-20"
+        >
+          <div className="l2-mono text-[11px] uppercase tracking-[0.18em] mb-2" style={{ color: "var(--l2-ink-2)" }}>
+            Pricing
+          </div>
+          <h2
+            className="l2-display"
+            style={{ fontSize: "clamp(36px, 6vw, 72px)", color: "var(--l2-ink)" }}
+          >
+            Two scoops of features.<br />One scoop of vibe.
+          </h2>
+
+          <div className="mt-8 md:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            {TIERS.map((t, i) => (
+              <motion.div
+                key={t.name}
+                data-testid={`pricing-card-${t.name.toLowerCase()}`}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-80px" }}
+                transition={{ duration: 0.6, delay: i * 0.1, ease: [0.22, 0.61, 0.36, 1] }}
+                whileHover={{ y: -8 }}
+                className="relative rounded-[24px] p-6 md:p-8 flex flex-col"
+                style={{
+                  background: t.featured ? "var(--l2-ink)" : t.accent,
+                  color: t.featured ? "var(--l2-cream)" : "var(--l2-ink)",
+                  boxShadow: t.featured
+                    ? "0 30px 60px -20px rgba(31, 27, 23, 0.45)"
+                    : "0 20px 40px -16px rgba(31, 27, 23, 0.18)",
+                  minHeight: "360px",
+                  transform: t.featured ? "scale(1.02)" : "none",
+                }}
+              >
+                {t.featured && (
+                  <div
+                    className="absolute -top-3 right-6 l2-pill"
+                    style={{ background: "var(--l2-peach-2)", color: "var(--l2-ink)" }}
+                  >
+                    <span className="l2-mono text-[10px] uppercase tracking-wider">Most popular</span>
+                  </div>
+                )}
+                <div className="l2-display" style={{ fontSize: "clamp(20px, 2vw, 24px)" }}>
+                  {t.name}
+                </div>
+                <div className="mt-3 flex items-baseline gap-1.5">
+                  <span className="l2-display" style={{ fontSize: "clamp(48px, 5.4vw, 64px)" }}>
+                    {t.price}
+                  </span>
+                  <span className="l2-mono text-[12px] opacity-70">{t.sub}</span>
+                </div>
+                <ul className="mt-5 space-y-2 flex-1">
+                  {t.perks.map((p) => (
+                    <li key={p} className="flex items-start gap-2 text-[14px]">
+                      <span
+                        className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0"
+                        style={{ background: t.featured ? "var(--l2-cream)" : "var(--l2-ink)" }}
+                      />
+                      <span style={{ opacity: t.featured ? 0.9 : 0.75 }}>{p}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  onClick={onCTA}
+                  data-testid={`pricing-cta-${t.name.toLowerCase()}`}
+                  className="l2-cta mt-6 w-full rounded-full py-3 cursor-pointer transition-transform hover:-translate-y-0.5 l2-display"
+                  style={{
+                    background: t.featured ? "var(--l2-cream)" : "var(--l2-ink)",
+                    color: t.featured ? "var(--l2-ink)" : "var(--l2-cream)",
+                    fontSize: "14px",
+                  }}
+                >
+                  {t.cta}
+                </button>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── Footer CTA */}
+        <section className="relative max-w-7xl mx-auto px-5 md:px-10 py-16 md:py-24">
+          <div
+            className="rounded-[28px] p-8 md:p-16 text-center relative overflow-hidden"
+            style={{
+              background:
+                "radial-gradient(ellipse at top, var(--l2-peach) 0%, var(--l2-pink) 80%)",
+              boxShadow: "0 40px 60px -30px rgba(31, 27, 23, 0.3)",
+            }}
+          >
+            <div className="l2-mono text-[11px] uppercase tracking-[0.18em] mb-3" style={{ color: "var(--l2-ink-2)" }}>
+              Start in 60 seconds
+            </div>
+            <h3
+              className="l2-display"
+              style={{ fontSize: "clamp(32px, 5.5vw, 64px)", color: "var(--l2-ink)" }}
+            >
+              Your first invoice<br />is on the house.
+            </h3>
+            <button
+              onClick={onCTA}
+              data-testid="footer-cta-btn"
+              className="l2-cta l2-pill l2-pill-dark mt-8 cursor-pointer transition-transform hover:-translate-y-0.5"
+              style={{ padding: "0.875rem 1.75rem", fontSize: "14px" }}
+            >
+              {user ? "Open dashboard" : "Continue with Google"}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="mt-8 flex flex-col md:flex-row items-center justify-between gap-3 l2-mono text-[12px]" style={{ color: "var(--l2-ink-2)" }}>
+            <div>© 2026 Quill · Non-custodial · No platform fee</div>
+            <div className="flex items-center gap-5">
+              <a href="/terms" className="hover:opacity-70">Terms</a>
+              <a href="/privacy" className="hover:opacity-70">Privacy</a>
+              <a href="mailto:hi@quill.app" className="hover:opacity-70">Say hi</a>
+            </div>
+          </div>
+        </section>
       </div>
-    </div>
+    </>
   );
 };
 

@@ -1,0 +1,105 @@
+{
+  "summary": "Iteration 22 — Landing v2 (Luni/Omada pastel diorama) full review. Backend regression suite (11 tests) is 100% green. Desktop landing flow is fully green: loader counts $0→$2.84M and fades, all hero diorama parts render (invoice, dollar bill, coin stack, 4 chips), pricing cards present, all CTAs click without JS errors, second-visit skip-loader works via sessionStorage. Mobile flow is 95% green — viewport 390x844 has NO horizontal overflow, all tap targets are 48-49px (>=44px), mobile tagline visible below diorama, features and pricing stack vertically, /dashboard and /platforms regressions render correctly with the Pro session token. ONE bug: the `payment` and `boost` chips are visible on mobile even though they have `hidden md:flex` because the custom `.l2-pill { display: inline-flex; }` rule in /app/frontend/src/index.css (loaded after Tailwind utilities) wins on CSS specificity tie and overrides `.hidden { display:none }`.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "FloatingChip (chip-payment, chip-boost)",
+        "issue": "On mobile (<=768px) these chips are still visible even though parent passes `hidden md:flex`. CSS source-order conflict: `.l2-pill { display: inline-flex; }` in index.css overrides Tailwind's `.hidden { display:none }` (same specificity, l2-pill comes later). On 390x844 viewport both chips render with non-zero box and Playwright is_visible()===true.",
+        "selector": "[data-testid='chip-payment'], [data-testid='chip-boost']",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter21_regression.py",
+    "/app/test_reports/pytest/iter22_regression.xml"
+  ],
+  "action_items": [
+    "Fix mobile hiding of chip-payment & chip-boost. Recommended fix in /app/frontend/src/index.css inside the existing `@media (max-width:768px)` block: add `.l2-pill.hidden { display: none; }` (or convert FloatingChip to use a Tailwind responsive `md:inline-flex` directly on the element so we don't fight the custom l2-pill rule). Alternatively, in FloatingChip.jsx wrap each chip in a `<div className='hidden md:contents'>` wrapper for the payment/boost variants — the wrapper is a plain div and Tailwind's `hidden` will apply cleanly."
+  ],
+  "critical_code_review_comments": [
+    "CSS specificity collision risk in index.css: any component using `.l2-pill` together with Tailwind's `.hidden`, `.block`, `.flex` will see the custom rule win because index.css is appended after the @tailwind utilities layer. Consider scoping landing-v2 utilities inside @layer components so Tailwind's `utilities` layer still beats them.",
+    "LandingLoader sets two nested setTimeouts (350ms + 600ms) after rAF completes — fine, but if the component unmounts mid-fade the timers are not cleared. Add cleanup for the setTimeouts in the useEffect return.",
+    "Landing.jsx hardcodes the auth side-effect `window.location.href = '/dashboard'`. If the app uses react-router, prefer `useNavigate()` for smoother SPA transitions and to avoid full reload (minor)."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "100%",
+    "frontend": "95%"
+  },
+  "test_credentials": "Pro session token (localStorage cp_session_token): tok_pro_1780294386656 — used and confirmed valid for /api/auth/me, /api/dashboard, /api/wallet, /api/payouts, /api/billing/status, /api/stripe/status, /api/platforms, /api/oauth/google/start.",
+  "seed_data_creation": "None. Existing seeded Pro user reused.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend untouched in iter22. The only outstanding issue is the mobile-hide CSS for chip-payment/chip-boost. After fix, re-run only the mobile portion of the frontend test (viewport 390x844 with init-script `sessionStorage.setItem('quill-boot-done','1')`) and assert is_visible()===false for [data-testid='chip-payment'] and [data-testid='chip-boost']. All other Landing v2 testids confirmed wired correctly (invoice-scroll, dollar-bill, coin-stack, chip-split, chip-channel, hero-scene, landing-loader, loader-amount, landing-v2, nav-cta-btn, hero-cta-btn, footer-cta-btn, pricing-card-free/pro/team, pricing-cta-free/pro/team, feature-card-0/1/2).",
+  "detailed_results": {
+    "desktop_1440x900": {
+      "loader_visible": true,
+      "loader_amount_start_observed": "$6,135",
+      "loader_amount_mid_observed": "$2,434,552",
+      "loader_fades_out_within_8s": true,
+      "hero_invoice-scroll": true,
+      "hero_dollar-bill": true,
+      "hero_coin-stack": true,
+      "hero_chip-payment": true,
+      "hero_chip-boost": true,
+      "hero_chip-split": true,
+      "hero_chip-channel": true,
+      "pricing_cards_all_present": true,
+      "all_ctas_clickable_no_js_error": true,
+      "second_visit_loader_skipped": true
+    },
+    "mobile_390x844": {
+      "scroll_width": 390,
+      "inner_width": 390,
+      "no_horizontal_overflow": true,
+      "hero_invoice-scroll_visible": true,
+      "hero_coin-stack_visible": true,
+      "hero_dollar-bill_visible": true,
+      "hero_chip-split_visible": true,
+      "hero_chip-channel_visible": true,
+      "hero_chip-payment_hidden": false,
+      "hero_chip-boost_hidden": false,
+      "tap_target_heights_px": {
+        "hero-cta-btn": 48,
+        "nav-cta-btn": 48,
+        "footer-cta-btn": 49,
+        "pricing-cta-free": 48,
+        "pricing-cta-pro": 48,
+        "pricing-cta-team": 48
+      },
+      "all_tap_targets_>=44": true,
+      "mobile_tagline_visible_below_diorama": true,
+      "features_cards_3_present_stacked": true,
+      "pricing_cards_3_present_stacked": true,
+      "dashboard_route_renders_with_pro_token": true,
+      "platforms_route_renders": true,
+      "youtube_connect_button_present": true,
+      "uncaught_js_errors": "none (only expected 401s from /api/auth/me when unauthenticated)"
+    },
+    "backend_regression_iter22": {
+      "tests_total": 11,
+      "tests_passed": 11,
+      "endpoints_verified": [
+        "/api/auth/me",
+        "/api/dashboard",
+        "/api/invoices",
+        "/api/billing/status (pro & free)",
+        "/api/wallet",
+        "/api/payouts",
+        "/api/tax-pack/stats",
+        "/api/stripe/status",
+        "/api/platforms (no token leakage)",
+        "/api/oauth/google/start"
+      ],
+      "duration_seconds": 1.06
+    }
+  },
+  "rca of the issue": "Mobile chip-payment/chip-boost not hidden: Tailwind's `.hidden { display: none; }` and the custom `.l2-pill { display: inline-flex; }` from /app/frontend/src/index.css share the same specificity (single-class). Because index.css is imported after Tailwind utilities, the custom .l2-pill rule wins and forces `display: inline-flex` even when `.hidden` is on the element. Reproduction: open https://creator-hub-1294.preview.emergentagent.com/ in a 390px viewport with sessionStorage.quill-boot-done='1' — chip-payment + chip-boost are both visible inside [data-testid='hero-scene']. Mitigation options: (a) inside the existing `@media (max-width:768px)` block in index.css add `.l2-pill.hidden { display: none !important; }`; (b) refactor FloatingChip.jsx to wrap the chip in a plain `<div className='hidden md:contents'>` so the Tailwind utility owns the parent layout; or (c) move l2-pill rules into `@layer components` so Tailwind utilities (which are in the utilities layer) take precedence."
+}

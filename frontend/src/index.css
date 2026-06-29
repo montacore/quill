@@ -1,5 +1,6 @@
 /* Quill global styles - dark high-contrast monochrome */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,700,800,900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -293,3 +294,168 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     .quill-gradient-text { animation: none !important; }
 }
 
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LANDING V2 — pastel "creator-money diorama" theme
+   Scoped to .landing-v2 root so it never bleeds into dashboard/auth pages.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.landing-v2 {
+    /* Palette — mint → cream → peach */
+    --l2-mint:      #B8E5D0;
+    --l2-mint-2:    #D4F0E0;
+    --l2-cream:     #FFF6E5;
+    --l2-cream-2:   #FFEFD0;
+    --l2-peach:     #FFD9B5;
+    --l2-peach-2:   #FFBE93;
+    --l2-pink:      #FFC2C7;
+    --l2-ink:       #1F1B17;        /* warm near-black for type */
+    --l2-ink-2:     #4A413A;
+    --l2-paper:     #FAF4E8;
+    --l2-wax:       #B23A2A;        /* invoice wax seal red */
+    --l2-coin-btc:  #F7931A;
+    --l2-coin-eth:  #627EEA;
+    --l2-coin-usdc: #2775CA;
+    --l2-bill:      #84B07A;        /* dollar bill green */
+
+    color: var(--l2-ink);
+    background:
+        radial-gradient(ellipse 80% 60% at 20% 0%, var(--l2-mint-2) 0%, transparent 55%),
+        radial-gradient(ellipse 80% 60% at 80% 30%, var(--l2-peach) 0%, transparent 55%),
+        radial-gradient(ellipse 100% 70% at 50% 100%, var(--l2-pink) 0%, transparent 60%),
+        var(--l2-cream);
+    font-family: 'Manrope', system-ui, sans-serif;
+    overflow-x: hidden;
+    cursor: auto;  /* override custom dark cursor */
+}
+
+.landing-v2 .l2-display {
+    font-family: 'Cabinet Grotesk', 'Outfit', system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 0.92;
+}
+
+.landing-v2 .l2-mono {
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -0.01em;
+}
+
+/* Big ghost wordmark behind the hero scene */
+.l2-ghost-wordmark {
+    font-family: 'Cabinet Grotesk', 'Outfit', system-ui, sans-serif;
+    font-weight: 900;
+    letter-spacing: -0.06em;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: clamp(140px, 22vw, 360px);
+    line-height: 0.85;
+    text-shadow: 0 4px 0 rgba(255,255,255,0.4);
+    user-select: none;
+}
+
+/* Pill chips — Luni-style floating UI hints */
+.l2-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 9999px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow:
+        0 1px 0 rgba(255,255,255,0.7) inset,
+        0 10px 30px -10px rgba(31, 27, 23, 0.25),
+        0 2px 6px -2px rgba(31, 27, 23, 0.1);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--l2-ink);
+    white-space: nowrap;
+}
+
+.l2-pill-dark {
+    background: var(--l2-ink);
+    color: #FFF6E5;
+    box-shadow: 0 10px 30px -10px rgba(31, 27, 23, 0.5);
+}
+
+/* 3D stage — every direct child gets a shared perspective */
+.l2-stage {
+    perspective: 1400px;
+    perspective-origin: 50% 50%;
+    transform-style: preserve-3d;
+}
+
+.l2-tilt {
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+/* Soft "puff" shadow that sells the 3D floating illusion */
+.l2-float-shadow::after {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    bottom: -28px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(31, 27, 23, 0.18), transparent 70%);
+    filter: blur(8px);
+    z-index: -1;
+}
+
+/* ── Float animation for hero objects (CSS only — runs on compositor) */
+@keyframes l2-bob {
+    0%, 100% { transform: translate3d(0, 0, 0) rotateZ(var(--l2-r, 0deg)); }
+    50%      { transform: translate3d(0, -14px, 0) rotateZ(var(--l2-r, 0deg)); }
+}
+.l2-bob       { animation: l2-bob 6s ease-in-out infinite; }
+.l2-bob-slow  { animation: l2-bob 9s ease-in-out infinite; }
+.l2-bob-fast  { animation: l2-bob 4.5s ease-in-out infinite; }
+
+/* ── Continuous orbit (for coin stack) */
+@keyframes l2-orbit { to { transform: rotate(360deg); } }
+.l2-orbit { animation: l2-orbit 22s linear infinite; }
+
+/* ── Dollar bill loop (track) — orbits a flat racetrack */
+@keyframes l2-bill-loop {
+    0%   { transform: translate3d(-160px, 0, 0)  rotateY(0deg); }
+    25%  { transform: translate3d(0, -8px, 40px) rotateY(180deg); }
+    50%  { transform: translate3d(160px, 0, 0)   rotateY(360deg); }
+    75%  { transform: translate3d(0, 8px, -40px) rotateY(540deg); }
+    100% { transform: translate3d(-160px, 0, 0)  rotateY(720deg); }
+}
+.l2-bill-loop {
+    animation: l2-bill-loop 14s linear infinite;
+    transform-style: preserve-3d;
+}
+
+/* ── Wax seal stamp pulse */
+@keyframes l2-seal-pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.03); }
+}
+.l2-seal { animation: l2-seal-pulse 4s ease-in-out infinite; }
+
+/* ── Mobile optimizations — reduce 3D complexity + drop expensive effects */
+@media (max-width: 768px) {
+    .landing-v2 {
+        background:
+            radial-gradient(ellipse at top, var(--l2-mint-2) 0%, transparent 60%),
+            radial-gradient(ellipse at bottom, var(--l2-peach) 0%, transparent 60%),
+            var(--l2-cream);
+    }
+    .l2-pill { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .l2-stage { perspective: 900px; }
+    .l2-bill-loop { animation-duration: 18s; }
+    /* Tap targets */
+    .l2-cta { min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .l2-bob, .l2-bob-slow, .l2-bob-fast, .l2-orbit, .l2-bill-loop, .l2-seal {
+        animation: none !important;
+    }
+}
