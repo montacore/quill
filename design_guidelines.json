@@ -1,85 +1,170 @@
 {
-  "theme": "dark",
-  "archetype": "4",
-  "archetype_name": "Swiss & High-Contrast (Inverted for Dark Mode)",
-  "vibe_description": "Linear meets Stripe. Premium, ultra-clean, technically dense but spatially balanced. Monochrome focus with pure white for CTAs, and extremely subtle 1px structural borders.",
+  "theme_and_archetype": {
+    "domain": "Creator-Finance Platform",
+    "selected_archetype": "Archetype 6 (Vibrant Play) fused with Neo-Brutalist High-Contrast",
+    "reasoning": "The founder wants 'loud and playful' with 'cool as hell' 3D awwwards-tier moments, rejecting the previous minimal/black 'saas' look. We are using distinct vibrant, high-contrast 'rooms' (color blocking) for each scroll section to keep the energy peaking.",
+    "vibe": "Tactile Pop-Art, Loud, Confident, 3D CSS Playground"
+  },
   "colors": {
-    "background": "#0A0A0A",
-    "surface": "#121212",
-    "surface_hover": "#1A1A1A",
-    "border": "#262626",
-    "text_primary": "#FFFFFF",
-    "text_secondary": "#A1A1AA",
-    "accent_primary": "#FFFFFF",
-    "accent_primary_foreground": "#0A0A0A",
-    "functional_success": "#10B981",
-    "functional_error": "#FF3B30",
-    "functional_warning": "#F59E0B"
+    "rooms": {
+      "room_1_hero": "#E5FF54",
+      "room_2_dollar": "#FFB8E0",
+      "room_3_split": "#4F46E5",
+      "room_4_fee": "#FF5C00",
+      "room_5_pricing": "#FAFAFA",
+      "room_6_footer": "#0A0A0A"
+    },
+    "text": {
+      "on_light": "#0A0A0A",
+      "on_dark": "#FFFFFF"
+    },
+    "accents": {
+      "crypto_green": "#00FF66",
+      "twitch_purple": "#9146FF",
+      "youtube_red": "#FF0000",
+      "patreon_orange": "#FF424D"
+    }
   },
   "typography": {
-    "heading_font": "Outfit",
-    "body_font": "Manrope",
-    "mono_font": "JetBrains Mono",
-    "rules": [
-      "Use tracking-tight for all headings above 32px (e.g. tracking-tighter).",
-      "Do not use generic Inter for headings.",
-      "Use JetBrains Mono for numbers, currency, crypto addresses, and code snippets.",
-      "Labels/Overlines must be uppercase, text-[10px] or text-xs, tracking-[0.2em], text-zinc-400."
-    ]
+    "headings": {
+      "family": "Cabinet Grotesk, sans-serif",
+      "weight": "font-black",
+      "tracking": "tracking-tighter",
+      "usage": "Massive text scales (text-6xl+). Never centered by default. Asymmetric alignment."
+    },
+    "body": {
+      "family": "Manrope, sans-serif",
+      "weight": "font-medium",
+      "usage": "High legibility. text-lg to text-2xl for intro paras."
+    },
+    "labels": {
+      "family": "Cabinet Grotesk, sans-serif",
+      "weight": "font-bold",
+      "tracking": "tracking-[0.2em]",
+      "transform": "uppercase"
+    }
   },
   "layout_and_spacing": {
-    "marketing": "MODE A (Tetris Grid) - asymmetrical, ample negative space. Use p-12 or p-24.",
-    "dashboard": "MODE B (Control Room Grid) - dense, functional. Strict grid-cols-1 md:grid-cols-4 or md:grid-cols-12. Gap-4 or gap-6.",
-    "rules": [
-      "No rounded corners on structural grid items (border-collapse look).",
-      "Inner padding of cards must be generous (p-6 or p-8) to avoid text collision.",
-      "Dashboard must have a collapsed/narrow left sidebar and a wide main content area."
+    "philosophy": "Generous Spacing (p-20 to p-32 for section padding). Bento Grid 'Tetris' Mode (Grid cols-12, wide gaps, asymmetric shapes). No standard 50/50 splits.",
+    "borders": "Neo-Brutalist hard borders on cards (border-2 border-black) with hard shadows (shadow-[8px_8px_0_0_#000]) to add a tactile 'pop art' feel."
+  },
+  "scroll_sections_blueprint": [
+    {
+      "id": "hero-room",
+      "name": "The 'Loud' Hero",
+      "bg_color": "bg-[#E5FF54]",
+      "text_color": "text-[#0A0A0A]",
+      "content": "Headline: 'GET PAID. NOT PLAYED.' Massive Google Sign-in CTA. Trust badges.",
+      "3d_execution": "CSS 3D 'Creator Cards' (mocking Twitch/YouTube/Patreon earnings). Wrapped in a perspective container (perspective: 1200px). Cards use Framer Motion useScroll and useTransform to explode outward (translateZ) and fan out (rotateZ/rotateY) as the user begins to scroll.",
+      "interactions": "Google CTA has a hard offset shadow (shadow-[8px_8px_0_0_#000]). On hover: shadow expands to 12px, button translates -4px X/Y."
+    },
+    {
+      "id": "dollar-room",
+      "name": "The Dollar Bill Drop (Features)",
+      "bg_color": "bg-[#FFB8E0]",
+      "text_color": "text-[#0A0A0A]",
+      "content": "Headline: 'Your Money. Any Currency.' Highlighting Fiat + Crypto payouts.",
+      "3d_execution": "The Founder's specific request. A massive, high-detail SVG Dollar Bill enters from the top right. Driven entirely by GSAP ScrollTrigger + CSS transform (rotateX, rotateY, rotateZ). As the user scrolls through this 200vh pinned section, the bill rotates horizontally 360 degrees, folds slightly in the middle, and flips to reveal a Crypto Wallet QR code on the back.",
+      "interactions": "If the user stops scrolling and moves their mouse over the pinned bill, a Framer Motion mouse-follow override adds a subtle 10-degree tilt (rotateX/Y) so it feels tangibly interactive even while resting."
+    },
+    {
+      "id": "split-room",
+      "name": "The Revenue Split Machine",
+      "bg_color": "bg-[#4F46E5]",
+      "text_color": "text-white",
+      "content": "Headline: 'Automatic Splits. Zero Math.'",
+      "3d_execution": "A CSS 3D 'Coin Sorter' visual. Stacks of 3D coins (SVG circles layered via translateZ(1px, 2px, etc.)) drop down a vertical track. GSAP ScrollTrigger detects when they hit the 'splitter' div, causing them to fan out into 3 separate buckets (Taxes, Savings, Editor).",
+      "interactions": "Hovering over the 'buckets' causes the coins inside to bounce playfully using a Framer Motion spring physics simulation (stiffness: 400, damping: 10)."
+    },
+    {
+      "id": "fee-room",
+      "name": "The 'No Platform Fee' Flex",
+      "bg_color": "bg-[#FF5C00]",
+      "text_color": "text-[#0A0A0A]",
+      "content": "Headline: '0% Platform Fee. Forever.'",
+      "3d_execution": "A giant 3D zero '0%' constructed from multiple layered HTML divs with varying translateZ. As the user scrolls, a generic platform invoice (showing a 20% cut) gets sliced in half diagonally via CSS `clip-path` animation, and the massive 3D '0%' bursts forcefully out of the crack (scale: 0.5 -> 1.5 with a heavy GSAP elastic ease).",
+      "interactions": "None specifically on the zero; purely a scroll-driven spectacle."
+    },
+    {
+      "id": "pricing-room",
+      "name": "The Pricing Shelf",
+      "bg_color": "bg-[#FAFAFA]",
+      "text_color": "text-[#0A0A0A]",
+      "content": "Pricing tiers ($12 Pro, $29 Team, Free).",
+      "3d_execution": "The pricing cards sit on a CSS 3D 'shelf' (a div with rotateX(60deg) acting as a floor). The cards themselves are rotated to stand up. GSAP reveals them popping up one by one as they enter the viewport.",
+      "interactions": "Hovering a card lifts it off the shelf (translateY(-20px)) and rotates it directly toward the user's camera/mouse using Framer Motion (rotateX: 0, rotateY: 0), while dropping a blurred shadow onto the shelf beneath it."
+    },
+    {
+      "id": "footer-room",
+      "name": "The Trust Footer",
+      "bg_color": "bg-[#0A0A0A]",
+      "text_color": "text-white",
+      "content": "Massive 'START NOW' text, links to Platforms, Tax Pack, Settings. 'Trusted by 10k+ creators.'",
+      "3d_execution": "The background features a slow-moving GSAP SVG gradient mesh. The text is 3D extruded using multiple text-shadow layers (1px 1px 0 #4F46E5, 2px 2px 0 #4F46E5, etc.).",
+      "interactions": "Magnetic CTA. The entire 'START NOW' text block pulls toward the user's cursor within a 100px radius using Framer Motion useSpring on x/y mouse coordinates."
+    }
+  ],
+  "interactive_dollar_bill_spec": {
+    "concept": "A high-fidelity SVG graphic of a dollar bill that acts as the narrator of the scroll experience in Room 2.",
+    "tech_stack": "GSAP ScrollTrigger, CSS 'transform-style: preserve-3d', CSS 'perspective: 1500px'.",
+    "scroll_timeline": [
+      { "progress": "0%", "action": "Bill enters from top-right, angled at rotateZ(-15deg) rotateY(45deg). scale(1.5)." },
+      { "progress": "25%", "action": "Bill floats to center, flattens to the camera (rotateY(0deg))." },
+      { "progress": "50%", "action": "Bill begins to fold. Achieved by splitting the SVG into two separate <div> halves within a 3D container. The right half rotates on the Y-axis (transform-origin: left) to fold inward." },
+      { "progress": "75%", "action": "Bill unfolds and flips 180 degrees (rotateY(180deg)) on the main container to reveal the back face (backface-visibility: hidden used on faces)." },
+      { "progress": "100%", "action": "The back face reveals a Crypto Wallet UI / QR code. The bill scales down and 'drops' into a slit (overflow: hidden container) at the bottom of the section." }
     ]
   },
-  "components": {
-    "buttons": "Square or rounded-md (4px-6px). Primary: Pure white bg, black text, no shadow. Secondary: Transparent bg, 1px border (#262626), white text.",
-    "cards": "Flat background (#121212). 1px border (#262626). No soft shadows. Use sharp inner contrasts.",
-    "inputs": "Flat, dark bg (#0A0A0A), 1px border. Focus ring should be thin white/gray.",
-    "tables": "Minimalist. No side borders, just thin bottom borders on rows. JetBrains Mono for numeric columns.",
-    "icons": "Use react-icons/si for brand logos (SiYoutube, SiTwitch, SiStripe). Use lucide-react for UI icons (stroke-width 1.5)."
-  },
-  "surface_strategies": {
-    "dashboard_cards": "Use 'Grid Borders' approach: Container border-collapse, items border-r border-b border-border/40. No soft floating cards.",
-    "headers": "Solid #0A0A0A background with hard 1px bottom border (#262626). No blurry glassmorphism for dashboard."
-  },
-  "media": {
-    "image_urls": {
-      "hero_abstract": {
-        "url": "https://static.prod-images.emergentagent.com/jobs/ccf9cde4-e13a-40a5-ba2e-49e5172698f3/images/cf3096ddeafd6be2b76455b50898d7f07a41590d6fad1da40ef8f63e135ad559.png",
-        "description": "Abstract 3D geometric shapes for marketing page hero background.",
-        "category": "hero_background"
-      },
-      "data_sync": {
-        "url": "https://static.prod-images.emergentagent.com/jobs/ccf9cde4-e13a-40a5-ba2e-49e5172698f3/images/5ed80f46b7282e8ff7306a2b194496368a39ea1ee97b86890e23111b25eb86b1.png",
-        "description": "3D glowing wireframes representing platform data sync (YouTube, Twitch, Stripe).",
-        "category": "feature_graphic"
-      },
-      "creator_studio": {
-        "url": "https://images.pexels.com/photos/14540940/pexels-photo-14540940.jpeg",
-        "description": "Content creator in a dark studio. Use in About or Testimonial section.",
-        "category": "lifestyle_image"
-      }
-    },
-    "logos_instruction": "Use react-icons/si (e.g., SiYoutube, SiTwitch, SiStripe, SiTiktok) for all platform integrations. Do not use placeholder images."
-  },
-  "accessibility_and_testing": [
-    "All interactive elements must have data-testid attribute in kebab-case (e.g. data-testid='create-invoice-btn').",
-    "Focus states must have high contrast (focus:ring-2 focus:ring-white).",
-    "Colors must meet APCA contrast guidelines."
+  "wow_moments": [
+    "The Founder's Dollar Bill Flip: The tactile, physics-based flip of the bill from USD to Crypto as you scroll.",
+    "The '0%' Invoice Slicer: A violent, elastic burst of the '0%' breaking through a traditional invoice.",
+    "The Pricing Shelf Lift: The 3D perspective shelf where cards physically stand up and rotate to face the user upon hover.",
+    "The Elastic Coin Sorter: 3D coins visually separating into distinct tax/revenue buckets via scroll."
   ],
-  "instructions_to_main_agent": [
-    "Build the marketing landing page in HTML/Tailwind.",
-    "Build the dashboard using customized Shadcn components.",
-    "Include recharts for the unified earnings chart in the dashboard.",
-    "Include a revenue split interface with percentage sliders/inputs.",
-    "Use JetBrains Mono for all numeric financial data.",
-    "No generic purple gradients allowed. Stick to the monochromatic high-contrast theme.",
-    "Set dark mode as the forced default.",
-    "Install necessary icon libraries: yarn add lucide-react react-icons"
-  ]
+  "component_roadmap": [
+    {
+      "step": 1,
+      "path": "/app/frontend/src/pages/LandingPage.js",
+      "description": "Main orchestrator. Sets up GSAP ScrollSmoother (if available) or Lenis for smooth scroll, and registers ScrollTrigger plugins."
+    },
+    {
+      "step": 2,
+      "path": "/app/frontend/src/components/landing-v2/HeroRoom.js",
+      "description": "Builds the yellow hero with Framer Motion fanning cards."
+    },
+    {
+      "step": 3,
+      "path": "/app/frontend/src/components/landing-v2/DollarBill.js",
+      "description": "The isolated 3D Dollar Bill component with front/back faces."
+    },
+    {
+      "step": 4,
+      "path": "/app/frontend/src/components/landing-v2/DollarBillScroll.js",
+      "description": "The pinned GSAP section that controls the DollarBill component's scroll timeline."
+    },
+    {
+      "step": 5,
+      "path": "/app/frontend/src/components/landing-v2/RevenueSplits.js",
+      "description": "The cobalt room with the CSS 3D coin drop animation."
+    },
+    {
+      "step": 6,
+      "path": "/app/frontend/src/components/landing-v2/ZeroFeeExplainer.js",
+      "description": "The orange room with the clip-path invoice slice."
+    },
+    {
+      "step": 7,
+      "path": "/app/frontend/src/components/landing-v2/PricingShelf.js",
+      "description": "The off-white room with the perspective floor and lifting cards."
+    },
+    {
+      "step": 8,
+      "path": "/app/frontend/src/components/landing-v2/FooterRoom.js",
+      "description": "The dark room with the magnetic CTA."
+    }
+  ],
+  "data_testid_instructions": {
+    "rule": "All interactive and key informational elements MUST include a data-testid attribute.",
+    "convention": "kebab-case, role-based. e.g., data-testid='hero-google-signin', data-testid='pricing-pro-card', data-testid='footer-start-now'."
+  }
 }
