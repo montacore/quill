@@ -27,32 +27,28 @@ router = APIRouter(prefix="/billing", tags=["billing"])
 logger = logging.getLogger("quill.billing")
 
 # --- Platform wallets (where subscription payments land) ---
-# Configured via env so each environment can use distinct addresses.
-# Falls back to the original dev placeholders if env is missing so the app
-# still boots in CI / fresh checkouts — but production MUST set these.
+# Configured via env so each environment uses distinct addresses.
+# A chain is considered "live" only when its env var is explicitly set.
+# Refusing to fall back to any default ensures we can never silently route
+# customer funds to a stale/dev address.
 PLATFORM_WALLETS = {
-    "eth": os.environ.get(
-        "PLATFORM_ETH_ADDRESS",
-        "0xdb69B530D76f724d460110D24b9122bA82d60ee4",
-    ),
-    "btc": os.environ.get(
-        "PLATFORM_BTC_ADDRESS",
-        "3ErYhtDVxv66x6LmT5sLj1yqJNaex4mpnE",
-    ),
-}
-
-# Placeholder dev addresses — any chain still mapped to these is considered
-# NOT live (we will refuse to create invoices for it). Production sets real
-# user-owned addresses via env.
-_PLACEHOLDER_WALLETS = {
-    "eth": "0xdb69B530D76f724d460110D24b9122bA82d60ee4",
-    "btc": "3ErYhtDVxv66x6LmT5sLj1yqJNaex4mpnE",
+    "eth": os.environ.get("PLATFORM_ETH_ADDRESS") or "",
+    "btc": os.environ.get("PLATFORM_BTC_ADDRESS") or "",
 }
 
 
 def _wallet_is_live(chain: str) -> bool:
+    """A chain is live if an address is configured in env with a sane format."""
     addr = PLATFORM_WALLETS.get(chain) or ""
-    return bool(addr) and addr != _PLACEHOLDER_WALLETS.get(chain)
+    if not addr:
+        return False
+    if chain == "eth":
+        return addr.startswith("0x") and len(addr) == 42
+    if chain == "btc":
+        return (addr.startswith(("1", "3")) and 26 <= len(addr) <= 35) or (
+            addr.startswith("bc1") and 42 <= len(addr) <= 62
+        )
+    return False
 
 
 def _enabled_chains() -> list[str]:

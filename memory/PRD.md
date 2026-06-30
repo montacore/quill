@@ -25,7 +25,14 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
-- **2026-06-30 (Crypto-first pivot — ETH live, BTC disabled):**
+- **2026-06-30 (BTC enabled — both ETH + BTC live):**
+  - **Refactored `_wallet_is_live`** to drop the broken "placeholder list" approach. New logic just validates the env var is set AND the address matches a sane format (ETH: `0x` + 40 hex; BTC: starts with `1`/`3`/`bc1` with valid length). Removed `_PLACEHOLDER_WALLETS` map entirely — it was incorrectly flagging the user's real BTC address as a placeholder.
+  - **`PLATFORM_BTC_ADDRESS=3ErYhtDVxv66x6LmT5sLj1yqJNaex4mpnE`** (user's verified Coinbase BTC wallet, base58check confirmed valid P2SH version 0x05) added to `.env`. `PLATFORM_ETH_ADDRESS` unchanged.
+  - `GET /api/billing/status` now returns `enabled_chains: ["eth","btc"]`. Verified via curl: both `POST /api/billing/subscribe {chain:"eth"}` and `{chain:"btc"}` succeed with the user's real `pay_to_address`. BTC price snapshot at create-time: 0.00020055 BTC for $12 monthly Pro.
+  - Pricing UI auto-shows **BITCOIN** chip alongside ETHEREUM (filter is driven by `enabled_chains` — no hardcoded UI list).
+  - Defaults removed from `os.environ.get()` so a missing env var fails fast → impossible to silently fall back to any dev address.
+
+
   - **Wallet config moved to `.env`**: `PLATFORM_ETH_ADDRESS` + `PLATFORM_BTC_ADDRESS` in `/app/backend/.env`. `routes/billing.py::PLATFORM_WALLETS` now reads from env (falls back to dev placeholders for CI). User's real ETH wallet `0x00378c6c70161968f463992a2fc6bd4e48ecc1d7` is configured live.
   - **`_wallet_is_live(chain)` guard**: `POST /api/billing/subscribe` now refuses any chain whose configured address equals the hardcoded placeholder. Prevents customer crypto going to a dev wallet. Verified: BTC subscribe returns `400 BTC payments are not currently enabled`; ETH succeeds with `pay_to_address` = user's real wallet.
   - **`GET /api/billing/status` exposes `enabled_chains`** (currently `["eth"]`). Frontend reads this and filters chain options.
