@@ -228,7 +228,7 @@ const Invoices = () => {
                 <TooltipContent
                   side="bottom"
                   data-testid="quota-tooltip"
-                  className="bg-[#0d0d0d] border border-[#262626] text-zinc-200 sm:rounded-none px-3 py-2 text-xs max-w-[240px]"
+                  className="bg-[#0d0d0d] border border-[#2c241e] text-zinc-200 sm:rounded-none px-3 py-2 text-xs max-w-[240px]"
                 >
                   <div className="font-medium text-white mb-0.5">Free tier limit reached</div>
                   <div className="text-zinc-400">Upgrade to Pro for unlimited invoices.</div>
@@ -239,11 +239,11 @@ const Invoices = () => {
         }
       />
 
-      <div className="px-8 pt-2">
+      <div className="px-4 md:px-8 pt-2">
         {tier === "free" && monthlyCap !== null && (
           <div
             data-testid="quota-meter"
-            className={`border ${atLimit ? "border-rose-500/30 bg-rose-500/5" : nearLimit ? "border-amber-500/30 bg-amber-500/[0.03]" : "border-[#262626] bg-[#0d0d0d]"} px-5 py-4 flex items-center gap-5`}
+            className={`border ${atLimit ? "border-rose-500/30 bg-rose-500/5" : nearLimit ? "border-amber-500/30 bg-amber-500/[0.03]" : "border-[#2c241e] bg-[#0d0d0d]"} px-5 py-4 flex items-center gap-5`}
           >
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline gap-2">
@@ -276,7 +276,7 @@ const Invoices = () => {
               className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 border transition-colors whitespace-nowrap ${
                 atLimit
                   ? "border-white bg-white text-black hover:bg-zinc-200"
-                  : "border-[#262626] text-zinc-300 hover:border-white hover:text-white"
+                  : "border-[#2c241e] text-zinc-300 hover:border-white hover:text-white"
               }`}
             >
               <Zap size={12} strokeWidth={2} /> Upgrade
@@ -285,8 +285,8 @@ const Invoices = () => {
         )}
       </div>
 
-      <div className="p-8">
-        <div className="border border-[#262626]">
+      <div className="p-4 md:p-8">
+        <div className="border border-[#2c241e]">
           {list.length === 0 ? (
             <div className="p-16 text-center" data-testid="invoices-empty">
               <div className="font-display text-2xl tracking-tight">No invoices yet</div>
@@ -302,7 +302,7 @@ const Invoices = () => {
           ) : (
             <table className="w-full">
               <thead>
-                <tr className="text-left text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-b border-[#262626]">
+                <tr className="text-left text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-b border-[#2c241e]">
                   <th className="p-4 font-normal">Number</th>
                   <th className="p-4 font-normal">Client</th>
                   <th className="p-4 font-normal">Due</th>
@@ -313,7 +313,7 @@ const Invoices = () => {
               </thead>
               <tbody>
                 {list.map((inv) => (
-                  <tr key={inv.invoice_id} className="border-b border-[#262626] last:border-b-0 hover:bg-[#121212]" data-testid={`invoice-row-${inv.number}`}>
+                  <tr key={inv.invoice_id} className="border-b border-[#2c241e] last:border-b-0 hover:bg-[#1f1815]" data-testid={`invoice-row-${inv.number}`}>
                     <td className="p-4 font-mono text-sm">{inv.number}</td>
                     <td className="p-4 text-sm">
                       <div>{inv.client_name}</div>
@@ -368,7 +368,7 @@ const Invoices = () => {
                             onClick={() => send(inv.invoice_id)}
                             data-testid={`send-invoice-${inv.number}`}
                             title="Send"
-                            className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
+                            className="p-2 hover:bg-[#241c17] rounded-md text-zinc-400 hover:text-white"
                           ><Send size={14} strokeWidth={1.5} /></button>
                         )}
                         {(inv.status === "sent" || inv.status === "overdue") && (
@@ -376,7 +376,7 @@ const Invoices = () => {
                             onClick={() => remind(inv.invoice_id)}
                             data-testid={`remind-${inv.number}`}
                             title="Remind"
-                            className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
+                            className="p-2 hover:bg-[#241c17] rounded-md text-zinc-400 hover:text-white"
                           ><Bell size={14} strokeWidth={1.5} /></button>
                         )}
                         {inv.status === "pending_confirmation" && (
@@ -399,19 +399,19 @@ const Invoices = () => {
                           onClick={() => ai(inv.invoice_id, inv.number)}
                           data-testid={`ai-followup-${inv.number}`}
                           title="AI draft"
-                          className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
+                          className="p-2 hover:bg-[#241c17] rounded-md text-zinc-400 hover:text-white"
                         ><Sparkles size={14} strokeWidth={1.5} /></button>
                         <button
                           onClick={() => copyLink(inv.invoice_id)}
                           data-testid={`copy-link-${inv.number}`}
                           title="Copy link"
-                          className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
+                          className="p-2 hover:bg-[#241c17] rounded-md text-zinc-400 hover:text-white"
                         ><Copy size={14} strokeWidth={1.5} /></button>
                         <button
                           onClick={() => downloadPdf(inv.invoice_id, inv.number)}
                           data-testid={`download-pdf-${inv.number}`}
                           title="Download PDF"
-                          className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
+                          className="p-2 hover:bg-[#241c17] rounded-md text-zinc-400 hover:text-white"
                         ><FileDown size={14} strokeWidth={1.5} /></button>
                         <a
                           href={`/pay/${inv.invoice_id}`}
@@ -419,13 +419,13 @@ const Invoices = () => {
                           rel="noreferrer"
                           data-testid={`open-${inv.number}`}
                           title="Open"
-                          className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-white"
+                          className="p-2 hover:bg-[#241c17] rounded-md text-zinc-400 hover:text-white"
                         ><ExternalLink size={14} strokeWidth={1.5} /></a>
                         <button
                           onClick={() => del(inv.invoice_id)}
                           data-testid={`delete-${inv.number}`}
                           title="Delete"
-                          className="p-2 hover:bg-[#1A1A1A] rounded-md text-zinc-400 hover:text-rose-400"
+                          className="p-2 hover:bg-[#241c17] rounded-md text-zinc-400 hover:text-rose-400"
                         ><Trash2 size={14} strokeWidth={1.5} /></button>
                       </div>
                     </td>
@@ -440,7 +440,7 @@ const Invoices = () => {
       <AlertDialog open={!!confirmTarget} onOpenChange={(o) => !o && setConfirmTarget(null)}>
         <AlertDialogContent
           data-testid="confirm-payment-dialog"
-          className="bg-[#0d0d0d] border border-[#262626] text-zinc-100 sm:rounded-none p-0 max-w-md"
+          className="bg-[#0d0d0d] border border-[#2c241e] text-zinc-100 sm:rounded-none p-0 max-w-md"
         >
           <div className="p-6">
             <AlertDialogHeader>
@@ -458,7 +458,7 @@ const Invoices = () => {
             </AlertDialogHeader>
 
             {confirmTarget && (
-              <div className="mt-5 space-y-3 border border-[#262626] p-4 bg-black/40">
+              <div className="mt-5 space-y-3 border border-[#2c241e] p-4 bg-black/40">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-zinc-500 text-[10px] uppercase tracking-[0.18em]">Invoice</span>
                   <span className="font-mono text-zinc-200">{confirmTarget.number}</span>
@@ -469,7 +469,7 @@ const Invoices = () => {
                     {fmtMoney(confirmTarget.total, confirmTarget.currency)}
                   </span>
                 </div>
-                <div className="border-t border-[#262626] pt-3">
+                <div className="border-t border-[#2c241e] pt-3">
                   <div className="text-zinc-500 text-[10px] uppercase tracking-[0.18em] mb-1.5">
                     Transaction hash
                   </div>
@@ -512,7 +512,7 @@ const Invoices = () => {
             <AlertDialogFooter className="mt-6 gap-2">
               <AlertDialogCancel
                 data-testid="cancel-confirm-payment"
-                className="bg-transparent border border-[#262626] text-zinc-300 hover:bg-[#161616] hover:text-white sm:rounded-none"
+                className="bg-transparent border border-[#2c241e] text-zinc-300 hover:bg-[#161616] hover:text-white sm:rounded-none"
               >
                 Cancel
               </AlertDialogCancel>
@@ -531,7 +531,7 @@ const Invoices = () => {
 
       {followup && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-6 z-50" data-testid="followup-modal">
-          <div className="bg-[#121212] border border-[#262626] max-w-2xl w-full p-8 relative">
+          <div className="bg-[#1f1815] border border-[#2c241e] max-w-2xl w-full p-4 md:p-8 relative">
             <button
               onClick={() => setFollowup(null)}
               data-testid="close-followup-btn"

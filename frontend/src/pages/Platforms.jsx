@@ -126,9 +126,9 @@ const Platforms = () => {
       />
 
       {/* ── Live YouTube card ── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 border-t border-l border-[#262626]">
+      <div className="grid grid-cols-1 md:grid-cols-3 border-t border-l border-[#2c241e]">
         <div
-          className="p-8 border-r border-b border-[#262626] md:col-span-3 lg:col-span-1"
+          className="p-4 md:p-8 border-r border-b border-[#2c241e] md:col-span-3 lg:col-span-1"
           data-testid="platform-card-youtube"
         >
           <div className="flex items-center justify-between">
@@ -180,7 +180,7 @@ const Platforms = () => {
                 onClick={disconnectYouTube}
                 disabled={disconnecting}
                 data-testid="youtube-disconnect-btn"
-                className="mt-6 inline-flex items-center gap-2 border border-[#262626] hover:border-zinc-500 text-sm text-zinc-300 px-3 py-2 rounded-md transition-colors disabled:opacity-60"
+                className="mt-6 inline-flex items-center gap-2 border border-[#2c241e] hover:border-zinc-500 text-sm text-zinc-300 px-3 py-2 rounded-md transition-colors disabled:opacity-60"
               >
                 {disconnecting ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
                 {disconnecting ? "Disconnecting…" : "Disconnect"}
@@ -210,7 +210,7 @@ const Platforms = () => {
 
         {/* ── Live Patreon card ── */}
         <div
-          className="p-8 border-r border-b border-[#262626]"
+          className="p-4 md:p-8 border-r border-b border-[#2c241e]"
           data-testid="platform-card-patreon"
         >
           <div className="flex items-center justify-between">
@@ -264,7 +264,7 @@ const Platforms = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="patreon-campaign-link"
-                  className="mt-6 inline-flex items-center gap-2 border border-[#262626] hover:border-zinc-500 text-sm text-zinc-300 px-3 py-2 rounded-md transition-colors"
+                  className="mt-6 inline-flex items-center gap-2 border border-[#2c241e] hover:border-zinc-500 text-sm text-zinc-300 px-3 py-2 rounded-md transition-colors"
                 >
                   <Link2 size={14} /> View campaign
                 </a>
@@ -287,7 +287,7 @@ const Platforms = () => {
         {ROADMAP_PLATFORMS.map(({ id, label, icon: Icon, color }) => (
           <div
             key={id}
-            className="p-8 border-r border-b border-[#262626]"
+            className="p-4 md:p-8 border-r border-b border-[#2c241e]"
             data-testid={`platform-card-${id}`}
           >
             <div className="flex items-center justify-between">
@@ -309,8 +309,8 @@ const Platforms = () => {
       </div>
 
       {/* ── Waitlist for upcoming integrations ── */}
-      <div className="p-8">
-        <div className="border border-[#262626] p-8 max-w-2xl">
+      <div className="p-4 md:p-8">
+        <div className="border border-[#2c241e] p-4 md:p-8 max-w-2xl">
           <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">
             Early access
           </div>

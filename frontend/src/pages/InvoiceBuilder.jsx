@@ -120,7 +120,7 @@ const InvoiceBuilder = () => {
       <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">{label}</div>
       <input
         {...rest}
-        className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white"
+        className="w-full bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white"
       />
     </label>
   );
@@ -137,7 +137,7 @@ const InvoiceBuilder = () => {
               onClick={() => submit(false)}
               disabled={saving}
               data-testid="save-draft-btn"
-              className="px-4 py-2 rounded-md text-sm border border-[#262626] hover:border-zinc-500 disabled:opacity-50"
+              className="px-4 py-2 rounded-md text-sm border border-[#2c241e] hover:border-zinc-500 disabled:opacity-50"
             >Save draft</button>
             <button
               onClick={() => submit(true)}
@@ -149,12 +149,12 @@ const InvoiceBuilder = () => {
         }
       />
 
-      <div className="p-8 grid md:grid-cols-12 gap-8">
+      <div className="p-4 md:p-8 grid md:grid-cols-12 gap-8">
         <div className="md:col-span-8 space-y-8">
           {/* AI Invoice Assistant */}
           <section
             data-testid="ai-assistant-section"
-            className="relative border border-[#262626] p-6 bg-gradient-to-br from-[#0E0E10] via-[#0A0A0A] to-[#0A0A0A] overflow-hidden"
+            className="relative border border-[#2c241e] p-6 bg-gradient-to-br from-[#0E0E10] via-[#0A0A0A] to-[#0A0A0A] overflow-hidden"
           >
             <div
               aria-hidden
@@ -197,7 +197,7 @@ const InvoiceBuilder = () => {
                       : "Unlock with Pro to draft invoices from a single sentence."
                   }
                   rows={3}
-                  className="col-span-12 md:col-span-9 bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm focus:outline-none focus:border-amber-300/60 disabled:opacity-60 disabled:cursor-not-allowed resize-none"
+                  className="col-span-12 md:col-span-9 bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm focus:outline-none focus:border-amber-300/60 disabled:opacity-60 disabled:cursor-not-allowed resize-none"
                 />
                 <button
                   data-testid={isPro ? "ai-generate-btn" : "ai-upgrade-btn"}
@@ -235,7 +235,7 @@ const InvoiceBuilder = () => {
           </section>
 
           {/* Client */}
-          <section className="border border-[#262626] p-6">
+          <section className="border border-[#2c241e] p-6">
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-5">Client</div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Input
@@ -257,7 +257,7 @@ const InvoiceBuilder = () => {
           </section>
 
           {/* Items */}
-          <section className="border border-[#262626] p-6">
+          <section className="border border-[#2c241e] p-6">
             <div className="flex items-center justify-between mb-5">
               <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Line items</div>
               <button
@@ -274,7 +274,7 @@ const InvoiceBuilder = () => {
                     value={it.description}
                     onChange={(e) => setItem(i, "description", e.target.value)}
                     data-testid={`item-desc-${i}`}
-                    className="col-span-6 bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm focus:outline-none focus:border-white"
+                    className="col-span-6 bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm focus:outline-none focus:border-white"
                   />
                   <input
                     type="number"
@@ -283,7 +283,7 @@ const InvoiceBuilder = () => {
                     value={it.quantity}
                     onChange={(e) => setItem(i, "quantity", e.target.value)}
                     data-testid={`item-qty-${i}`}
-                    className="col-span-2 bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white"
+                    className="col-span-2 bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white"
                   />
                   <input
                     type="number"
@@ -292,7 +292,7 @@ const InvoiceBuilder = () => {
                     value={it.unit_price}
                     onChange={(e) => setItem(i, "unit_price", e.target.value)}
                     data-testid={`item-price-${i}`}
-                    className="col-span-3 bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white"
+                    className="col-span-3 bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white"
                   />
                   <button
                     onClick={() => removeItem(i)}
@@ -305,7 +305,7 @@ const InvoiceBuilder = () => {
           </section>
 
           {/* Notes */}
-          <section className="border border-[#262626] p-6">
+          <section className="border border-[#2c241e] p-6">
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">Notes (optional)</div>
             <textarea
               value={form.notes}
@@ -313,14 +313,14 @@ const InvoiceBuilder = () => {
               data-testid="notes-input"
               placeholder="Thank you for your business."
               rows={3}
-              className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm focus:outline-none focus:border-white"
+              className="w-full bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm focus:outline-none focus:border-white"
             />
           </section>
         </div>
 
         {/* Sidebar */}
         <aside className="md:col-span-4 space-y-6">
-          <section className="border border-[#262626] p-6">
+          <section className="border border-[#2c241e] p-6">
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-5">Settings</div>
             <div className="space-y-4">
               <label className="block">
@@ -329,7 +329,7 @@ const InvoiceBuilder = () => {
                   value={form.currency}
                   onChange={(e) => setForm({ ...form, currency: e.target.value })}
                   data-testid="currency-select"
-                  className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm focus:outline-none focus:border-white"
+                  className="w-full bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm focus:outline-none focus:border-white"
                 >
                   {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -352,7 +352,7 @@ const InvoiceBuilder = () => {
             </div>
           </section>
 
-          <section className="border border-[#262626] p-6">
+          <section className="border border-[#2c241e] p-6">
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-5">Summary</div>
             <div className="space-y-3 font-mono">
               <div className="flex justify-between text-sm text-zinc-400">
@@ -363,7 +363,7 @@ const InvoiceBuilder = () => {
                 <span>Tax</span>
                 <span>{fmtMoney(totals.tax, form.currency)}</span>
               </div>
-              <div className="border-t border-[#262626] pt-3 flex justify-between text-base text-white" data-testid="invoice-total">
+              <div className="border-t border-[#2c241e] pt-3 flex justify-between text-base text-white" data-testid="invoice-total">
                 <span className="font-sans text-[10px] uppercase tracking-[0.22em] text-zinc-500 self-center">Total</span>
                 <span>{fmtMoney(totals.total, form.currency)}</span>
               </div>

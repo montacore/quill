@@ -4,6 +4,7 @@ import { api, fmtMoney } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
 import OnboardingChecklist from "@/components/OnboardingChecklist";
+import DollarBill from "@/components/landing-v2/DollarBill";
 import { Sparkles, ArrowUpRight, RefreshCw, FileText, X } from "lucide-react";
 import {
   AreaChart,
@@ -86,10 +87,10 @@ const Dashboard = () => {
     <div data-testid="dashboard-page">
       {!taxPackDismissed && (
         <div
-          className="relative border border-[#1A1A1A] bg-[#0F0F0F] px-5 py-4 mb-6 flex items-center gap-4"
+          className="relative border border-[#2c241e] bg-[#1f1815] mx-4 md:mx-0 mt-4 md:mt-0 px-4 md:px-5 py-4 md:mb-6 flex items-center gap-3 md:gap-4"
           data-testid="tax-pack-banner"
         >
-          <div className="hidden sm:flex h-9 w-9 items-center justify-center border border-[#262626] bg-[#0A0A0A] shrink-0">
+          <div className="hidden sm:flex h-9 w-9 items-center justify-center border border-[#2c241e] bg-[#1a1410] shrink-0">
             <FileText size={14} className="text-amber-300/80" strokeWidth={2} />
           </div>
           <div className="flex-1 min-w-0">
@@ -122,6 +123,11 @@ const Dashboard = () => {
         overline="Overview"
         title="Dashboard"
         description="A live view of your earnings, pending invoices, and next payout."
+        ornament={
+          <div style={{ width: 180, transform: "scale(0.85)" }}>
+            <DollarBill />
+          </div>
+        }
         actions={
           <button
             onClick={runForecast}
@@ -138,39 +144,41 @@ const Dashboard = () => {
 
       <OnboardingChecklist onboarding={data.onboarding} onRefresh={load} />
 
-      {/* KPIs grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 border-t border-l border-[#262626]">
+      {/* KPIs — pastel paper cards bridging landing diorama into workspace */}
+      <div className="grid grid-cols-2 md:grid-cols-4 px-2 md:px-6 pt-4 md:pt-6">
         <StatCard
           label="Total earnings"
           value={fmtMoney(k.total_earnings)}
           sub="Invoices + platforms"
+          tone="cream"
           testId="kpi-total-earnings"
         />
         <StatCard
           label="Pending"
           value={fmtMoney(k.pending_amount)}
           sub={`${k.pending_count} invoice${k.pending_count === 1 ? "" : "s"} open`}
-          accent="warning"
+          tone="peach"
           testId="kpi-pending"
         />
         <StatCard
           label="Platforms"
           value={fmtMoney(k.platform_total)}
           sub="Synced revenue"
+          tone="pink"
           testId="kpi-platforms"
         />
         <StatCard
           label="Next payout"
           value={fmtMoney(k.next_payout)}
           sub="Wallet balance"
-          accent="success"
+          tone="mint"
           testId="kpi-next-payout"
         />
       </div>
 
       {/* Forecast */}
       {forecast && (
-        <div className="border-b border-[#262626] p-8 bg-[#121212]" data-testid="forecast-card">
+        <div className="border-t border-b border-[#2c241e] p-4 md:p-8 bg-[#1f1815] mt-4 md:mt-6" data-testid="forecast-card">
           <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 flex items-center gap-2">
             <Sparkles size={12} /> AI Forecast · Claude Sonnet 4.5
           </div>
@@ -179,11 +187,11 @@ const Dashboard = () => {
       )}
 
       {/* Chart */}
-      <div className="border-b border-[#262626] p-8">
+      <div className="border-t border-b border-[#2c241e] p-4 md:p-8 mt-4 md:mt-6">
         <div className="flex items-center justify-between mb-6">
           <div>
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Unified earnings</div>
-            <div className="font-display text-2xl tracking-tight mt-1">Last 6 months</div>
+            <div className="font-display text-xl md:text-2xl tracking-tight mt-1">Last 6 months</div>
           </div>
         </div>
         <div ref={chartRef} className="h-72 w-full min-w-0">
@@ -202,14 +210,14 @@ const Dashboard = () => {
                   </linearGradient>
                 ))}
               </defs>
-              <CartesianGrid stroke="#1A1A1A" vertical={false} />
-              <XAxis dataKey="month" stroke="#52525b" tick={{ fontSize: 11, fontFamily: "JetBrains Mono" }} />
-              <YAxis stroke="#52525b" tick={{ fontSize: 11, fontFamily: "JetBrains Mono" }} />
+              <CartesianGrid stroke="#2c241e" vertical={false} />
+              <XAxis dataKey="month" stroke="#6b5d52" tick={{ fontSize: 11, fontFamily: "JetBrains Mono" }} />
+              <YAxis stroke="#6b5d52" tick={{ fontSize: 11, fontFamily: "JetBrains Mono" }} />
               <Tooltip
-                contentStyle={{ background: "#121212", border: "1px solid #262626", borderRadius: 4, fontSize: 12 }}
-                labelStyle={{ color: "#a1a1aa" }}
+                contentStyle={{ background: "#1f1815", border: "1px solid #2c241e", borderRadius: 4, fontSize: 12 }}
+                labelStyle={{ color: "#c2b8ad" }}
               />
-              <Legend wrapperStyle={{ fontSize: 11, color: "#a1a1aa" }} />
+              <Legend wrapperStyle={{ fontSize: 11, color: "#a89e93" }} />
               {Object.entries(COLORS).map(([key, c]) => (
                 <Area key={key} type="monotone" dataKey={key} stackId="1" stroke={c} fill={`url(#g-${key})`} strokeWidth={1.5} />
               ))}
@@ -219,11 +227,11 @@ const Dashboard = () => {
       </div>
 
       {/* Recent invoices */}
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <div className="flex items-center justify-between mb-6">
           <div>
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Recent invoices</div>
-            <div className="font-display text-xl tracking-tight mt-1">Latest activity</div>
+            <div className="font-display text-lg md:text-xl tracking-tight mt-1">Latest activity</div>
           </div>
           <button
             onClick={() => navigate("/invoices")}
@@ -233,28 +241,28 @@ const Dashboard = () => {
             View all <ArrowUpRight size={14} />
           </button>
         </div>
-        <div className="border border-[#262626]">
+        <div className="border border-[#2c241e] overflow-x-auto">
           {data.recent_invoices.length === 0 ? (
             <div className="p-8 text-center text-zinc-500 text-sm" data-testid="no-invoices-msg">
               No invoices yet. Create your first one to see activity here.
             </div>
           ) : (
-            <table className="w-full">
+            <table className="w-full min-w-[480px]">
               <thead>
-                <tr className="text-left text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-b border-[#262626]">
-                  <th className="p-4 font-normal">Number</th>
-                  <th className="p-4 font-normal">Client</th>
-                  <th className="p-4 font-normal text-right">Total</th>
-                  <th className="p-4 font-normal">Status</th>
+                <tr className="text-left text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-b border-[#2c241e]">
+                  <th className="p-3 md:p-4 font-normal">Number</th>
+                  <th className="p-3 md:p-4 font-normal">Client</th>
+                  <th className="p-3 md:p-4 font-normal text-right">Total</th>
+                  <th className="p-3 md:p-4 font-normal">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {data.recent_invoices.map((inv) => (
-                  <tr key={inv.invoice_id} className="border-b border-[#262626] last:border-b-0 hover:bg-[#121212]">
-                    <td className="p-4 font-mono text-sm">{inv.number}</td>
-                    <td className="p-4 text-sm">{inv.client_name}</td>
-                    <td className="p-4 text-right font-mono text-sm">{fmtMoney(inv.total, inv.currency)}</td>
-                    <td className="p-4">
+                  <tr key={inv.invoice_id} className="border-b border-[#2c241e] last:border-b-0 hover:bg-[#1f1815]">
+                    <td className="p-3 md:p-4 font-mono text-sm">{inv.number}</td>
+                    <td className="p-3 md:p-4 text-sm">{inv.client_name}</td>
+                    <td className="p-3 md:p-4 text-right font-mono text-sm">{fmtMoney(inv.total, inv.currency)}</td>
+                    <td className="p-3 md:p-4">
                       <span className={`text-[10px] uppercase tracking-[0.18em] ${
                         inv.status === "paid" ? "text-emerald-400" :
                         inv.status === "overdue" ? "text-rose-400" :

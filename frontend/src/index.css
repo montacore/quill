@@ -11,11 +11,23 @@
 }
 
 html, body, #root {
-    background: #0A0A0A;
+    background: #1a1410;
     color: #ffffff;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-family: 'Manrope', system-ui, sans-serif;
+}
+
+/* Expose Landing V2 pastel tokens at :root so brand objects (DollarBill,
+   pastel cards) render correctly inside the warm-dark workspace, not only
+   inside the .landing-v2 scope. */
+:root {
+    --l2-bill: #84B07A;
+    --l2-paper: #FAF4E8;
+    --l2-ink: #1F1B17;
+    --l2-peach: #FFD9B5;
+    --l2-mint: #B8E5D0;
+    --l2-cream: #FFF6E5;
 }
 
 * {
@@ -89,9 +101,45 @@ body {
 /* Soft tinted backdrop — warm wash behind any dark surface */
 .quill-tint-warm-bg {
     background:
-        radial-gradient(ellipse 60% 80% at 0% 0%,   hsl(var(--quill-warm) / 0.06) 0%, transparent 60%),
-        radial-gradient(ellipse 60% 80% at 100% 100%, hsl(var(--quill-accent) / 0.05) 0%, transparent 60%),
-        #0A0A0A;
+        radial-gradient(ellipse 60% 80% at 0% 0%,   hsl(var(--quill-warm) / 0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 100% 100%, hsl(var(--quill-accent) / 0.06) 0%, transparent 60%),
+        #1a1410;
+}
+
+/* ── Pastel surface cards — premium, brand-bridging KPI tiles ─────────
+   Used inside the warm-dark workspace to echo the landing V2 diorama.
+   Dark warm ink text on top so they read as physical paper, not glow. */
+.quill-card-peach {
+    background: linear-gradient(160deg, #FFE3C7 0%, #FFD0A6 100%);
+    color: hsl(var(--quill-ink-warm));
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.6),
+        0 1px 0 rgba(0,0,0,0.15),
+        0 12px 24px -16px rgba(255, 175, 110, 0.45);
+}
+.quill-card-mint {
+    background: linear-gradient(160deg, #CFEFDC 0%, #A8DEC1 100%);
+    color: hsl(var(--quill-ink-warm));
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.55),
+        0 1px 0 rgba(0,0,0,0.15),
+        0 12px 24px -16px rgba(120, 200, 160, 0.4);
+}
+.quill-card-cream {
+    background: linear-gradient(160deg, #FFF6E5 0%, #FFEAC2 100%);
+    color: hsl(var(--quill-ink-warm));
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.7),
+        0 1px 0 rgba(0,0,0,0.12),
+        0 12px 24px -16px rgba(255, 215, 150, 0.4);
+}
+.quill-card-pink {
+    background: linear-gradient(160deg, #FFD9DD 0%, #FFBDC4 100%);
+    color: hsl(var(--quill-ink-warm));
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.6),
+        0 1px 0 rgba(0,0,0,0.15),
+        0 12px 24px -16px rgba(255, 165, 175, 0.4);
 }
 /* Soft animated status dot — replaces the harsh emerald dot */
 @keyframes quill-pulse-accent {
@@ -140,9 +188,9 @@ body {
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: #0A0A0A; }
-::-webkit-scrollbar-thumb { background: #262626; border-radius: 8px; }
-::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
+::-webkit-scrollbar-track { background: #1a1410; }
+::-webkit-scrollbar-thumb { background: #2c241e; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #3a2f27; }
 
 /* Subtle pulse for connection dot */
 @keyframes pulse-dot {

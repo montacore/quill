@@ -85,7 +85,7 @@ const Wallet = () => {
 
       {/* Non-custodial honesty banner */}
       <div
-        className="mx-8 mt-2 mb-2 border border-[#262626] bg-[#0E0E0E] p-4 flex items-start gap-3"
+        className="mx-8 mt-2 mb-2 border border-[#2c241e] bg-[#0E0E0E] p-4 flex items-start gap-3"
         data-testid="non-custodial-banner"
       >
         <ShieldCheck size={16} className="mt-0.5 text-emerald-400 shrink-0" />
@@ -106,7 +106,7 @@ const Wallet = () => {
       {/* Connected payout wallet pill */}
       {user?.crypto_address && (
         <div className="mx-8 mb-4 flex flex-wrap items-center gap-2" data-testid="connected-wallet-pill">
-          <div className="inline-flex items-center gap-2 border border-[#262626] bg-[#0A0A0A] px-3 py-1.5 text-[11px]">
+          <div className="inline-flex items-center gap-2 border border-[#2c241e] bg-[#0A0A0A] px-3 py-1.5 text-[11px]">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span className="text-zinc-500 uppercase tracking-[0.18em]">Receiving wallet</span>
             <span className="font-mono text-zinc-300">
@@ -125,9 +125,9 @@ const Wallet = () => {
       )}
 
       {/* Balances */}
-      <div className="grid grid-cols-1 md:grid-cols-4 border-t border-l border-[#262626]">
+      <div className="grid grid-cols-1 md:grid-cols-4 border-t border-l border-[#2c241e]">
         {(Object.keys(wallet.balances).length > 0 ? Object.entries(wallet.balances) : [["USD", 0]]).map(([ccy, v]) => (
-          <div key={ccy} className="p-6 border-r border-b border-[#262626]" data-testid={`balance-${ccy}`}>
+          <div key={ccy} className="p-6 border-r border-b border-[#2c241e]" data-testid={`balance-${ccy}`}>
             <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 flex items-center gap-1.5">
               Ledger · {ccy}
               <span
@@ -146,9 +146,9 @@ const Wallet = () => {
         ))}
       </div>
 
-      <div className="p-8 grid md:grid-cols-12 gap-8">
+      <div className="p-4 md:p-8 grid md:grid-cols-12 gap-8">
         {/* Bookkeeping form */}
-        <section className="md:col-span-5 border border-[#262626] p-6">
+        <section className="md:col-span-5 border border-[#2c241e] p-6">
           <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-1">Log a transfer</div>
           <div className="text-[10px] text-zinc-600 mb-5 leading-relaxed">
             Bookkeeping only — record a transfer you've already made off-platform
@@ -164,7 +164,7 @@ const Wallet = () => {
                     onClick={() => setForm({ ...form, rail: r.id })}
                     data-testid={`rail-${r.id}`}
                     className={`p-3 text-left border text-sm ${
-                      form.rail === r.id ? "border-white bg-[#1A1A1A]" : "border-[#262626] hover:border-zinc-500"
+                      form.rail === r.id ? "border-white bg-[#241c17]" : "border-[#2c241e] hover:border-zinc-500"
                     }`}
                   >
                     <div className="text-white">{r.label}</div>
@@ -179,13 +179,13 @@ const Wallet = () => {
                 <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">Amount</div>
                 <input type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })}
                   data-testid="payout-amount-input"
-                  className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white" />
+                  className="w-full bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white" />
               </label>
               <label className="block">
                 <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mb-2">Currency</div>
                 <select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}
                   data-testid="payout-currency-select"
-                  className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm focus:outline-none focus:border-white">
+                  className="w-full bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm focus:outline-none focus:border-white">
                   {Object.keys(wallet.balances).length ? Object.keys(wallet.balances).map(c => <option key={c}>{c}</option>) : <option>USD</option>}
                 </select>
               </label>
@@ -198,7 +198,7 @@ const Wallet = () => {
               <input value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })}
                 placeholder={rail.method === "crypto" ? "0x..." : "•••• 4242"}
                 data-testid="payout-destination-input"
-                className="w-full bg-[#0A0A0A] border border-[#262626] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white" />
+                className="w-full bg-[#0A0A0A] border border-[#2c241e] px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-white" />
               <div className="text-[10px] text-zinc-600 mt-1.5 leading-relaxed">
                 For your records — Quill stores this string but never sends to it.
               </div>
@@ -223,13 +223,13 @@ const Wallet = () => {
               <Info size={11} />
             </span>
           </div>
-          <div className="border border-[#262626]">
+          <div className="border border-[#2c241e]">
             {payouts.length === 0 ? (
               <div className="p-10 text-center text-zinc-500 text-sm" data-testid="payouts-empty">No transfers logged yet.</div>
             ) : (
               <table className="w-full">
                 <thead>
-                  <tr className="text-left text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-b border-[#262626]">
+                  <tr className="text-left text-[10px] uppercase tracking-[0.18em] text-zinc-500 border-b border-[#2c241e]">
                     <th className="p-4 font-normal">Date</th>
                     <th className="p-4 font-normal">Category</th>
                     <th className="p-4 font-normal text-right">Amount</th>
@@ -238,7 +238,7 @@ const Wallet = () => {
                 </thead>
                 <tbody>
                   {payouts.map((p, i) => (
-                    <tr key={p.payout_id || `p-${i}`} className="border-b border-[#262626] last:border-b-0" data-testid={`payout-row-${p.payout_id || i}`}>
+                    <tr key={p.payout_id || `p-${i}`} className="border-b border-[#2c241e] last:border-b-0" data-testid={`payout-row-${p.payout_id || i}`}>
                       <td className="p-4 text-sm text-zinc-400">{fmtDate(p.created_at)}</td>
                       <td className="p-4 text-sm uppercase font-mono">{p.rail || "—"}</td>
                       <td className="p-4 text-right font-mono text-sm">{fmtMoney(p.amount ?? 0, p.currency || "USD")}</td>
@@ -251,14 +251,14 @@ const Wallet = () => {
           </div>
 
           <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mt-8 mb-4">Recent ledger entries</div>
-          <div className="border border-[#262626]">
+          <div className="border border-[#2c241e]">
             {wallet.recent_entries.length === 0 ? (
-              <div className="p-8 text-center text-zinc-500 text-sm" data-testid="ledger-empty">No activity yet.</div>
+              <div className="p-4 md:p-8 text-center text-zinc-500 text-sm" data-testid="ledger-empty">No activity yet.</div>
             ) : (
               <table className="w-full">
                 <tbody>
                   {wallet.recent_entries.map((e, i) => (
-                    <tr key={e.entry_id || `e-${i}`} className="border-b border-[#262626] last:border-b-0">
+                    <tr key={e.entry_id || `e-${i}`} className="border-b border-[#2c241e] last:border-b-0">
                       <td className="p-3 text-sm">{(e.source || "entry").replace(/_/g, " ")}</td>
                       <td className="p-3 text-xs text-zinc-500 text-right">{fmtDate(e.created_at)}</td>
                       <td className={`p-3 text-right font-mono text-sm ${e.type === "credit" ? "text-emerald-400" : "text-zinc-300"}`}>

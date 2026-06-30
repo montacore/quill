@@ -15,7 +15,7 @@ const Settings = () => (
       description="Manage your profile, currency defaults, and KYC."
     />
 
-    <div className="p-8 grid md:grid-cols-12 gap-8">
+    <div className="p-4 md:p-8 grid md:grid-cols-12 gap-8">
       <div className="md:col-span-7 space-y-8">
         <ProfileCard />
         <BrandingCard />
