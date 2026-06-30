@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import LandingLoader from "@/components/landing-v2/LandingLoader";
 import HeroScene from "@/components/landing-v2/HeroScene";
+import ROICalculator from "@/components/landing-v2/ROICalculator";
 
 /**
  * Landing v2 — Luni/Omada-inspired pastel diorama.
@@ -229,6 +230,9 @@ const Landing = () => {
           </div>
         </section>
 
+        {/* ── ROI Calculator — anchors $12/mo against $400–1,200/yr alt stack */}
+        <ROICalculator onCTA={onCTA} />
+
         {/* ── Pricing */}
         <section
           id="pricing"
@@ -241,8 +245,15 @@ const Landing = () => {
             className="l2-display"
             style={{ fontSize: "clamp(36px, 6vw, 72px)", color: "var(--l2-ink)" }}
           >
-            Two scoops of features.<br />One scoop of vibe.
+            Replace your $400–1,200<br />stack for $12.
           </h2>
+          <p
+            className="mt-4 max-w-xl text-[15px] leading-relaxed"
+            style={{ color: "var(--l2-ink-2)" }}
+          >
+            CPA, invoicing SaaS, crypto-tax tool, payment rake — bundled.
+            One subscription, settled to your wallet.
+          </p>
 
           <div className="mt-8 md:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
             {TIERS.map((t, i) => (

@@ -25,6 +25,14 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02 (Landing ROI calculator + Pricing reframe — smoke-tested ✅):**
+  - **New section `<ROICalculator />`** between Features and Pricing on the V2 landing. Interactive sliders for monthly revenue, invoice count, hourly rate. Toggle chips for "what you're using today" (CPA / Bonsai / Koinly / Stripe). Live count-up to "**You'd save $X/yr with Quill Pro**" with breakdown ledger and peach CTA. Pure CSS, no new deps.
+  - **Defensible math** baked in: CPA ≈ $200 base + $25/invoice (capped $1,500); Bonsai $228/yr; Koinly $99/yr; Stripe rake 2.9% × annual revenue; time saved = invoices × 15min × 0.5× hourly rate × 12mo. Quill Pro = $144/yr.
+  - **Pricing headline reframed** from "Two scoops of features. One scoop of vibe." → "**Replace your $400–1,200 stack for $12.**" Subhead: "CPA, invoicing SaaS, crypto-tax tool, payment rake — bundled. One subscription, settled to your wallet."
+  - **Why**: anchors $12/mo against a much bigger number that creators are *actually* spending today, turns the conversion math from "another $12 subscription?" into "I'm losing $3K/yr by NOT signing up". Screenshot-bait shareability — "Quill said I'd save $4,908/yr 😳".
+  - Mobile-tested at 390×800: sliders, chips, and result card stack vertically without horizontal overflow.
+
+
 - **2026-02 (Warm Dark + 3D Accents redesign · Mobile drawer — tested ✅ iter26 20/20):**
   - Internal-app palette shifted from pure black `#0A0A0A` to **warm espresso `#1a1410`** (`html, body, #root` + `quill-tint-warm-bg` + scrollbar).
   - Exposed Landing V2 tokens (`--l2-bill`, `--l2-paper`, `--l2-ink`, `--l2-peach`, `--l2-mint`, `--l2-cream`) on `:root` so brand objects (DollarBill) render correctly inside the workspace, not only inside the `.landing-v2` scope.
