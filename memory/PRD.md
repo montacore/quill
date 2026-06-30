@@ -380,3 +380,12 @@ further code change.
     - Frontend `context/AuthContext.jsx`: no longer writes/reads `cp_session_token` on `localStorage`. Added a one-shot module-load purge that removes any legacy token previously written to existing users' browsers.
     - Backend `deps.current_user` keeps the Bearer-header fallback intentionally (pytest suite + server-to-server callers rely on it).
   - Verified by `testing_agent_v3_fork` — `/app/test_reports/iteration_25.json` — 24/24 backend (8 new `test_iter25_auth_security.py` + 16 stripe regression) and 5/5 frontend Playwright checks PASSED. Zero `Authorization` headers from the browser; legacy `cp_session_token` confirmed purged after page reload.
+
+## Implemented (continued)
+- **2026-02 (Crypto-only customer-facing pivot — Iteration 26):**
+  - Removed every customer-facing mention of Stripe from the marketing/checkout surfaces. Backend Stripe routes intact for future card option but invisible to visitors.
+  - `pages/Pricing.jsx`: removed Crypto/Card rail toggle entirely. ETH/BTC chain selector is now the sole payment switch. Added "Crypto-only · 100% to your wallet" badge. Footnote rewritten to "no cards, no processors, no chargebacks." CTA button label simplified to `Upgrade to <Tier> · pay in <CHAIN>`.
+  - `pages/Landing.jsx`: feature card #2 copy changed from "Stripe for cards. Direct ETH/BTC to your non-custodial wallet." → "ETH and BTC, settled straight to your non-custodial wallet. No cards. No middlemen. No chargebacks."
+  - `pages/TaxSeasonPack.jsx`: deposit refund copy changed from "Stripe · refundable anytime" → "Refundable in the same chain anytime"; FAQ refund answer rewritten to refund to "the same wallet you paid from."
+  - Backend smoke test: POST /api/billing/subscribe returns live `pay_to_address` for both ETH (`0x00378…ecc1d7`) and BTC (`3ErYhtDV…mpnE`) — confirmed wallets active and converting USD → crypto amount at current spot.
+  - Emergent claimable-sandbox Stripe credentials provisioned and sitting in preview `.env` for when user later wants to add cards back. To go live with cards: user clicks the onboarding URL emailed by Stripe → completes KYC → redeploys lumenpay.cloud → platform auto-rotates to live keys → re-enabling the card rail in UI is then a 5-line revert.

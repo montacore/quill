@@ -233,7 +233,7 @@ const TaxSeasonPack = () => {
                 </button>
 
                 <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-zinc-500">
-                  <Lock size={11} /> Stripe · refundable anytime
+                  <Lock size={11} /> Refundable in the same chain anytime
                 </div>
 
                 <div className="pt-4 border-t border-[#1A1A1A] text-center">
@@ -315,8 +315,9 @@ const TaxSeasonPack = () => {
             <div>
               <div className="font-display text-lg mb-2">Is the deposit really refundable?</div>
               <p className="text-sm text-zinc-400 leading-relaxed">
-                Yes. Email us before delivery and we refund the full $29 through Stripe.
-                No forms, no clawback fine print.
+                Yes. Email us before delivery and we refund the full $29 to the same
+                wallet you paid from — same chain, same address. No forms, no clawback
+                fine print.
               </p>
             </div>
             <div>

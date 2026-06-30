@@ -24,8 +24,8 @@ const FEATURES = [
     bg: "var(--l2-mint)",
   },
   {
-    title: "Get paid in crypto or fiat",
-    body: "Stripe for cards. Direct ETH/BTC to your non-custodial wallet.",
+    title: "Get paid in pure crypto",
+    body: "ETH and BTC, settled straight to your non-custodial wallet. No cards. No middlemen. No chargebacks.",
     bg: "var(--l2-peach)",
   },
   {
