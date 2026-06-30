@@ -1,13 +1,15 @@
 """Native crypto subscription billing for Quill.
 
 Pro ($12/mo, $120/yr) and Team ($29/mo, $290/yr) subscriptions are paid in
-BTC or ETH directly to hardcoded platform wallets. Subscription activates
-strictly after 1 BTC / 3 ETH confirmations. Subscription invoices expire
-in 1 hour. Crypto amount is locked at invoice creation (CoinGecko snapshot).
+BTC or ETH directly to platform wallets (configured via env). Subscription
+activates strictly after 1 BTC / 3 ETH confirmations. Subscription invoices
+expire in 1 hour. Crypto amount is locked at invoice creation (CoinGecko
+snapshot).
 """
 from __future__ import annotations
 
 import logging
+import os
 import time
 import uuid
 from datetime import timedelta
@@ -24,10 +26,19 @@ from utils import iso, now_utc
 router = APIRouter(prefix="/billing", tags=["billing"])
 logger = logging.getLogger("quill.billing")
 
-# --- Hardcoded platform wallets (where subscription payments land) ---
+# --- Platform wallets (where subscription payments land) ---
+# Configured via env so each environment can use distinct addresses.
+# Falls back to the original dev placeholders if env is missing so the app
+# still boots in CI / fresh checkouts — but production MUST set these.
 PLATFORM_WALLETS = {
-    "eth": "0xdb69B530D76f724d460110D24b9122bA82d60ee4",
-    "btc": "3ErYhtDVxv66x6LmT5sLj1yqJNaex4mpnE",
+    "eth": os.environ.get(
+        "PLATFORM_ETH_ADDRESS",
+        "0xdb69B530D76f724d460110D24b9122bA82d60ee4",
+    ),
+    "btc": os.environ.get(
+        "PLATFORM_BTC_ADDRESS",
+        "3ErYhtDVxv66x6LmT5sLj1yqJNaex4mpnE",
+    ),
 }
 
 # Confirmation thresholds for subscription activation
