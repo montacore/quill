@@ -72,6 +72,20 @@ const TIERS = [
     accent: "var(--l2-peach)",
     cta: "Start Team",
   },
+  {
+    name: "Studio",
+    price: "$99",
+    sub: "per month",
+    perks: [
+      "Everything in Team",
+      "White-glove tax filing — we file your 8949",
+      "API access + webhooks",
+      "Private Slack support channel",
+    ],
+    accent: "var(--l2-pink)",
+    cta: "Go Studio",
+    badge: "For $100K+ creators",
+  },
 ];
 
 const Landing = () => {
@@ -255,7 +269,7 @@ const Landing = () => {
             One subscription, settled to your wallet.
           </p>
 
-          <div className="mt-8 md:mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+          <div className="mt-8 md:mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
             {TIERS.map((t, i) => (
               <motion.div
                 key={t.name}
@@ -263,9 +277,9 @@ const Landing = () => {
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.6, delay: i * 0.1, ease: [0.22, 0.61, 0.36, 1] }}
+                transition={{ duration: 0.6, delay: i * 0.08, ease: [0.22, 0.61, 0.36, 1] }}
                 whileHover={{ y: -8 }}
-                className="relative rounded-[24px] p-6 md:p-8 flex flex-col"
+                className="relative rounded-[24px] p-6 md:p-7 flex flex-col"
                 style={{
                   background: t.featured ? "var(--l2-ink)" : t.accent,
                   color: t.featured ? "var(--l2-cream)" : "var(--l2-ink)",
@@ -282,6 +296,14 @@ const Landing = () => {
                     style={{ background: "var(--l2-peach-2)", color: "var(--l2-ink)" }}
                   >
                     <span className="l2-mono text-[10px] uppercase tracking-wider">Most popular</span>
+                  </div>
+                )}
+                {t.badge && !t.featured && (
+                  <div
+                    className="absolute -top-3 right-6 l2-pill"
+                    style={{ background: "var(--l2-ink)", color: "var(--l2-cream)" }}
+                  >
+                    <span className="l2-mono text-[10px] uppercase tracking-wider">{t.badge}</span>
                   </div>
                 )}
                 <div className="l2-display" style={{ fontSize: "clamp(20px, 2vw, 24px)" }}>

@@ -164,7 +164,7 @@ async def _scan_renewals_due() -> int:
 
     cursor = db.users.find(
         {
-            "subscription_tier": {"$in": ["pro", "team"]},
+            "subscription_tier": {"$in": ["pro", "team", "studio"]},
             "subscription_status": "active",
             "subscription_current_period_end_dt": {"$gt": now, "$lte": lead},
         },
@@ -221,7 +221,7 @@ async def _scan_expirations() -> int:
     now = now_utc()
     res = await db.users.update_many(
         {
-            "subscription_tier": {"$in": ["pro", "team"]},
+            "subscription_tier": {"$in": ["pro", "team", "studio"]},
             "subscription_status": "active",
             "subscription_current_period_end_dt": {"$lt": now},
         },

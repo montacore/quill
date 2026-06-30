@@ -61,8 +61,9 @@ CONFIRMATIONS_REQUIRED = {"eth": 3, "btc": 1}
 INVOICE_TTL = timedelta(hours=1)
 
 TIERS = {
-    "pro":  {"name": "Quill Pro",  "monthly": 12, "annual": 120},
-    "team": {"name": "Quill Team", "monthly": 29, "annual": 290},
+    "pro":    {"name": "Quill Pro",    "monthly": 12, "annual": 120},
+    "team":   {"name": "Quill Team",   "monthly": 29, "annual": 290},
+    "studio": {"name": "Quill Studio", "monthly": 99, "annual": 990},
 }
 INTERVALS = ("monthly", "annual")
 FREE_MAX_INVOICES_PER_MONTH = 3
@@ -217,6 +218,20 @@ async def list_plans():
                 "Unlimited collaborators & splits",
                 "Team dashboard & roles",
                 "Tax export bundle",
+            ],
+            "max_invoices_per_month": None,
+        },
+        "studio": {
+            "name": "Studio",
+            "price_usd": 99,
+            "price_usd_annual": 990,
+            "features": [
+                "Everything in Team",
+                "White-glove tax filing — we file your 8949",
+                "Priority Patreon + YouTube sync",
+                "API access + webhooks",
+                "Dedicated wallet monitoring",
+                "Private Slack / Discord support channel",
             ],
             "max_invoices_per_month": None,
         },

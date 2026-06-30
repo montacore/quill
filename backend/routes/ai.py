@@ -25,7 +25,7 @@ class InvoiceDraftRequest(BaseModel):
 def _require_pro(user: dict) -> None:
     """Soft paywall: AI Invoice Assistant is gated to Pro / Team subscribers."""
     tier = (user.get("subscription_tier") or "free").lower()
-    if tier not in ("pro", "team"):
+    if tier not in ("pro", "team", "studio"):
         raise HTTPException(
             status_code=402,
             detail="AI Invoice Assistant is a Pro feature. Upgrade to unlock unlimited AI drafts.",

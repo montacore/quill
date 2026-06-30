@@ -25,6 +25,14 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02 (P1 — Studio $99 tier shipped ✅):**
+  - **New `studio` tier**: $99/mo · $990/yr. Targets $100K+/yr creators. Features: white-glove tax filing (we file your 8949), priority Patreon + YouTube sync, API access + webhooks, dedicated wallet monitoring, private Slack/Discord support channel.
+  - **Backend**: `routes/billing.py` — added `studio` to `TIERS` dict + `/plans` response. `routes/ai.py` — AI gates now allow `pro | team | studio`. `services/sub_poller.py` — renewal-scan + expiry-downgrade queries include `studio`. `models.py` — tier comment updated.
+  - **Frontend**: Landing pricing grid switched to `lg:grid-cols-4`. Internal `/pricing` switched to `lg:grid-cols-4`, max-w bumped 6xl → 7xl. Studio card gets a dark "For $100K+ Creators" badge to distinguish from Pro's "Recommended" (white) badge.
+  - **Verified end-to-end**: `GET /api/billing/plans` → `['free','pro','team','studio']`. `POST /api/billing/subscribe {tier:'studio', interval:'annual', chain:'eth'}` → returns `{sub_invoice_id, tier:'studio', amount_usd:990, amount_crypto:0.63}` — full crypto checkout works without any further wiring.
+  - **Mobile-tested at 390×800**: 4 cards stack vertically, no horizontal overflow, badges position correctly.
+
+
 - **2026-02 (Landing ROI calculator + Pricing reframe — smoke-tested ✅):**
   - **New section `<ROICalculator />`** between Features and Pricing on the V2 landing. Interactive sliders for monthly revenue, invoice count, hourly rate. Toggle chips for "what you're using today" (CPA / Bonsai / Koinly / Stripe). Live count-up to "**You'd save $X/yr with Quill Pro**" with breakdown ledger and peach CTA. Pure CSS, no new deps.
   - **Defensible math** baked in: CPA ≈ $200 base + $25/invoice (capped $1,500); Bonsai $228/yr; Koinly $99/yr; Stripe rake 2.9% × annual revenue; time saved = invoices × 15min × 0.5× hourly rate × 12mo. Quill Pro = $144/yr.

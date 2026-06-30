@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 
-const ORDER = ["free", "pro", "team"];
+const ORDER = ["free", "pro", "team", "studio"];
 
 // Inline ETH glyph (lucide doesn't ship an Ethereum icon).
 const EthGlyph = ({ size = 14 }) => (
@@ -171,7 +171,7 @@ const Pricing = () => {
         </span>
       </div>
 
-      <div className="p-8 grid md:grid-cols-3 gap-6 max-w-6xl">
+      <div className="p-4 md:p-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 max-w-7xl">
         {ORDER.map((key, idx) => {
           const p = plans[key];
           if (!p) return null;
@@ -206,6 +206,15 @@ const Pricing = () => {
                   data-testid="plan-recommended-badge"
                 >
                   Recommended
+                </div>
+              )}
+              {key === "studio" && (
+                <div
+                  className="absolute -top-2.5 left-6 text-[10px] uppercase tracking-[0.22em] px-2 py-0.5"
+                  style={{ background: "hsl(var(--quill-warm))", color: "hsl(var(--quill-ink-warm))" }}
+                  data-testid="plan-studio-badge"
+                >
+                  For $100K+ creators
                 </div>
               )}
 
