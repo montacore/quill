@@ -31,12 +31,21 @@ const AppLayout = () => {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white flex">
+    <div className="min-h-screen quill-tint-warm-bg text-white flex">
       {/* Sidebar */}
-      <aside className="w-60 shrink-0 border-r border-[#262626] flex flex-col bg-[#0A0A0A]">
-        <div className="h-16 flex items-center px-6 border-b border-[#262626]">
-          <NavLink to="/dashboard" className="font-display text-lg tracking-tight" data-testid="brand-link">
-            Quill<span className="text-zinc-500">.</span>
+      <aside className="w-60 shrink-0 border-r border-[#1f1d1a] flex flex-col bg-[#0A0A0A]/85 backdrop-blur-sm relative">
+        {/* warm vertical seam — peach → mint, very low opacity */}
+        <div
+          aria-hidden
+          className="absolute inset-y-0 right-0 w-px pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(180deg, hsl(var(--quill-warm) / 0.5) 0%, hsl(var(--quill-accent) / 0.4) 50%, transparent 100%)",
+          }}
+        />
+        <div className="h-16 flex items-center px-6 border-b border-[#1f1d1a]">
+          <NavLink to="/dashboard" className="font-display text-lg tracking-tight flex items-center gap-1.5" data-testid="brand-link">
+            Quill<span style={{ color: "hsl(var(--quill-warm))" }}>.</span>
           </NavLink>
         </div>
 
@@ -44,7 +53,11 @@ const AppLayout = () => {
           <button
             onClick={() => navigate("/invoices/new")}
             data-testid="sidebar-new-invoice-btn"
-            className="w-full flex items-center justify-center gap-2 bg-white text-black text-sm font-medium py-2.5 rounded-md hover:bg-zinc-200 transition-colors"
+            className="w-full flex items-center justify-center gap-2 text-sm font-medium py-2.5 rounded-md transition-all hover:brightness-95"
+            style={{
+              background: "linear-gradient(180deg, hsl(var(--quill-info)) 0%, hsl(var(--quill-warm)) 100%)",
+              color: "hsl(var(--quill-ink-warm))",
+            }}
           >
             <Plus size={14} strokeWidth={2.5} />
             New invoice
@@ -58,11 +71,20 @@ const AppLayout = () => {
               to={to}
               data-testid={tid}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors ${
+                `relative flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors ${
                   isActive
-                    ? "bg-[#1A1A1A] text-white"
+                    ? "text-white"
                     : "text-zinc-400 hover:text-white hover:bg-[#141414]"
                 }`
+              }
+              style={({ isActive }) =>
+                isActive
+                  ? {
+                      background:
+                        "linear-gradient(90deg, hsl(var(--quill-warm) / 0.12) 0%, hsl(var(--quill-accent) / 0.06) 100%)",
+                      boxShadow: "inset 2px 0 0 hsl(var(--quill-warm))",
+                    }
+                  : undefined
               }
             >
               <Icon size={16} strokeWidth={1.5} />
@@ -71,7 +93,7 @@ const AppLayout = () => {
           ))}
         </nav>
 
-        <div className="border-t border-[#262626] p-3">
+        <div className="border-t border-[#1f1d1a] p-3">
           <div className="flex items-center gap-3 px-2 py-2">
             {user?.picture ? (
               <img src={user.picture} alt="" className="w-8 h-8 rounded-full" />
@@ -82,8 +104,23 @@ const AppLayout = () => {
             )}
             <div className="flex-1 min-w-0">
               <div className="text-sm truncate" data-testid="user-name">{user?.name}</div>
-              <div className="text-[10px] text-zinc-500 uppercase tracking-[0.18em] truncate">
-                {user?.kyc_status === "verified" ? "Verified" : "Pending KYC"}
+              <div
+                className="text-[10px] uppercase tracking-[0.18em] truncate flex items-center gap-1.5"
+                style={{
+                  color:
+                    user?.kyc_status === "verified"
+                      ? "hsl(var(--quill-accent))"
+                      : "hsl(var(--quill-warm))",
+                }}
+              >
+                {user?.kyc_status === "verified" ? (
+                  <>
+                    <span className="quill-pulse-dot" />
+                    Verified
+                  </>
+                ) : (
+                  "Pending KYC"
+                )}
               </div>
             </div>
             <button

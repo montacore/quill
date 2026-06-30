@@ -54,11 +54,57 @@ body {
         --input: 0 0% 10%;
         --ring: 0 0% 100%;
         --radius: 0.375rem;
+
+        /* ── Quill brand accents (warm pastels pulled from Landing V2) ──
+           Used as accents on top of the dark workspace so the signed-in
+           app feels like it belongs to the same brand as the landing,
+           without flipping the whole UI to a light theme. */
+        --quill-accent:     152 56% 70%;   /* mint — success, "live", positive */
+        --quill-warm:       28 100% 84%;   /* peach — featured, highlight       */
+        --quill-attention:  354 100% 88%;  /* pink — gentle attention, error-lite*/
+        --quill-info:       40 100% 95%;   /* cream — info chips, neutral warm  */
+        --quill-ink-warm:   28 14% 11%;    /* warm near-black for cream-on-dark */
     }
 
     * {
         @apply border-border;
     }
+}
+
+/* ── Quill accent utilities ─────────────────────────────────────────────
+   Use sparingly — these are accents *on top of* the dark workspace, not
+   replacements for the base palette. Reach for them when you'd otherwise
+   use pure white or pure emerald. */
+.quill-text-accent   { color: hsl(var(--quill-accent)); }
+.quill-text-warm     { color: hsl(var(--quill-warm)); }
+.quill-text-info     { color: hsl(var(--quill-info)); }
+.quill-bg-accent     { background-color: hsl(var(--quill-accent)); color: hsl(var(--quill-ink-warm)); }
+.quill-bg-warm       { background-color: hsl(var(--quill-warm)); color: hsl(var(--quill-ink-warm)); }
+.quill-bg-info       { background-color: hsl(var(--quill-info)); color: hsl(var(--quill-ink-warm)); }
+.quill-border-accent { border-color: hsl(var(--quill-accent) / 0.45); }
+.quill-border-warm   { border-color: hsl(var(--quill-warm) / 0.45); }
+.quill-ring-accent:focus-visible {
+    outline-color: hsl(var(--quill-accent));
+}
+/* Soft tinted backdrop — warm wash behind any dark surface */
+.quill-tint-warm-bg {
+    background:
+        radial-gradient(ellipse 60% 80% at 0% 0%,   hsl(var(--quill-warm) / 0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 100% 100%, hsl(var(--quill-accent) / 0.05) 0%, transparent 60%),
+        #0A0A0A;
+}
+/* Soft animated status dot — replaces the harsh emerald dot */
+@keyframes quill-pulse-accent {
+    0%, 100% { box-shadow: 0 0 0 0 hsl(var(--quill-accent) / 0.55); }
+    50%      { box-shadow: 0 0 0 6px hsl(var(--quill-accent) / 0); }
+}
+.quill-pulse-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: hsl(var(--quill-accent));
+    animation: quill-pulse-accent 2s infinite;
 }
 
 .font-display {
