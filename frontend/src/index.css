@@ -507,14 +507,20 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     will-change: transform;
 }
 
-/* ── Continuous 3D tumble for the bill (Y-axis spin + slight X-axis nod) */
+/* ── Bill tumble: graceful ±35° wobble so the bill is always readable.
+   Going full 360° meant ~50ms edge-on (90°/270°) where the bill rendered
+   as a 2px sliver and looked "busted". Wobble keeps the front face
+   visible at all times while still selling the 3D illusion via parallax
+   on the back-face peek and the racetrack translateZ. */
 @keyframes l2-bill-spin {
-    0%   { transform: rotateY(0deg)   rotateX(8deg); }
-    50%  { transform: rotateY(180deg) rotateX(-8deg); }
-    100% { transform: rotateY(360deg) rotateX(8deg); }
+    0%   { transform: rotateY(-35deg) rotateX(8deg); }
+    25%  { transform: rotateY(0deg)   rotateX(-4deg); }
+    50%  { transform: rotateY(35deg)  rotateX(8deg); }
+    75%  { transform: rotateY(0deg)   rotateX(-4deg); }
+    100% { transform: rotateY(-35deg) rotateX(8deg); }
 }
 .l2-bill-spin {
-    animation: l2-bill-spin 7s linear infinite;
+    animation: l2-bill-spin 6s ease-in-out infinite;
     transform-style: preserve-3d;
     will-change: transform;
 }

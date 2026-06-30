@@ -1,18 +1,20 @@
 import React, { useEffect, useRef } from "react";
 
 /**
- * DollarBill — a volumetric 3D dollar bill with real thickness (6 faces),
- * continuously tumbling on Y while orbiting on a 3D racetrack.
+ * DollarBill — a tumbling 3D dollar bill rendered as two back-to-back faces.
  *
- * Geometry:
- *   - Front face  (translateZ(+depth/2))
- *   - Back face   (rotateY(180) translateZ(+depth/2))
- *   - Top edge    (rotateX(90)  translateZ(+h/2))   <- the bill's spine
- *   - Bottom edge (rotateX(-90) translateZ(+h/2))
- *   - Left edge   (rotateY(-90) translateZ(+w/2))
- *   - Right edge  (rotateY(90)  translateZ(+w/2))
+ * Why only 2 faces (front + back) and not a full 6-face volumetric cube:
+ *   - Real currency paper is ~0.1mm thick → no human eye registers thickness
+ *     when a bill is mid-tumble. The 6-face cube we used earlier created
+ *     visible "stick" slabs at certain spin angles because the edge slabs'
+ *     z-extent didn't perfectly match the front/back z-offsets.
+ *   - A 2-face setup is geometrically bulletproof and reads as a flicking
+ *     piece of paper which is exactly what we want for a dollar bill.
  *
- * Mobile-aware: uses pure CSS animations (no scroll listener).
+ * The faces sit at translateZ(±1px) — just enough to avoid z-fighting and
+ * give a subtle paper-edge highlight via a thin inset shadow.
+ *
+ * Mobile-aware: pure CSS animations, no scroll listener.
  */
 const DollarBill = () => {
   const orbitRef = useRef(null);
@@ -42,10 +44,6 @@ const DollarBill = () => {
     };
   }, []);
 
-  // Bill dimensions (kept in JS so faces stay in sync with thickness).
-  // Width/height use clamp via CSS vars on the orbit wrapper.
-  const DEPTH = 14; // thickness in px (bill's "paper" thickness — exaggerated)
-
   const faceBase = {
     position: "absolute",
     inset: 0,
@@ -65,12 +63,9 @@ const DollarBill = () => {
         width: "var(--bill-w)",
         height: "var(--bill-h)",
         transformStyle: "preserve-3d",
-        transform: "rotateZ(var(--bill-scroll-rot, 0deg))",
         position: "relative",
-        // expose dims to children via custom props
         ["--bill-w"]: "clamp(140px, 16vw, 220px)",
         ["--bill-h"]: "clamp(62px, 7.5vw, 104px)",
-        ["--bill-d"]: `${DEPTH}px`,
       }}
     >
       {/* Spinning inner — continuous Y-tumble independent of orbit */}
@@ -86,11 +81,14 @@ const DollarBill = () => {
         <div
           style={{
             ...faceBase,
-            transform: `translateZ(calc(var(--bill-d) / 2))`,
+            transform: "translateZ(1px)",
             background:
               "linear-gradient(135deg, #A8CE9B 0%, var(--l2-bill) 45%, #5F8B57 100%)",
             boxShadow:
-              "inset 0 0 0 2px rgba(255,255,255,0.28), inset 0 -8px 18px rgba(0,0,0,0.18)",
+              "inset 0 0 0 2px rgba(255,255,255,0.28)," +
+              "inset 0 -8px 18px rgba(0,0,0,0.18)," +
+              "0 1px 0 rgba(0,0,0,0.25)," + // bottom paper-edge
+              "0 -1px 0 rgba(255,255,255,0.18)", // top paper-edge highlight
             padding: "10px 12px",
           }}
         >
@@ -140,11 +138,12 @@ const DollarBill = () => {
         <div
           style={{
             ...faceBase,
-            transform: `rotateY(180deg) translateZ(calc(var(--bill-d) / 2))`,
+            transform: "rotateY(180deg) translateZ(1px)",
             background:
               "linear-gradient(135deg, #5F8B57 0%, var(--l2-bill) 50%, #A8CE9B 100%)",
             boxShadow:
-              "inset 0 0 0 2px rgba(255,255,255,0.22), inset 0 8px 18px rgba(0,0,0,0.18)",
+              "inset 0 0 0 2px rgba(255,255,255,0.22)," +
+              "inset 0 8px 18px rgba(0,0,0,0.18)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -169,7 +168,6 @@ const DollarBill = () => {
             }}
           >
             {Array.from({ length: 49 }).map((_, i) => {
-              // deterministic pattern based on index
               const on = ((i * 13 + 7) % 5) < 3;
               return (
                 <div
@@ -183,74 +181,6 @@ const DollarBill = () => {
             })}
           </div>
         </div>
-
-        {/* ── TOP EDGE (spine) ─────────────────────────────── */}
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            top: 0,
-            height: `var(--bill-d)`,
-            transformOrigin: "top",
-            transform: `rotateX(-90deg)`,
-            background:
-              "linear-gradient(180deg, #4F7547 0%, #6B9762 50%, #4F7547 100%)",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.25)",
-            borderTopLeftRadius: "8px",
-            borderTopRightRadius: "8px",
-          }}
-        />
-
-        {/* ── BOTTOM EDGE ──────────────────────────────────── */}
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: `var(--bill-d)`,
-            transformOrigin: "bottom",
-            transform: `rotateX(90deg)`,
-            background:
-              "linear-gradient(180deg, #4F7547 0%, #6B9762 50%, #4F7547 100%)",
-            boxShadow: "inset 0 -1px 0 rgba(255,255,255,0.2)",
-            borderBottomLeftRadius: "8px",
-            borderBottomRightRadius: "8px",
-          }}
-        />
-
-        {/* ── LEFT EDGE ────────────────────────────────────── */}
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            left: 0,
-            width: `var(--bill-d)`,
-            transformOrigin: "left",
-            transform: `rotateY(90deg)`,
-            background:
-              "linear-gradient(90deg, #4F7547 0%, #6B9762 50%, #4F7547 100%)",
-            boxShadow: "inset 1px 0 0 rgba(255,255,255,0.18)",
-          }}
-        />
-
-        {/* ── RIGHT EDGE ───────────────────────────────────── */}
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            right: 0,
-            width: `var(--bill-d)`,
-            transformOrigin: "right",
-            transform: `rotateY(-90deg)`,
-            background:
-              "linear-gradient(90deg, #4F7547 0%, #6B9762 50%, #4F7547 100%)",
-            boxShadow: "inset -1px 0 0 rgba(255,255,255,0.18)",
-          }}
-        />
       </div>
 
       {/* Soft contact shadow under the bill (sits on the diorama floor) */}

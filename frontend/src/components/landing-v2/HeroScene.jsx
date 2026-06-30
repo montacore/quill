@@ -86,13 +86,14 @@ const HeroScene = () => {
           {/* Invoice in the center */}
           <InvoiceScroll />
 
-          {/* Dollar bill looping in front */}
+          {/* Dollar bill — wobbles in front of the invoice, lifted forward
+              and slightly right so it doesn't collide with the wax seal. */}
           <div
             className="absolute"
             style={{
-              left: "50%",
-              bottom: "-30px",
-              transform: "translateX(-50%) translateZ(80px)",
+              left: "calc(50% + 40px)",
+              bottom: "-50px",
+              transform: "translateX(-50%) translateZ(120px)",
             }}
           >
             <DollarBill />

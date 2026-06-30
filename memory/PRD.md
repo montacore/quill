@@ -395,3 +395,13 @@ further code change.
   - Root cause: in Iter 24 I wrapped `.l2-pill` / `.l2-pill-dark` / `.l2-cta` in `:where()` to drop their specificity below Tailwind's `.hidden`. Side-effect: Tailwind's `button` reset (`background-color: transparent` at element-selector specificity 0,0,1) then beat `:where(.l2-pill-dark) { background: var(--l2-ink) }`, killing the dark pill background. The top-right "Sign in" CTA on the landing nav rendered as a tiny cream artifact with the text spilling outside.
   - Fix: restored normal class-level specificity for `.l2-pill`, `.l2-pill-dark`, and `.l2-cta` in `/app/frontend/src/index.css`. Kept the mobile-chip behavior working by re-scoping the `.l2-pill.hidden { display:none !important }` override inside `@media (max-width: 767px)` only — so `hidden md:flex` chips stay hidden on mobile but Tailwind's `md:flex` can still re-show them at md+.
   - Verified on both 390×844 (mobile: Sign-in dark pill clean, chip-payment/chip-boost hidden) and 1280×800 (desktop: all 4 chips visible, Sign-in pill clean).
+
+## Fix (continued)
+- **2026-02 (DollarBill 3D geometry fix):**
+  - Root cause #1 (visible "stick" artifact): The 6-face volumetric cube had edge slabs with `transformOrigin: top` + `rotateX(-90deg)`. With slab `height=14px` (depth) positioned at the parent's top, this rotation places the slab spanning `z=0..+14px`, but the front/back faces sit at `z=±7px` — so each edge slab overshot the front face by 7px AND poked 7px behind the back face. Visible as a long thin green "stick" jutting from below the bill at certain spin angles.
+  - Root cause #2 (edge-on flatness): The original spin was full 360° rotateY at 7s linear → ~50ms edge-on at 90° / 270° per cycle, where the bill rendered as a 2px sliver and looked broken.
+  - Fix:
+    - Removed all 4 edge slabs. Reduced the bill to a clean 2-face card (front + back) with subtle paper-edge highlights via inset `box-shadow` instead of literal thickness slabs. Geometrically bulletproof; reads as currency paper which is realistically near-zero-thickness.
+    - Replaced the full 360° tumble with a ±35° wobble (6s ease-in-out) so the bill is always face-readable, never edge-on.
+    - Repositioned the bill in `HeroScene.jsx` to `left: calc(50% + 40px)` + `translateZ(120px)` so it no longer collides with the invoice wax seal.
+  - Verified on desktop 1280×800 (bill legible, no stick, sits clean to the right of the seal) and mobile 390×844 (bill legible, tilted nicely showing wobble, no clipping artifacts).
