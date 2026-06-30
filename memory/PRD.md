@@ -25,6 +25,18 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-02 (Warm Dark + 3D Accents redesign · Mobile drawer — tested ✅ iter26 20/20):**
+  - Internal-app palette shifted from pure black `#0A0A0A` to **warm espresso `#1a1410`** (`html, body, #root` + `quill-tint-warm-bg` + scrollbar).
+  - Exposed Landing V2 tokens (`--l2-bill`, `--l2-paper`, `--l2-ink`, `--l2-peach`, `--l2-mint`, `--l2-cream`) on `:root` so brand objects (DollarBill) render correctly inside the workspace, not only inside the `.landing-v2` scope.
+  - New pastel utility classes — `.quill-card-peach`, `.quill-card-mint`, `.quill-card-cream`, `.quill-card-pink` — rounded paper cards with `--quill-ink-warm` text + subtle inset highlight + tinted drop shadow.
+  - `StatCard.jsx` gained a `tone` prop (`peach | mint | cream | pink`); Dashboard KPI tiles now render as pastel paper cards bridging the Landing V2 diorama into the workspace.
+  - `PageHeader.jsx` gained an `ornament` slot (rendered absolutely at lg+ only) — Dashboard now floats a tiny tumbling 3D **DollarBill** alongside the title.
+  - `PageHeader` padding made responsive (`px-4 py-6 md:px-8 md:py-8`) and h1 sizes down a step on mobile.
+  - **Mobile-responsive AppLayout** (P0 fix): desktop sidebar is now `hidden md:flex`; on mobile a sticky top bar with hamburger reveals a Framer-Motion drawer (`-100% → 0%` x-tween) with a backdrop scrim. Drawer auto-closes on route change and on the close X / scrim tap. Body scroll is locked while open.
+  - Mechanical pass across `/invoices`, `/settings`, `/wallet`, `/tax`, `/splits`, `/platforms`, `/invoices/new`: `p-8` → `p-4 md:p-8`, `px-8` → `px-4 md:px-8`, color tokens `#262626 / #121212 / #1A1A1A / #0F0F0F` → warm-dark equivalents (`#2c241e / #1f1815 / #241c17 / #1a1410`).
+  - testing_agent_v3_fork iter26 PASS 20/20 across desktop (1440×900) and mobile (390×800) — zero horizontal overflow, drawer + auto-close + scrim + close-X all working, DollarBill does not obscure AI Forecast CTA, logout works from both desktop sidebar and mobile drawer.
+
+
 - **2026-06-30 (Auto-renewal subscriptions + hybrid pastel accents — tested ✅):**
   - **Subscription renewal poller**: `services/sub_poller.py::_scan_renewals_due()` finds active pro/team users whose `subscription_current_period_end_dt` falls within `RENEWAL_LEAD_DAYS` (default 7), auto-mints a renewal `subscription_invoice` (with `is_renewal=true`), and emails the customer via `services/email.py::send_renewal_email()`. Idempotent — skipped if a pending renewal already exists. `_scan_expirations()` downgrades users past `current_period_end` to `subscription_tier='free' / subscription_status='lapsed'`. `_apply_subscription` now extends `current_period_end` (instead of replacing it) when applying a confirmed renewal.
   - **Refactored** `routes/billing.py::create_subscription_invoice_for_user()` as a pure helper used by both the interactive `/subscribe` endpoint and the renewal poller. Backfilled `subscription_current_period_end_dt` field on 2 existing pro users.
