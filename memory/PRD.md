@@ -370,3 +370,13 @@ further code change.
   - Fix: wrapped `.l2-pill` and `.l2-pill-dark` selectors in `:where()` to drop specificity to (0,0,0), and added a defensive `@media (max-width: 767px) { .l2-pill.hidden { display: none !important; } }` safety net.
   - Files touched: `/app/frontend/src/index.css` (lines ~403-438).
   - Verified by `testing_agent_v3_fork` across 4 viewports (390, 768, 1280, 1920) — all assertions PASSED (`/app/test_reports/iteration_24.json`).
+
+## Implemented (continued)
+- **2026-02 (P1 security hardening — Iteration 25):**
+  - Moved hardcoded Stripe-billing test session tokens (`FREE_TOKEN` / `PRO_TOKEN`) out of `tests/test_stripe_billing.py` and behind env vars `QUILL_FREE_TOKEN` / `QUILL_PRO_TOKEN` (seeded defaults retained as fallback so the preview pytest run still works without extra config).
+  - Migrated auth session-token storage off localStorage and onto the existing httpOnly+Secure+SameSite=None cookie:
+    - `POST /api/auth/session` now returns ONLY `{user: ...}` (no `session_token` in body) — the value is never reachable from JS.
+    - Frontend `lib/api.js`: removed the localStorage Authorization interceptor; axios uses `withCredentials:true` only.
+    - Frontend `context/AuthContext.jsx`: no longer writes/reads `cp_session_token` on `localStorage`. Added a one-shot module-load purge that removes any legacy token previously written to existing users' browsers.
+    - Backend `deps.current_user` keeps the Bearer-header fallback intentionally (pytest suite + server-to-server callers rely on it).
+  - Verified by `testing_agent_v3_fork` — `/app/test_reports/iteration_25.json` — 24/24 backend (8 new `test_iter25_auth_security.py` + 16 stripe regression) and 5/5 frontend Playwright checks PASSED. Zero `Authorization` headers from the browser; legacy `cp_session_token` confirmed purged after page reload.
