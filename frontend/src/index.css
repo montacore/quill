@@ -400,8 +400,10 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     user-select: none;
 }
 
-/* Pill chips — Luni-style floating UI hints */
-.l2-pill {
+/* Pill chips — Luni-style floating UI hints
+   Use :where() so these styles have ZERO specificity and Tailwind's
+   `.hidden` utility (display:none) reliably wins on mobile breakpoints. */
+:where(.l2-pill) {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -420,10 +422,19 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     white-space: nowrap;
 }
 
-.l2-pill-dark {
+:where(.l2-pill-dark) {
     background: var(--l2-ink);
     color: #FFF6E5;
     box-shadow: 0 10px 30px -10px rgba(31, 27, 23, 0.5);
+}
+
+/* Hard-stop on mobile: ensure any chip with Tailwind `.hidden` stays hidden
+   even if a future rule tries to override display. */
+@media (max-width: 767px) {
+    .l2-pill.hidden,
+    .hidden.l2-pill {
+        display: none !important;
+    }
 }
 
 /* 3D stage — every direct child gets a shared perspective */
