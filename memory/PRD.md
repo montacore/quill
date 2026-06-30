@@ -389,3 +389,9 @@ further code change.
   - `pages/TaxSeasonPack.jsx`: deposit refund copy changed from "Stripe · refundable anytime" → "Refundable in the same chain anytime"; FAQ refund answer rewritten to refund to "the same wallet you paid from."
   - Backend smoke test: POST /api/billing/subscribe returns live `pay_to_address` for both ETH (`0x00378…ecc1d7`) and BTC (`3ErYhtDV…mpnE`) — confirmed wallets active and converting USD → crypto amount at current spot.
   - Emergent claimable-sandbox Stripe credentials provisioned and sitting in preview `.env` for when user later wants to add cards back. To go live with cards: user clicks the onboarding URL emailed by Stripe → completes KYC → redeploys lumenpay.cloud → platform auto-rotates to live keys → re-enabling the card rail in UI is then a 5-line revert.
+
+## Fix (continued)
+- **2026-02 (Sign-in pill regression fix):**
+  - Root cause: in Iter 24 I wrapped `.l2-pill` / `.l2-pill-dark` / `.l2-cta` in `:where()` to drop their specificity below Tailwind's `.hidden`. Side-effect: Tailwind's `button` reset (`background-color: transparent` at element-selector specificity 0,0,1) then beat `:where(.l2-pill-dark) { background: var(--l2-ink) }`, killing the dark pill background. The top-right "Sign in" CTA on the landing nav rendered as a tiny cream artifact with the text spilling outside.
+  - Fix: restored normal class-level specificity for `.l2-pill`, `.l2-pill-dark`, and `.l2-cta` in `/app/frontend/src/index.css`. Kept the mobile-chip behavior working by re-scoping the `.l2-pill.hidden { display:none !important }` override inside `@media (max-width: 767px)` only — so `hidden md:flex` chips stay hidden on mobile but Tailwind's `md:flex` can still re-show them at md+.
+  - Verified on both 390×844 (mobile: Sign-in dark pill clean, chip-payment/chip-boost hidden) and 1280×800 (desktop: all 4 chips visible, Sign-in pill clean).

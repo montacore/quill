@@ -400,10 +400,12 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     user-select: none;
 }
 
-/* Pill chips — Luni-style floating UI hints
-   Use :where() so these styles have ZERO specificity and Tailwind's
-   `.hidden` utility (display:none) reliably wins on mobile breakpoints. */
-:where(.l2-pill) {
+/* Pill chips — Luni-style floating UI hints.
+   IMPORTANT: keep normal class-level specificity (NOT :where()) so these
+   styles beat Tailwind's `button` reset (background-color: transparent at
+   element specificity 0,0,1). The interaction with Tailwind's `.hidden`
+   utility is handled by a dedicated !important rule below. */
+.l2-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -422,14 +424,27 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     white-space: nowrap;
 }
 
-:where(.l2-pill-dark) {
+.l2-pill-dark {
     background: var(--l2-ink);
     color: #FFF6E5;
     box-shadow: 0 10px 30px -10px rgba(31, 27, 23, 0.5);
 }
 
-/* Hard-stop on mobile: ensure any chip with Tailwind `.hidden` stays hidden
-   even if a future rule tries to override display. */
+/* CTA pills (nav, hero) — slightly roomier than the floating chip variant so
+   short labels like "Sign in" / "Dashboard" sit comfortably on every viewport.
+   Stays a pill, never collapses to a circle. */
+.l2-cta {
+    padding: 0.625rem 1.125rem;
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+    letter-spacing: 0.005em;
+}
+
+/* Tailwind `.hidden` utility must beat `.l2-pill { display: inline-flex }`
+   on mobile, but Tailwind's `md:flex` must still re-show the chip at md+.
+   Scope the !important override to the mobile breakpoint only so the
+   responsive `hidden md:flex` pattern keeps working. */
 @media (max-width: 767px) {
     .l2-pill.hidden,
     .hidden.l2-pill {
@@ -523,8 +538,14 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
     .l2-stage { perspective: 900px; }
     .l2-bill-loop { animation-duration: 20s; }
     .l2-bill-spin { animation-duration: 9s; }
-    /* Tap targets */
-    .l2-cta { min-height: 48px; }
+    /* Tap targets — keep nav CTA a comfortable horizontal pill on mobile.
+       Roomier padding prevents the dark pill from looking circular while
+       still hitting the 44–48px accessible tap target. */
+    .l2-cta {
+        min-height: 44px;
+        padding: 0.625rem 1.25rem;
+        font-size: 14px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
