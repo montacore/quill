@@ -10,7 +10,6 @@ const API = process.env.REACT_APP_BACKEND_URL;
 
 const ROADMAP_PLATFORMS = [
   { id: "twitch", label: "Twitch", icon: SiTwitch, color: "#9146FF" },
-  { id: "patreon", label: "Patreon", icon: SiPatreon, color: "#F96854" },
 ];
 
 const formatCount = (n) => {
@@ -20,6 +19,12 @@ const formatCount = (n) => {
   return String(n);
 };
 
+const formatUsd = (n) => {
+  if (n == null) return "—";
+  if (n >= 10_000) return `$${(n / 1_000).toFixed(1)}k`;
+  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+};
+
 const Platforms = () => {
   const { user } = useAuth();
   const [joined, setJoined] = useState(false);
@@ -27,6 +32,8 @@ const Platforms = () => {
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
+  const [patreon, setPatreon] = useState(null);
+  const [patreonLoading, setPatreonLoading] = useState(true);
 
   const loadPlatforms = useCallback(async () => {
     try {
@@ -39,9 +46,23 @@ const Platforms = () => {
     }
   }, []);
 
+  const loadPatreon = useCallback(async () => {
+    try {
+      const { data } = await axios.get(`${API}/api/platforms/patreon/owner-stats`, {
+        withCredentials: true,
+      });
+      setPatreon(data);
+    } catch (_) {
+      setPatreon({ configured: false });
+    } finally {
+      setPatreonLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadPlatforms();
-  }, [loadPlatforms]);
+    loadPatreon();
+  }, [loadPlatforms, loadPatreon]);
 
   // Handle OAuth callback ?connected=youtube or ?error=...
   useEffect(() => {
@@ -101,7 +122,7 @@ const Platforms = () => {
       <PageHeader
         overline="Connections"
         title="Platforms"
-        description="Pull verified earnings from YouTube, Twitch, and Patreon into a single ledger. YouTube is live via Google OAuth — Twitch and Patreon are on the roadmap."
+        description="Pull verified earnings from YouTube, Patreon, and Twitch into a single ledger. YouTube + Patreon are live — Twitch is on the roadmap."
       />
 
       {/* ── Live YouTube card ── */}
@@ -187,6 +208,81 @@ const Platforms = () => {
           )}
         </div>
 
+        {/* ── Live Patreon card ── */}
+        <div
+          className="p-8 border-r border-b border-[#262626]"
+          data-testid="platform-card-patreon"
+        >
+          <div className="flex items-center justify-between">
+            <SiPatreon size={28} style={{ color: "#F96854" }} />
+            {patreon?.configured ? (
+              <span
+                className="text-[10px] uppercase tracking-[0.18em] inline-flex items-center gap-1.5"
+                style={{ color: "hsl(var(--quill-accent, 152 76% 64%))" }}
+                data-testid="patreon-connected-badge"
+              >
+                <CheckCircle2 size={12} /> Live
+              </span>
+            ) : (
+              <span className="text-[10px] uppercase tracking-[0.18em] text-zinc-500 inline-flex items-center gap-1.5">
+                <Link2 size={10} /> API
+              </span>
+            )}
+          </div>
+          <div className="font-display text-2xl mt-6 tracking-tight">Patreon</div>
+
+          {patreonLoading ? (
+            <div className="mt-3 h-4 w-24 bg-[#1a1a1a] animate-pulse rounded" />
+          ) : patreon?.configured ? (
+            <>
+              <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mt-1">
+                {patreon.creator_name || patreon.vanity || "Creator"}
+              </div>
+              <div className="grid grid-cols-3 gap-px bg-[#1f1f1f] mt-6 border border-[#1f1f1f]">
+                <div className="bg-[#0A0A0A] p-3" data-testid="patreon-patrons-stat">
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Patrons</div>
+                  <div className="font-mono text-sm mt-1 text-white">
+                    {formatCount(patreon.patron_count)}
+                  </div>
+                </div>
+                <div className="bg-[#0A0A0A] p-3" data-testid="patreon-monthly-stat">
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Monthly</div>
+                  <div className="font-mono text-sm mt-1 text-white">
+                    {formatUsd(patreon.monthly_income_usd)}
+                  </div>
+                </div>
+                <div className="bg-[#0A0A0A] p-3" data-testid="patreon-lifetime-stat">
+                  <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500">Lifetime</div>
+                  <div className="font-mono text-sm mt-1 text-white">
+                    {formatUsd((patreon.lifetime_support_cents || 0) / 100)}
+                  </div>
+                </div>
+              </div>
+              {patreon.pledge_url ? (
+                <a
+                  href={`https://www.patreon.com${patreon.pledge_url}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="patreon-campaign-link"
+                  className="mt-6 inline-flex items-center gap-2 border border-[#262626] hover:border-zinc-500 text-sm text-zinc-300 px-3 py-2 rounded-md transition-colors"
+                >
+                  <Link2 size={14} /> View campaign
+                </a>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 mt-1">
+                Not configured
+              </div>
+              <p className="text-sm text-zinc-400 mt-6 leading-relaxed">
+                Patreon connection is configured server-side using a creator API token. Reach out
+                to the Quill team to enable Patreon revenue for your account.
+              </p>
+            </>
+          )}
+        </div>
+
         {/* ── Roadmap platforms ── */}
         {ROADMAP_PLATFORMS.map(({ id, label, icon: Icon, color }) => (
           <div
@@ -219,17 +315,17 @@ const Platforms = () => {
             Early access
           </div>
           <h2 className="font-display text-2xl mt-2 tracking-tight">
-            Get notified when Twitch &amp; Patreon ship
+            Get notified when Twitch ships
           </h2>
           <p className="text-sm text-zinc-400 mt-3 leading-relaxed">
-            We&apos;re integrating with each platform&apos;s official OAuth so your earnings appear in
-            Quill the moment they&apos;re paid out.{" "}
+            We&apos;re integrating with Twitch&apos;s official OAuth so your subs and bits revenue
+            appear in Quill the moment they&apos;re paid out.{" "}
             {user?.email ? (
               <>We&apos;ll reach out to <span className="text-zinc-200">{user.email}</span>.</>
             ) : null}
           </p>
           <button
-            onClick={() => joinWaitlist("Twitch + Patreon")}
+            onClick={() => joinWaitlist("Twitch")}
             disabled={joined}
             data-testid="platforms-waitlist-btn"
             className="mt-6 inline-flex items-center gap-2 bg-white text-black text-sm font-medium px-4 py-2.5 rounded-md hover:bg-zinc-200 disabled:opacity-60 disabled:cursor-not-allowed"

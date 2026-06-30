@@ -25,7 +25,14 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
-- **2026-06-30 (BTC enabled — both ETH + BTC live):**
+- **2026-06-30 (Patreon LIVE — Mode (a) single-creator API mode):**
+  - **`services/patreon.py`** created — Patreon API v2 helper with auto-refresh. Reads creator credentials from env (`PATREON_CLIENT_ID`, `PATREON_CLIENT_SECRET`, `PATREON_CREATOR_ACCESS_TOKEN`, `PATREON_CREATOR_REFRESH_TOKEN`), persists rotated tokens to MongoDB collection `patreon_creator_tokens` (single doc `_id="owner"`) so they survive container restarts. 401 triggers a forced refresh + 1 retry.
+  - **`GET /api/platforms/patreon/owner-stats`** route added. Calls `/identity?include=campaign` + `/campaigns/{id}/members?page[count]=200` and computes monthly income from `currently_entitled_amount_cents` of `active_patron` rows. Returns `{configured, creator_name, vanity, patron_count, active_patrons, monthly_income_cents/usd, lifetime_support_cents, campaign_id, pledge_url, fetched_at}`.
+  - **Verified live**: returns real data for `Jeremy Nallie` campaign `16325843`. Auto-refresh confirmed working on first call (pessimistic initial expiry).
+  - **`Platforms.jsx`**: Patreon moved from roadmap → live card. Shows green LIVE badge, creator name, 3 stat cells (Patrons / Monthly / Lifetime), "View campaign" link to `patreon.com/{pledge_url}`. Roadmap reduced to Twitch only. Waitlist copy updated.
+  - **Models notes**: Mode (b) multi-creator OAuth (start/callback) NOT shipped — single user mode is sufficient until Quill has multiple creators using Patreon. Pattern is identical to existing Google OAuth in `routes/oauth.py` if needed later.
+
+
   - **Refactored `_wallet_is_live`** to drop the broken "placeholder list" approach. New logic just validates the env var is set AND the address matches a sane format (ETH: `0x` + 40 hex; BTC: starts with `1`/`3`/`bc1` with valid length). Removed `_PLACEHOLDER_WALLETS` map entirely — it was incorrectly flagging the user's real BTC address as a placeholder.
   - **`PLATFORM_BTC_ADDRESS=3ErYhtDVxv66x6LmT5sLj1yqJNaex4mpnE`** (user's verified Coinbase BTC wallet, base58check confirmed valid P2SH version 0x05) added to `.env`. `PLATFORM_ETH_ADDRESS` unchanged.
   - `GET /api/billing/status` now returns `enabled_chains: ["eth","btc"]`. Verified via curl: both `POST /api/billing/subscribe {chain:"eth"}` and `{chain:"btc"}` succeed with the user's real `pay_to_address`. BTC price snapshot at create-time: 0.00020055 BTC for $12 monthly Pro.

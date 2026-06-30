@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from db import db
 from deps import current_user
 from models import ConnectPlatform
+from services import patreon as patreon_svc
 from utils import iso, now_utc, serialize_doc
 
 router = APIRouter(prefix="/platforms", tags=["platforms"])
@@ -65,6 +66,20 @@ async def disconnect_platform(payload: ConnectPlatform, user=Depends(current_use
     await db.platform_connections.delete_one({"user_id": user["user_id"], "platform": payload.platform})
     await db.platform_revenue.delete_many({"user_id": user["user_id"], "platform": payload.platform})
     return {"ok": True}
+
+
+@router.get("/patreon/owner-stats")
+async def patreon_owner_stats(user=Depends(current_user)):
+    """Live Patreon stats for the platform owner (the configured creator).
+
+    Single-user mode: returns the same numbers for any signed-in caller —
+    this is intentional v1 behavior. Multi-creator OAuth will land later.
+    """
+    try:
+        return await patreon_svc.fetch_owner_stats()
+    except RuntimeError as e:
+        # Surface upstream Patreon errors as a 502 with a short message
+        raise HTTPException(status_code=502, detail=f"Patreon: {e}") from e
 
 
 @router.post("/sync")
