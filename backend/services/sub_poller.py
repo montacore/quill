@@ -3,7 +3,11 @@
 Walks `subscription_invoices` with status='detected' and a tx_hash, hits
 the relevant block explorer for live confirmation counts, and once the
 threshold is reached (1 BTC / 3 ETH) flips the user's `subscription_tier`
-to pro/team. Also auto-expires stale invoices (TTL = 1h).
+to pro/team. Also:
+  - auto-expires stale invoices (TTL = 1h);
+  - auto-creates renewal invoices N days before a sub's period ends;
+  - downgrades users whose `subscription_current_period_end` has lapsed
+    with no successful renewal.
 """
 from __future__ import annotations
 
@@ -21,6 +25,10 @@ logger = logging.getLogger("quill.sub_poller")
 POLL_INTERVAL_SECONDS = int(os.environ.get("CRYPTO_POLL_INTERVAL_SECONDS", "60"))
 POLL_BATCH_SIZE = 25
 
+# Open a renewal invoice this many days before period_end so the customer
+# has time to top up their wallet and broadcast the tx.
+RENEWAL_LEAD_DAYS = int(os.environ.get("SUB_RENEWAL_LEAD_DAYS", "7"))
+
 CONFIRMATIONS_REQUIRED = {"eth": 3, "btc": 1}
 
 PERIOD_DELTA = {
@@ -29,10 +37,35 @@ PERIOD_DELTA = {
 }
 
 
+def _parse_iso(s) -> datetime | None:
+    if not s:
+        return None
+    if isinstance(s, datetime):
+        return s if s.tzinfo else s.replace(tzinfo=timezone.utc)
+    try:
+        # tolerate both "...Z" and "+00:00"
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except Exception:  # noqa: BLE001
+        return None
+
+
 async def _apply_subscription(doc: dict) -> None:
-    """Promote user to the paid tier referenced by this confirmed invoice."""
+    """Promote user — or extend the period for a renewal."""
     now = now_utc()
-    period_end = now + PERIOD_DELTA.get(doc["interval"], PERIOD_DELTA["monthly"])
+    period_delta = PERIOD_DELTA.get(doc["interval"], PERIOD_DELTA["monthly"])
+
+    user = await db.users.find_one(
+        {"user_id": doc["user_id"]},
+        {"_id": 0, "subscription_current_period_end": 1, "subscription_tier": 1},
+    ) or {}
+
+    base = _parse_iso(user.get("subscription_current_period_end"))
+    if doc.get("is_renewal") and base and base > now:
+        # Extend existing window instead of replacing it (no lost days).
+        period_end = base + period_delta
+    else:
+        period_end = now + period_delta
+
     await db.users.update_one(
         {"user_id": doc["user_id"]},
         {
@@ -42,13 +75,16 @@ async def _apply_subscription(doc: dict) -> None:
                 "subscription_status": "active",
                 "subscription_chain": doc["chain"],
                 "subscription_current_period_end": iso(period_end),
+                "subscription_current_period_end_dt": period_end,
                 "subscription_started_at": iso(now),
             }
         },
     )
     logger.info(
-        "subscription activated user=%s tier=%s interval=%s chain=%s",
+        "subscription %s user=%s tier=%s interval=%s chain=%s -> %s",
+        "renewed" if doc.get("is_renewal") else "activated",
         doc["user_id"], doc["tier"], doc["interval"], doc["chain"],
+        iso(period_end),
     )
 
 
@@ -115,8 +151,97 @@ async def verify_sub_invoice_once(sub_invoice_id: str) -> dict:
     return {"ok": False, "reason": "pending", "confirmations": confs, "info": info}
 
 
+async def _scan_renewals_due() -> int:
+    """For each active sub whose period_end is within RENEWAL_LEAD_DAYS,
+    auto-mint a renewal invoice (idempotent: skipped if an open one exists).
+
+    Sends a renewal email if `services.emails.send_renewal_email` is available
+    — kept best-effort: a missing email helper never blocks the renewal.
+    """
+    now = now_utc()
+    lead = now + timedelta(days=RENEWAL_LEAD_DAYS)
+    minted = 0
+
+    cursor = db.users.find(
+        {
+            "subscription_tier": {"$in": ["pro", "team"]},
+            "subscription_status": "active",
+            "subscription_current_period_end_dt": {"$gt": now, "$lte": lead},
+        },
+        {"_id": 0, "user_id": 1, "email": 1, "subscription_tier": 1,
+         "subscription_interval": 1, "subscription_chain": 1,
+         "subscription_current_period_end": 1},
+    )
+
+    # Lazy-import to avoid a circular dep (billing.py -> sub_poller indirectly).
+    from routes.billing import create_subscription_invoice_for_user
+
+    async for u in cursor:
+        # Skip if a non-final renewal already exists for this user.
+        existing = await db.subscription_invoices.find_one(
+            {
+                "user_id": u["user_id"],
+                "is_renewal": True,
+                "status": {"$in": ["pending", "detected"]},
+            },
+            {"_id": 0, "sub_invoice_id": 1},
+        )
+        if existing:
+            continue
+        try:
+            inv = await create_subscription_invoice_for_user(
+                user_id=u["user_id"],
+                tier=u["subscription_tier"],
+                interval=u.get("subscription_interval", "monthly"),
+                chain=u.get("subscription_chain", "eth"),
+                is_renewal=True,
+            )
+            minted += 1
+            logger.info(
+                "renewal invoice minted user=%s sub_invoice_id=%s",
+                u["user_id"], inv.get("sub_invoice_id"),
+            )
+            # Best-effort renewal email — never break the loop on failure.
+            email = u.get("email")
+            if email:
+                try:
+                    from services import email as email_svc  # noqa: WPS433
+                    sender = getattr(email_svc, "send_renewal_email", None)
+                    if sender:
+                        await sender(email, inv)
+                except Exception:  # noqa: BLE001
+                    logger.exception("renewal email failed user=%s", u["user_id"])
+        except Exception:  # noqa: BLE001
+            logger.exception("renewal mint failed user=%s", u["user_id"])
+    return minted
+
+
+async def _scan_expirations() -> int:
+    """Downgrade subs whose period_end has passed without a paid renewal."""
+    now = now_utc()
+    res = await db.users.update_many(
+        {
+            "subscription_tier": {"$in": ["pro", "team"]},
+            "subscription_status": "active",
+            "subscription_current_period_end_dt": {"$lt": now},
+        },
+        {
+            "$set": {
+                "subscription_tier": "free",
+                "subscription_status": "lapsed",
+                "subscription_lapsed_at": iso(now),
+            },
+        },
+    )
+    if res.modified_count:
+        logger.info("subscriptions lapsed -> free count=%s", res.modified_count)
+    return res.modified_count or 0
+
+
 async def _scan_once() -> int:
     await _expire_stale()
+    await _scan_renewals_due()
+    await _scan_expirations()
     cursor = db.subscription_invoices.find(
         {
             "status": "detected",

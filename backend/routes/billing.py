@@ -281,44 +281,76 @@ async def create_subscription_invoice(body: SubscribeRequest, user=Depends(curre
         {"$set": {"status": "expired"}},
     )
 
-    amount_usd = float(TIERS[body.tier][body.interval])
+    try:
+        doc = await create_subscription_invoice_for_user(
+            user_id=user["user_id"],
+            tier=body.tier,
+            interval=body.interval,
+            chain=body.chain,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return _public_sub_invoice(doc)
+
+
+async def create_subscription_invoice_for_user(
+    *,
+    user_id: str,
+    tier: str,
+    interval: str,
+    chain: str,
+    is_renewal: bool = False,
+) -> dict:
+    """Pure helper that mints a subscription invoice doc and inserts it.
+
+    Used by both the interactive `/subscribe` endpoint and the renewal poller
+    that auto-creates invoices N days before a sub expires. Returns the
+    inserted doc (with `_id` stripped).
+    """
+    if tier not in TIERS:
+        raise ValueError("Invalid tier")
+    if interval not in INTERVALS:
+        raise ValueError("Invalid interval")
+    if chain not in ("btc", "eth") or not _wallet_is_live(chain):
+        raise ValueError(f"{chain.upper()} payments are not currently enabled")
+
+    amount_usd = float(TIERS[tier][interval])
     try:
         prices = await get_crypto_prices()
-    except Exception as exc:
-        logger.exception("Price oracle totally unavailable")
-        raise HTTPException(
-            503,
-            "Crypto price feed is temporarily unavailable. Please try again in a minute.",
-        ) from exc
-
-    price = prices[body.chain]
+    except Exception as exc:  # noqa: BLE001 — re-raised below
+        raise RuntimeError("Crypto price feed is temporarily unavailable") from exc
+    price = prices[chain]
     if price <= 0:
-        raise HTTPException(503, "Crypto price feed returned invalid data. Please try again.")
-    decimals = 8 if body.chain == "btc" else 6
+        raise RuntimeError("Crypto price feed returned invalid data")
+    decimals = 8 if chain == "btc" else 6
     amount_crypto = round(amount_usd / price, decimals)
 
     now = now_utc()
     expires = now + INVOICE_TTL
     doc = {
         "sub_invoice_id": f"si_{uuid.uuid4().hex[:12]}",
-        "user_id": user["user_id"],
-        "tier": body.tier,
-        "interval": body.interval,
+        "user_id": user_id,
+        "tier": tier,
+        "interval": interval,
         "amount_usd": amount_usd,
-        "chain": body.chain,
+        "chain": chain,
         "amount_crypto": amount_crypto,
         "crypto_price_usd": price,
-        "pay_to_address": PLATFORM_WALLETS[body.chain],
+        "pay_to_address": PLATFORM_WALLETS[chain],
         "status": "pending",
         "tx_hash": None,
         "confirmations": 0,
+        "is_renewal": is_renewal,
         "created_at": iso(now),
         "created_at_dt": now,
         "expires_at": iso(expires),
         "expires_at_dt": expires,
     }
     await db.subscription_invoices.insert_one(doc)
-    return _public_sub_invoice(doc)
+    doc.pop("_id", None)
+    return doc
 
 
 @router.get("/subscription-invoice/{sub_invoice_id}")

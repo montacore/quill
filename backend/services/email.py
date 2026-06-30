@@ -157,3 +157,45 @@ def invoice_html(inv: dict, payment_url: str, creator_name: str) -> str:
       </div>
     </div>
     """
+
+
+
+# ───────────────────────────────────────────────────────────────────────────
+# Subscription renewal
+# ───────────────────────────────────────────────────────────────────────────
+def _renewal_html(inv: dict, app_base: str) -> str:
+    pay_url = f"{app_base.rstrip('/')}/checkout/{inv.get('sub_invoice_id', '')}"
+    tier = (inv.get("tier") or "pro").title()
+    interval = (inv.get("interval") or "monthly").title()
+    amount_usd = inv.get("amount_usd", 0)
+    amount_crypto = inv.get("amount_crypto", 0)
+    chain = (inv.get("chain") or "eth").upper()
+    pay_to = inv.get("pay_to_address", "")
+    inner = f"""
+      <div style="font-size:11px;letter-spacing:0.2em;color:#FFD9B5;text-transform:uppercase">Renewal due</div>
+      <h1 style="font-size:28px;margin:8px 0 16px;color:#fff">Your Quill {tier} renewal</h1>
+      <p style="color:#a1a1aa;line-height:1.55;margin:0 0 24px">
+        Heads up — your {interval.lower()} {tier} subscription renews soon. Pay the invoice below
+        in {chain} to keep your account active. No payment, no problem — your account just steps
+        down to the free tier on the renewal date.
+      </p>
+      <div style="background:#0A0A0A;border:1px solid #262626;padding:20px;margin:24px 0">
+        <div style="color:#a1a1aa;font-size:12px;text-transform:uppercase;letter-spacing:0.18em">Amount</div>
+        <div style="color:#fff;font-size:28px;margin-top:6px">{amount_crypto} {chain}</div>
+        <div style="color:#71717a;font-size:13px;margin-top:4px">≈ ${amount_usd:.2f} USD</div>
+        <div style="color:#a1a1aa;font-size:12px;text-transform:uppercase;letter-spacing:0.18em;margin-top:18px">Send to</div>
+        <div style="color:#fff;font-family:ui-monospace,Menlo,monospace;font-size:13px;margin-top:6px;word-break:break-all">{pay_to}</div>
+      </div>
+      <div style="margin-top:32px;text-align:center">
+        <a href="{pay_url}" style="display:inline-block;background:linear-gradient(180deg,#FFF6E5,#FFD9B5);color:#1F1B17;padding:14px 28px;text-decoration:none;font-weight:600;border-radius:6px">View renewal invoice</a>
+      </div>
+    """
+    return _wrap(inner)
+
+
+async def send_renewal_email(to: str, inv: dict, app_base: str = "https://quill.app"):
+    """Email a customer that their subscription renewal invoice is ready to pay."""
+    tier = (inv.get("tier") or "pro").title()
+    subject = f"Your Quill {tier} renewal invoice is ready"
+    html = _renewal_html(inv, app_base)
+    return await send_email_async(to, subject, html)

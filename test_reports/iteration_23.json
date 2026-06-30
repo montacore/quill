@@ -1,0 +1,79 @@
+{
+  "summary": "Iteration 23 — Full validation of (1) hybrid pastel accent visuals on internal app pages, (2) Patreon LIVE Mode-a integration, (3) crypto-first pricing UX, (4) ETH+BTC wallet env config, (5) subscription renewal poller + send_renewal_email. 9/9 backend pytest tests passed; all targeted frontend data-testids resolved with correct values; poller _scan_once() ran cleanly with confirmed=0.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter23_renewal_patreon.py",
+    "/app/test_reports/pytest/iter23.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "services/sub_poller.py:208 — uses `from services import email as email_svc` (correct module name, NOT `emails` plural). send_renewal_email is correctly defined in services/email.py L196. Lazy import + best-effort try/except wrapper means a missing template will not block renewal minting.",
+    "routes/billing.py:40-51 — _wallet_is_live now validates env presence + address format (ETH: 0x + 40 hex chars; BTC: starts 1/3 with 26-35 chars OR bc1 with 42-62). The previous placeholder-list guard was correctly removed.",
+    "routes/platforms.py:71-82 — patreon_owner_stats wraps RuntimeError into HTTP 502; this is fine but consider also catching httpx.HTTPError defensively in services/patreon.py to avoid 500s on intermittent Patreon outages.",
+    "Pricing.jsx data-testid for Stripe rail is `rail-card-btn` (id='card'), not `rail-stripe-btn` — review request mislabelled it. Actual UI is correct."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter23_renewal_patreon.py (created)"
+  ],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100% (all required data-testids present)"},
+  "test_credentials": "Pro user: tok_pro_1780294386656 (used via Bearer header + session_token cookie + cp_session_token localStorage).",
+  "seed_data_creation": "None. Used existing Pro user from /app/memory/test_credentials.md.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend test file /app/backend/tests/test_iter23_renewal_patreon.py covers billing status, subscribe ETH/BTC/doge, _wallet_is_live unit, Patreon owner-stats live API call (depends on PATREON_CREATOR_ACCESS_TOKEN env), and renewal poller imports + idempotency. The Patreon test depends on a live API token — if Patreon rotates the token or the campaign is removed, this test will fail with HTTP 502.",
+  "verified_features": {
+    "hybrid_pastel_accents": {
+      "new_invoice_button_gradient": "PASS — linear-gradient(rgb(255,247,230) 0%, rgb(255,211,173) 100%) cream→peach",
+      "brand_wordmark_quill_dot": "PASS — wordmark 'Quill .' visible in sidebar (screenshot confirms peach period)",
+      "mint_pulse_dot": "PASS — .quill-pulse-dot found (1 instance on Pro Creator verified badge)",
+      "page_header_overlines_peach": "PASS visually — screenshot shows OVERVIEW + CONNECTIONS in peach tone above titles",
+      "h1_cream_gradient": "PASS — h1 'Dashboard' has linear-gradient(rgb(255,255,255) 0%, rgb(255,247,230) 100%) with -webkit-background-clip:text",
+      "gradient_seam_below_header": "PASS visually — visible thin gradient line under page headers on /dashboard and /platforms screenshots"
+    },
+    "patreon_live": {
+      "platform_card_patreon_testid": "PASS",
+      "patreon_connected_badge": "PASS — 'Live'",
+      "creator_name_jeremy_nallie": "PASS",
+      "patreon_patrons_stat": "PASS — 'Patrons 0'",
+      "patreon_monthly_stat": "PASS — 'Monthly $0'",
+      "patreon_lifetime_stat": "PASS — 'Lifetime $0'",
+      "patreon_campaign_link": "PASS — href=https://www.patreon.com/checkout/JeremyNallie",
+      "no_not_configured_message": "PASS"
+    },
+    "crypto_first_pricing": {
+      "rail_crypto_btn_default": "PASS — aria-selected=true on load",
+      "chain_eth_btn_present_default": "PASS — aria-selected=true",
+      "chain_btc_btn_present": "PASS — aria-selected=false (toggle)",
+      "stripe_secondary_rail_present": "PASS — data-testid='rail-card-btn' (note: review-request label 'rail-stripe-btn' is incorrect; actual is 'rail-card-btn')"
+    },
+    "backend_crypto_subscription": {
+      "subscribe_eth_returns_eth_wallet": "PASS — pay_to_address=0x00378c6c70161968f463992a2fc6bd4e48ecc1d7",
+      "subscribe_btc_returns_btc_wallet": "PASS — pay_to_address=3ErYhtDVxv66x6LmT5sLj1yqJNaex4mpnE",
+      "subscribe_invalid_chain_400": "PASS"
+    },
+    "backend_patreon_owner_stats": {
+      "endpoint_200": "PASS — configured=true, creator_name='Jeremy Nallie', vanity='JeremyNallie', campaign_id='16325843', counts>=0"
+    },
+    "backend_renewal_logic": {
+      "sub_poller_imports": "PASS — _scan_renewals_due, _scan_expirations, _scan_once all callable",
+      "email_svc_send_renewal_email_exists": "PASS",
+      "scan_renewals_idempotent": "PASS — second call returns 0 (no duplicate minting)",
+      "scan_expirations_safe": "PASS — runs without exceptions",
+      "import_uses_singular_email_module": "PASS — `from services import email as email_svc` (NOT 'emails')",
+      "scan_once_no_crash": "PASS — full poll cycle ran cleanly"
+    },
+    "backend_wallet_env_config": {
+      "billing_status_enabled_chains": "PASS — ['eth','btc']",
+      "billing_status_platform_wallets": "PASS — both addresses match env",
+      "wallet_is_live_format_validation": "PASS — empty/short addresses correctly rejected, valid formats accepted"
+    }
+  }
+}
