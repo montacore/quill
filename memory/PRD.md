@@ -363,3 +363,10 @@ further code change.
 
 ## Known cosmetic noise
 - Dashboard Recharts logs `width(-1) height(-1) of chart should be greater than 0` on initial paint until container measures. Cosmetic only — chart renders correctly. Fix by giving the `ResponsiveContainer` parent a `min-height` if revisiting Dashboard.
+
+## Implemented (continued)
+- **2026-02 (V2 Landing mobile chip CSS fix — Iteration 24):**
+  - Root cause: `.l2-pill { display: inline-flex }` in `index.css` had equal class-specificity (0,1,0) to Tailwind's `.hidden` and loaded later in the cascade, so `.hidden md:flex` on `chip-payment` / `chip-boost` was being silently overridden on mobile.
+  - Fix: wrapped `.l2-pill` and `.l2-pill-dark` selectors in `:where()` to drop specificity to (0,0,0), and added a defensive `@media (max-width: 767px) { .l2-pill.hidden { display: none !important; } }` safety net.
+  - Files touched: `/app/frontend/src/index.css` (lines ~403-438).
+  - Verified by `testing_agent_v3_fork` across 4 viewports (390, 768, 1280, 1920) — all assertions PASSED (`/app/test_reports/iteration_24.json`).
