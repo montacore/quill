@@ -41,6 +41,23 @@ PLATFORM_WALLETS = {
     ),
 }
 
+# Placeholder dev addresses — any chain still mapped to these is considered
+# NOT live (we will refuse to create invoices for it). Production sets real
+# user-owned addresses via env.
+_PLACEHOLDER_WALLETS = {
+    "eth": "0xdb69B530D76f724d460110D24b9122bA82d60ee4",
+    "btc": "3ErYhtDVxv66x6LmT5sLj1yqJNaex4mpnE",
+}
+
+
+def _wallet_is_live(chain: str) -> bool:
+    addr = PLATFORM_WALLETS.get(chain) or ""
+    return bool(addr) and addr != _PLACEHOLDER_WALLETS.get(chain)
+
+
+def _enabled_chains() -> list[str]:
+    return [c for c in ("eth", "btc") if _wallet_is_live(c)]
+
 # Confirmation thresholds for subscription activation
 CONFIRMATIONS_REQUIRED = {"eth": 3, "btc": 1}
 
@@ -235,6 +252,7 @@ async def billing_status(user=Depends(current_user)):
             "watermark": (user.get("subscription_tier") or "free") == "free",
         },
         "platform_wallets": PLATFORM_WALLETS,
+        "enabled_chains": _enabled_chains(),
         "confirmations_required": CONFIRMATIONS_REQUIRED,
         "pending_invoice": _public_sub_invoice(pending),
     }
@@ -249,6 +267,12 @@ async def create_subscription_invoice(body: SubscribeRequest, user=Depends(curre
         raise HTTPException(400, "Invalid interval (monthly|annual)")
     if body.chain not in ("btc", "eth"):
         raise HTTPException(400, "Invalid chain (btc|eth)")
+    # Refuse any chain that isn't backed by a real (non-placeholder) wallet.
+    if not _wallet_is_live(body.chain):
+        raise HTTPException(
+            400,
+            f"{body.chain.upper()} payments are not currently enabled. Please choose another payment method.",
+        )
 
     await _expire_old(user["user_id"])
 

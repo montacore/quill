@@ -25,14 +25,32 @@ const Pricing = () => {
   const [plans, setPlans] = useState(null);
   const [busy, setBusy] = useState(null); // { tier, rail }
   const [interval, setInterval] = useState("annual");
-  const [rail, setRail] = useState("card"); // card (Stripe) | crypto
+  const [rail, setRail] = useState("crypto"); // crypto-first: card (Stripe) | crypto
   const [chain, setChain] = useState("eth"); // crypto rail sub-option
+  const [enabledChains, setEnabledChains] = useState(["eth", "btc"]);
 
   const currentTier = user ? (user?.subscription_tier || "free") : null;
 
   useEffect(() => {
     api.get("/billing/plans").then((r) => setPlans(r.data)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    // /billing/status is gated on auth; for anon visitors we just leave the
+    // default. For signed-in users we pull the live enabled chains list so
+    // we can hide chains whose wallet isn't configured.
+    if (!user) return;
+    api
+      .get("/billing/status")
+      .then((r) => {
+        const list = r.data?.enabled_chains;
+        if (Array.isArray(list) && list.length > 0) {
+          setEnabledChains(list);
+          if (!list.includes(chain)) setChain(list[0]);
+        }
+      })
+      .catch(() => {});
+  }, [user]);
 
   const subscribe = async (tier) => {
     if (!user) {
@@ -131,8 +149,8 @@ const Pricing = () => {
           data-testid="rail-toggle"
         >
           {[
+            { id: "crypto", label: "Pay with Crypto", Icon: Bitcoin, hint: "Keep 100%" },
             { id: "card", label: "Pay with Card", Icon: CreditCard, hint: "Stripe" },
-            { id: "crypto", label: "Pay with Crypto", Icon: Bitcoin, hint: null },
           ].map(({ id, label, Icon, hint }) => (
             <button
               key={id}
@@ -165,7 +183,9 @@ const Pricing = () => {
             {[
               { id: "eth", label: "Ethereum", Icon: EthGlyph },
               { id: "btc", label: "Bitcoin", Icon: Bitcoin },
-            ].map(({ id, label, Icon }) => (
+            ]
+              .filter(({ id }) => enabledChains.includes(id))
+              .map(({ id, label, Icon }) => (
               <button
                 key={id}
                 role="tab"

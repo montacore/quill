@@ -25,6 +25,14 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
+- **2026-06-30 (Crypto-first pivot — ETH live, BTC disabled):**
+  - **Wallet config moved to `.env`**: `PLATFORM_ETH_ADDRESS` + `PLATFORM_BTC_ADDRESS` in `/app/backend/.env`. `routes/billing.py::PLATFORM_WALLETS` now reads from env (falls back to dev placeholders for CI). User's real ETH wallet `0x00378c6c70161968f463992a2fc6bd4e48ecc1d7` is configured live.
+  - **`_wallet_is_live(chain)` guard**: `POST /api/billing/subscribe` now refuses any chain whose configured address equals the hardcoded placeholder. Prevents customer crypto going to a dev wallet. Verified: BTC subscribe returns `400 BTC payments are not currently enabled`; ETH succeeds with `pay_to_address` = user's real wallet.
+  - **`GET /api/billing/status` exposes `enabled_chains`** (currently `["eth"]`). Frontend reads this and filters chain options.
+  - **`Pricing.jsx`**: default rail switched from `card` → `crypto`. Tab labels reordered (Crypto first, with "Keep 100%" hint). `chain-toggle` filters by `enabled_chains` — BTC button is fully hidden, never rendered. Verified live: BTC button absent from DOM.
+  - **`Landing.jsx` Pro/Team tiers**: perks now lead with "Pay in ETH — straight to your wallet" / "Pay in ETH — settle in seconds".
+  - **`DollarBill.jsx` made truly volumetric**: rebuilt as 6-face 3D box (front + back + 4 thin edge strips), independent orbit (16s) + continuous Y-tumble + X-nod animation (7s), deterministic QR pattern on back face. Visible thickness sells the 3D illusion.
+
 - **2026-02-27 (Code-quality refactor pass — testing_agent verified 100%):**
   - Wrapped `load` / `loadBilling` / `loadStats` in `useCallback` and added them to `useEffect` deps in `Dashboard.jsx`, `Invoices.jsx`, `Wallet.jsx`, `TaxSeasonPack.jsx`. Eliminates stale-closure risk on background refresh.
   - Replaced 4 silent empty `catch {}` blocks with `console.error/warn` + (where appropriate) user-facing `toast` in Dashboard, Invoices, Wallet, TaxSeasonPack. Production issues are now discoverable.
