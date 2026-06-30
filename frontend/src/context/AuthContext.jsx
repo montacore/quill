@@ -1,7 +1,20 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api } from "@/lib/api";
 
+// REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const AuthContext = createContext(null);
+
+// One-shot purge of the legacy localStorage token. Older builds of Quill
+// stored the session_token in localStorage (XSS-readable). The token now
+// lives in an httpOnly cookie only — strip the stale value the first time
+// this module loads in an existing user's browser.
+if (typeof window !== "undefined") {
+  try {
+    window.localStorage.removeItem("cp_session_token");
+  } catch {
+    /* ignore */
+  }
+}
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -29,26 +42,30 @@ export const AuthProvider = ({ children }) => {
       setLoading(false);
       return;
     }
+    // CRITICAL: skip /auth/me when returning from OAuth — AuthCallback
+    // will exchange the session_id and set the cookie first.
+    if (typeof window !== "undefined" && window.location.hash?.includes("session_id=")) {
+      setLoading(false);
+      return;
+    }
     refresh();
   }, [refresh]);
 
   const login = () => {
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
     const redirect = `${window.location.origin}/auth/profile`;
     window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`;
   };
 
   const exchangeSession = async (sessionId) => {
+    // Backend sets the httpOnly cookie; we only need the user payload.
     const r = await api.post("/auth/session", { session_id: sessionId });
-    if (r.data?.session_token) {
-      localStorage.setItem("cp_session_token", r.data.session_token);
-    }
     setUser(r.data.user);
     return r.data.user;
   };
 
   const logout = async () => {
-    try { await api.post("/auth/logout"); } catch {}
-    localStorage.removeItem("cp_session_token");
+    try { await api.post("/auth/logout"); } catch { /* ignore */ }
     setUser(null);
     window.location.href = "/";
   };

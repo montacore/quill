@@ -15,8 +15,11 @@ BASE_URL = (
     or "https://creator-hub-1294.preview.emergentagent.com"
 ).rstrip("/")
 
-FREE_TOKEN = "tok_free_1780294386656"
-PRO_TOKEN = "tok_pro_1780294386656"
+# Seeded test-user session tokens. Pull from env so secrets stay out of git;
+# fall back to the seeded defaults from /app/memory/test_credentials.md so
+# the suite is still runnable in the preview env without extra setup.
+FREE_TOKEN = os.environ.get("QUILL_FREE_TOKEN", "tok_free_1780294386656")
+PRO_TOKEN = os.environ.get("QUILL_PRO_TOKEN", "tok_pro_1780294386656")
 
 H_FREE = {"Authorization": f"Bearer {FREE_TOKEN}", "Content-Type": "application/json"}
 H_PRO = {"Authorization": f"Bearer {PRO_TOKEN}", "Content-Type": "application/json"}

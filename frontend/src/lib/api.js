@@ -3,19 +3,13 @@ import axios from "axios";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
 
+// SECURITY: auth lives in an httpOnly `session_token` cookie set by the
+// backend. The frontend never reads or stores the token in JS, so XSS
+// cannot exfiltrate it. `withCredentials:true` makes axios send the cookie
+// on every cross-origin request.
 export const api = axios.create({
   baseURL: API,
   withCredentials: true,
-});
-
-// Attach session token from localStorage as Authorization header fallback
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("cp_session_token");
-  if (token) {
-    config.headers = config.headers || {};
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
 });
 
 export const fmtMoney = (n, ccy = "USD") => {

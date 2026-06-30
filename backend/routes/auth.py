@@ -59,7 +59,9 @@ async def exchange_session(request: Request, response: Response):
         path="/",
     )
     user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
-    return {"user": serialize_doc(user), "session_token": session_token}
+    # SECURITY: do NOT return `session_token` in the JSON body. The token lives
+    # only in the httpOnly cookie set above so XSS can never read it.
+    return {"user": serialize_doc(user)}
 
 
 @router.get("/me")
