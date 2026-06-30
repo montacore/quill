@@ -25,7 +25,17 @@ Quill platform itself via **Stripe SaaS subscriptions** (Free / Pro $12 / Team $
   their new tier without waiting on the webhook.
 
 ## Implemented
-- **2026-06-30 (Patreon LIVE — Mode (a) single-creator API mode):**
+- **2026-06-30 (Auto-renewal subscriptions + hybrid pastel accents — tested ✅):**
+  - **Subscription renewal poller**: `services/sub_poller.py::_scan_renewals_due()` finds active pro/team users whose `subscription_current_period_end_dt` falls within `RENEWAL_LEAD_DAYS` (default 7), auto-mints a renewal `subscription_invoice` (with `is_renewal=true`), and emails the customer via `services/email.py::send_renewal_email()`. Idempotent — skipped if a pending renewal already exists. `_scan_expirations()` downgrades users past `current_period_end` to `subscription_tier='free' / subscription_status='lapsed'`. `_apply_subscription` now extends `current_period_end` (instead of replacing it) when applying a confirmed renewal.
+  - **Refactored** `routes/billing.py::create_subscription_invoice_for_user()` as a pure helper used by both the interactive `/subscribe` endpoint and the renewal poller. Backfilled `subscription_current_period_end_dt` field on 2 existing pro users.
+  - **`services/email.py::send_renewal_email()`** added — branded cream-peach renewal invoice template with crypto amount, address, and a "View renewal invoice" CTA.
+  - **Hybrid pastel accent treatment** on internal app (no more "old version" jarring transition from V2 landing):
+    - New CSS variables in `:root`: `--quill-accent` (mint), `--quill-warm` (peach), `--quill-attention` (pink), `--quill-info` (cream), `--quill-ink-warm` (warm near-black for cream-on-dark). Plus `.quill-pulse-dot` utility for animated mint status indicators.
+    - `AppLayout.jsx` sidebar: cream→peach gradient "New invoice" button, "Quill ." brand wordmark with peach period, mint pulse verified dot, peach-mint vertical seam on the right edge, active nav item gets a peach→mint horizontal gradient strip + 2px peach left rail.
+    - `PageHeader.jsx`: peach overlines, white→cream gradient h1 titles, peach→mint→transparent seam below the header. Used across `/dashboard`, `/platforms`, `/pricing`, `/invoices` etc.
+    - **Visual brand consistency restored** without flipping the workspace to light mode (which would tire eyes during long sessions and lose the productivity feel).
+
+
   - **`services/patreon.py`** created — Patreon API v2 helper with auto-refresh. Reads creator credentials from env (`PATREON_CLIENT_ID`, `PATREON_CLIENT_SECRET`, `PATREON_CREATOR_ACCESS_TOKEN`, `PATREON_CREATOR_REFRESH_TOKEN`), persists rotated tokens to MongoDB collection `patreon_creator_tokens` (single doc `_id="owner"`) so they survive container restarts. 401 triggers a forced refresh + 1 retry.
   - **`GET /api/platforms/patreon/owner-stats`** route added. Calls `/identity?include=campaign` + `/campaigns/{id}/members?page[count]=200` and computes monthly income from `currently_entitled_amount_cents` of `active_patron` rows. Returns `{configured, creator_name, vanity, patron_count, active_patrons, monthly_income_cents/usd, lifetime_support_cents, campaign_id, pledge_url, fetched_at}`.
   - **Verified live**: returns real data for `Jeremy Nallie` campaign `16325843`. Auto-refresh confirmed working on first call (pessimistic initial expiry).
